@@ -23,8 +23,9 @@ struct VersusScreen: View {
                             .offset(x: arrived ? 0 : -proxy.size.width / 2)
                         VStack(spacing: 6) {
                             PixelText("VS", scale: compact ? 4 : 5, color: Theme.ember, outline: Theme.night)
-                            PixelText(plan.stage.title, scale: 1.5, color: Theme.muted)
-                            PixelText("\(plan.skill.title) opponent", scale: 1.5, color: Theme.muted)
+                            PixelText(plan.stage.title, scale: 1.5, color: Theme.muted, width: 140, alignment: .center)
+                            PixelText("\(plan.skill.title) opponent", scale: 1.5, color: Theme.muted, width: 140,
+                                      alignment: .center)
                                 .opacity(plan.kind == .watch ? 0 : 1)
                         }
                         .padding(.top, compact ? 34 : 56)

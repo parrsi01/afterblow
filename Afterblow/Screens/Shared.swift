@@ -51,8 +51,8 @@ struct MoveList: View {
             ForEach(rows, id: \.0) { input, effect in
                 HStack(alignment: .top, spacing: 8) {
                     PixelText(input, scale: 1.5, color: Theme.gold)
-                        .frame(width: 118, alignment: .leading)
-                    PixelText(effect, scale: 1.5, width: width - 126)
+                        .frame(width: 122, alignment: .leading)
+                    PixelText(effect, scale: 1.5, width: width - 130)
                 }
                 .accessibilityElement(children: .combine)
             }

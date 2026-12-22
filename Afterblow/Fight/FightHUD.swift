@@ -126,10 +126,12 @@ final class FightHUD: SKNode {
 
     func layout(size: CGSize, insets: FightScene.Insets) {
         area = size
-        let top = size.height - max(insets.top, 4) - 2
+        // Whole game pixels, so that nothing sits between two of them.
+        let width = size.width.rounded(.down)
+        let top = (size.height - max(insets.top, 4)).rounded(.down) - 2
         for (index, pieces) in sides.enumerated() {
             let direction: CGFloat = index == 0 ? 1 : -1
-            let edge = index == 0 ? max(insets.left, 6) : size.width - max(insets.right, 6)
+            let edge = index == 0 ? max(insets.left, 6) : width - max(insets.right, 6)
             pieces.portrait.position = CGPoint(x: edge + 14 * direction, y: top - 14)
             pieces.frame.size = CGSize(width: 30, height: 30)
             pieces.frame.position = pieces.portrait.position
@@ -187,9 +189,7 @@ final class FightHUD: SKNode {
             node.size = .zero
             return
         }
-        let texture = textures[.text(text, color: color, outline: outline)]
-        node.texture = texture
-        node.size = texture.size()
+        node.show(textures[.text(text, color: color, outline: outline)])
         node.color = .white
     }
 

@@ -133,11 +133,19 @@ struct FightScreen: View {
     // MARK: Result
 
     private func results(_ outcome: Outcome) -> some View {
+        GeometryReader { proxy in
+            results(outcome, narrow: proxy.size.width < 700)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    private func results(_ outcome: Outcome, narrow: Bool) -> some View {
         let tie = plan.setup.first == plan.setup.second
+        let portrait: CGFloat = narrow ? 1.25 : 2
         return ZStack {
             Theme.night.color.opacity(0.72).ignoresSafeArea()
-            HStack(spacing: 20) {
-                PortraitFrame(fighter: outcome.winner, scale: 2, variant: tie && outcome.winnerSide == 1 ? 1 : 0,
+            HStack(spacing: narrow ? 12 : 20) {
+                PortraitFrame(fighter: outcome.winner, scale: portrait, variant: tie && outcome.winnerSide == 1 ? 1 : 0,
                               expression: .happy)
                 VStack(spacing: 8) {
                     PixelText(headline(outcome), scale: 4, color: outcome.won || plan.kind == .watch ? Theme.gold : Theme.rose,
@@ -145,7 +153,7 @@ struct FightScreen: View {
                     PixelText("\(outcome.winner.spec.name) beats \(outcome.loser.spec.short)", scale: 1.5, color: Theme.muted)
                     if plan.kind != .watch {
                         PixelText("Best combo \(outcome.record.bestCombo) · Echo hits \(outcome.record.echoHits) · Surges \(outcome.record.surges)",
-                                  scale: 1.5)
+                                  scale: narrow ? 1 : 1.5)
                     }
                     if let score = outcome.score {
                         PixelText("\(score) points\(outcome.isNewBest ? " · New best" : "")", scale: 2, color: Theme.cyan)
@@ -156,7 +164,7 @@ struct FightScreen: View {
                     actions(outcome)
                         .padding(.top, 4)
                 }
-                PortraitFrame(fighter: outcome.loser, scale: 2, variant: tie && outcome.winnerSide == 0 ? 1 : 0,
+                PortraitFrame(fighter: outcome.loser, scale: portrait, variant: tie && outcome.winnerSide == 0 ? 1 : 0,
                               expression: .hurt)
                     .saturation(0.4)
             }

@@ -17,8 +17,11 @@ struct FightView: UIViewRepresentable {
 
     func updateUIView(_ view: FightSKView, context: Context) {
         view.fightScene.apply(settings)
-        // A menu may have taken the keyboard away.
-        if !controller.isPaused, view.window != nil, !view.isFirstResponder { view.becomeFirstResponder() }
+        // A menu may have taken the keyboard away. A fight that is over leaves it alone,
+        // so that a view on its way out cannot take it from the rematch.
+        if !controller.isPaused, controller.outcome == nil, view.window != nil, !view.isFirstResponder {
+            view.becomeFirstResponder()
+        }
     }
 
     static func dismantleUIView(_ view: FightSKView, coordinator: ()) {

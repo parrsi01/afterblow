@@ -23,6 +23,20 @@ extension PixelImage {
     }
 }
 
+extension SKSpriteNode {
+    /// Shows a texture at one game pixel for each of its own, keeping any mirroring or
+    /// enlargement the node already has.
+    func show(_ texture: SKTexture) {
+        let scale = (x: xScale, y: yScale)
+        xScale = 1
+        yScale = 1
+        self.texture = texture
+        size = texture.size()
+        xScale = scale.x
+        yScale = scale.y
+    }
+}
+
 extension Tint {
     var uiColor: UIColor {
         UIColor(red: CGFloat(r) / 255, green: CGFloat(g) / 255, blue: CGFloat(b) / 255, alpha: CGFloat(a) / 255)

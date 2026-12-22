@@ -11,9 +11,9 @@ struct StoryScreen: View {
             Backdrop(stage: .bridge, dim: 0.62)
             VStack(alignment: .leading, spacing: 8) {
                 MenuBar(title: "Story", back: { model.go(.title, .back) }) {
-                    ChoiceRow(
+                    CycleRow(
                         label: "Difficulty", choices: StoryDifficulty.allCases.map { ($0, $0.title) },
-                        selection: model.profile.settings.storyDifficulty, labelWidth: 68
+                        selection: model.profile.settings.storyDifficulty, labelWidth: 84
                     ) { value in
                         model.click()
                         model.update { $0.settings.storyDifficulty = value }
@@ -64,7 +64,6 @@ struct StoryScreen: View {
             }
             .onAppear {
                 reader.scrollTo(Unlocks.nextChapter(in: model.profile), anchor: .center)
-
             }
         }
     }

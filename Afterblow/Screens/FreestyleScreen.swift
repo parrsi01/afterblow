@@ -12,7 +12,11 @@ struct FreestyleScreen: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let tile = min(64, max(46, ((proxy.size.height - 96) / 4).rounded(.down)))
+            // As large as the height allows, while leaving room for the rules beside it.
+            let tallest = ((proxy.size.height - 96) / 4).rounded(.down)
+            let widest = ((proxy.size.width - 28 - 12 - 230) / 5 - 4).rounded(.down)
+            let tile = min(64, max(40, min(tallest, widest)))
+            let optionsWidth = proxy.size.width - 28 - (tile * 5 + 16) - 12
             ZStack {
                 Backdrop(stage: choice.stage ?? .market, dim: 0.68)
                 VStack(alignment: .leading, spacing: 8) {
@@ -26,7 +30,7 @@ struct FreestyleScreen: View {
                             picker
                             grid(tile: tile)
                         }
-                        ScrollView(.vertical, showsIndicators: false) { options }
+                        ScrollView(.vertical, showsIndicators: false) { options(width: optionsWidth - 16) }
                     }
                 }
                 .padding(.horizontal, 14)
@@ -96,50 +100,39 @@ struct FreestyleScreen: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    private var options: some View {
-        VStack(alignment: .leading, spacing: 7) {
+    private func options(width: CGFloat) -> some View {
+        let spec = choice.player.spec
+        // On a narrow phone the figure gives up its place to the words.
+        let showsFigure = width >= 300
+        let textWidth = showsFigure ? width - 114 : width
+        return VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .bottom, spacing: 10) {
-                FighterSpriteView(fighter: choice.player, actions: [.idle, .jab, .cross, .heavy], scale: 1)
+                if showsFigure {
+                    FighterSpriteView(fighter: choice.player, actions: [.idle, .jab, .cross, .heavy], scale: 1)
+                }
                 VStack(alignment: .leading, spacing: 3) {
-                    PixelText(choice.player.spec.name, scale: 2)
-                    PixelText(choice.player.spec.title, scale: 1.5, color: Theme.muted)
-                    PixelText(choice.player.spec.special.name, scale: 1.5, color: Theme.gold)
-                    PixelText(choice.player.spec.superMove.name, scale: 1.5, color: Theme.rose)
+                    PixelText(spec.name, scale: 2, width: textWidth)
+                    PixelText(spec.title, scale: 1.5, color: Theme.muted, width: textWidth)
+                    PixelText(spec.special.name, scale: 1.5, color: Theme.gold, width: textWidth)
+                    PixelText(spec.superMove.name, scale: 1.5, color: Theme.rose, width: textWidth)
                 }
             }
-            ChoiceRow(label: "Mode", choices: Freestyle.Mode.allCases.map { ($0, $0.title) },
-                      selection: choice.mode, labelWidth: 62) { set(\.mode, $0) }
-            ChoiceRow(label: "Skill", choices: Skill.allCases.map { ($0, $0.title) },
-                      selection: choice.skill, labelWidth: 62) { set(\.skill, $0) }
-            ChoiceRow(label: "Rounds", choices: [(1, "1"), (2, "3"), (3, "5")],
-                      selection: choice.roundsToWin, labelWidth: 62) { set(\.roundsToWin, $0) }
-            ChoiceRow(label: "Clock", choices: [(30, "30"), (60, "60"), (99, "99"), (0, "Off")],
-                      selection: choice.seconds, labelWidth: 62) { set(\.seconds, $0) }
-            ChoiceRow(label: "Power-ups", choices: [(true, "On"), (false, "Off")],
-                      selection: choice.powerUps, labelWidth: 62) { set(\.powerUps, $0) }
-            stageRow
+            CycleRow(label: "Mode", choices: [(.fight, "Fight"), (.watch, "Watch"), (.training, "Training")],
+                     selection: choice.mode, labelWidth: 96) { set(\.mode, $0) }
+            CycleRow(label: "Skill", choices: Skill.allCases.map { ($0, $0.title) },
+                     selection: choice.skill) { set(\.skill, $0) }
+            CycleRow(label: "Rounds", choices: [(1, "1"), (2, "Best of 3"), (3, "Best of 5")],
+                     selection: choice.roundsToWin) { set(\.roundsToWin, $0) }
+            CycleRow(label: "Clock", choices: [(30, "30 s"), (60, "60 s"), (99, "99 s"), (0, "Off")],
+                     selection: choice.seconds) { set(\.seconds, $0) }
+            CycleRow(label: "Power-ups", choices: [(true, "On"), (false, "Off")],
+                     selection: choice.powerUps) { set(\.powerUps, $0) }
+            CycleRow(label: "Stage", choices: ([nil] + StageID.allCases).map { ($0, $0?.title ?? "Random") },
+                     selection: choice.stage) { set(\.stage, $0) }
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .pixelPanel(opacity: 0.85)
-    }
-
-    private var stageRow: some View {
-        let stages: [StageID?] = [nil] + StageID.allCases
-        return HStack(spacing: 6) {
-            PixelText("Stage", scale: 1.5, color: Theme.muted).frame(width: 62, alignment: .leading)
-            Button {
-                model.click()
-                let index = stages.firstIndex(of: choice.stage) ?? 0
-                choice.stage = stages[(index + 1) % stages.count]
-            } label: {
-                PixelText("\(choice.stage?.title ?? "Random") ▶", scale: 1.5)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-            }
-            .buttonStyle(PixelButtonStyle())
-            .accessibilityLabel("Stage: \(choice.stage?.title ?? "Random")")
-        }
     }
 
     private func set<Value>(_ path: WritableKeyPath<Freestyle, Value>, _ value: Value) {

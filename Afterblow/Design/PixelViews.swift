@@ -29,10 +29,11 @@ struct PixelText: View {
     }
 
     var body: some View {
-        let lines = width.map { PixelFont.wrap(text, width: max(20, Int($0 / scale) - 3)) }
+        // Wrapped at the size it will really be drawn, which may be a little over `scale`.
+        let sharp = Sharp.scale(scale, on: displayScale)
+        let lines = width.map { PixelFont.wrap(text, width: max(20, Int($0 / sharp) - 3)) }
             ?? text.components(separatedBy: "\n")
         let image = Pictures.text(lines, color: color, shadow: shadow, outline: outline, alignment: alignment)
-        let sharp = Sharp.scale(scale, on: displayScale)
         Image(uiImage: image)
             .interpolation(.none)
             .resizable()
@@ -192,6 +193,38 @@ struct ChoiceRow<Value: Hashable>: View {
                 .accessibilityLabel("\(label): \(title)")
                 .accessibilityAddTraits(value == selection ? .isSelected : [])
             }
+        }
+    }
+}
+
+/// One choice out of several where there is no room to lay them side by side:
+/// a tap moves on to the next.
+struct CycleRow<Value: Hashable>: View {
+    let label: String
+    let choices: [(Value, String)]
+    let selection: Value
+    var labelWidth: CGFloat = 96
+    let choose: (Value) -> Void
+
+    private var current: String {
+        choices.first { $0.0 == selection }?.1 ?? ""
+    }
+
+    var body: some View {
+        HStack(spacing: 6) {
+            PixelText(label, scale: 1.5, color: Theme.muted)
+                .frame(width: labelWidth, alignment: .leading)
+            Button {
+                let index = choices.firstIndex { $0.0 == selection } ?? -1
+                choose(choices[(index + 1) % choices.count].0)
+            } label: {
+                PixelText("\(current) ▶", scale: 1.5)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+            }
+            .buttonStyle(PixelButtonStyle())
+            .accessibilityLabel("\(label): \(current)")
+            .accessibilityHint("Tap to change")
         }
     }
 }

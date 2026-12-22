@@ -13,12 +13,24 @@ struct SettingsScreen: View {
             Backdrop(stage: .clockworks, dim: 0.72)
             VStack(alignment: .leading, spacing: 8) {
                 MenuBar(title: "Settings", back: { model.go(.title, .back) })
-                ScrollView(.vertical, showsIndicators: false) {
-                    HStack(alignment: .top, spacing: 16) {
-                        VStack(alignment: .leading, spacing: 7) { feel }
-                            .frame(maxWidth: 330)
-                        VStack(alignment: .leading, spacing: 10) { information }
+                GeometryReader { proxy in
+                    ScrollView(.vertical, showsIndicators: false) {
+                        // Side by side where there is room, one under the other where not.
+                        if proxy.size.width >= 650 {
+                            HStack(alignment: .top, spacing: 16) {
+                                VStack(alignment: .leading, spacing: 7) { feel }
+                                    .frame(maxWidth: 330)
+                                VStack(alignment: .leading, spacing: 10) { information }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        } else {
+                            VStack(alignment: .leading, spacing: 7) {
+                                feel
+                                VStack(alignment: .leading, spacing: 10) { information }
+                                    .padding(.top, 10)
+                            }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                        }
                     }
                 }
             }
@@ -140,7 +152,7 @@ struct SettingsScreen: View {
     #endif
     #endif
 
-    private let textWidth: CGFloat = 300
+    private let textWidth: CGFloat = 270
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 5) {

@@ -80,8 +80,9 @@ struct FightersScreen: View {
                 )
                 .id("\(selected.rawValue)-\(variant)")
                 VStack(alignment: .leading, spacing: 4) {
-                    PixelText(spec.name, scale: 2)
-                    PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(selected, variant: variant)))
+                    PixelText(spec.name, scale: 2, width: 140)
+                    PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(selected, variant: variant)),
+                              width: 140)
                     StatBar(label: "Health", value: spec.health, low: 920, high: 1180)
                     StatBar(label: "Speed", value: spec.walk, low: 1.4, high: 2.5)
                     StatBar(label: "Jump", value: spec.jump, low: 6.4, high: 8.0)

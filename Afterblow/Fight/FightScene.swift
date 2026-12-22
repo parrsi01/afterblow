@@ -95,7 +95,8 @@ final class FightScene: SKScene {
         var k = max(1, Int((pixels.height / 230).rounded()))
         // Wide enough for both fighters at their furthest apart, tall enough for a jump.
         while k > 1, pixels.width / CGFloat(k) < 380 || pixels.height / CGFloat(k) < 190 { k -= 1 }
-        size = CGSize(width: (pixels.width / CGFloat(k)).rounded(.up), height: (pixels.height / CGFloat(k)).rounded(.up))
+        // Not rounded: the scene then fills the view at exactly k screen pixels per game pixel.
+        size = CGSize(width: pixels.width / CGFloat(k), height: pixels.height / CGFloat(k))
         let perPoint = scale / CGFloat(k)
         insets = Insets(
             left: (safeArea.left * perPoint).rounded(), right: (safeArea.right * perPoint).rounded(),
@@ -104,7 +105,8 @@ final class FightScene: SKScene {
     }
 
     private func layout() {
-        floorY = (size.height * 0.17).rounded()
+        // Never higher than the floor painted on the stage reaches, or a gap shows under it.
+        floorY = min((size.height * 0.17).rounded(), CGFloat(StageArt.height - StageArt.floorRow))
         hud.layout(size: size, insets: insets)
         controls.layout(size: size, insets: insets)
         effects.layout(size: size, floorY: floorY)
@@ -361,9 +363,7 @@ final class FightScene: SKScene {
             let key = Textures.Key.projectile(
                 shot.visual, frame: shot.age / 5 % EffectArt.projectileFrames, width: Int(shot.width),
                 height: Int(shot.height), ghost: shot.fromEcho ? shot.owner : nil)
-            let texture = textures[key]
-            node.texture = texture
-            node.size = texture.size()
+            node.show(textures[key])
             let base: CGFloat? = switch shot.visual {
             case .thorns: -2
             case .vines: -4
@@ -402,8 +402,7 @@ final class FightScene: SKScene {
             }
             let pickup = match.pickups[index]
             node.isHidden = false
-            node.texture = textures[.pickup(pickup.kind)]
-            node.size = node.texture?.size() ?? .zero
+            node.show(textures[.pickup(pickup.kind)])
             let bob = (sin(Double(pickup.age) / 10) * 2).rounded()
             node.position = point(x: pickup.x, y: pickup.y + 12 + (settings.reducedMotion ? 0 : bob))
         }
@@ -441,17 +440,13 @@ final class FightScene: SKScene {
         lastingUsed += 1
         node.isHidden = false
         if move.kind == .beam {
-            let texture = textures[.beam(move.visual, length: Int(move.reach), frame: time / 3 % 4, ghost: ghost)]
-            node.texture = texture
-            node.size = texture.size()
+            node.show(textures[.beam(move.visual, length: Int(move.reach), frame: time / 3 % 4, ghost: ghost)])
             node.anchorPoint = CGPoint(x: 0, y: 0.5)
             node.position = point(x: x + facing * width / 2, y: y + 51)
             node.xScale = CGFloat(facing)
         } else {
             let frame = min(EffectArt.burstFrames - 1, max(0, (time - move.startup) * EffectArt.burstFrames / max(1, move.active)))
-            let texture = textures[.burst(move.visual, radius: Int(move.reach), frame: frame, ghost: ghost)]
-            node.texture = texture
-            node.size = texture.size()
+            node.show(textures[.burst(move.visual, radius: Int(move.reach), frame: frame, ghost: ghost)])
             node.anchorPoint = CGPoint(x: 0.5, y: 0.5)
             node.position = point(x: x, y: y + 46)
             node.xScale = 1
