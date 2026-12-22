@@ -105,3 +105,17 @@ func previewStages() throws {
     data.append(contentsOf: sheet.premultipliedBytes)
     try data.write(to: folder.appendingPathComponent("stages.rgba"))
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["AFTERBLOW_PREVIEW"] != nil))
+func previewFont() throws {
+    let env = ProcessInfo.processInfo.environment
+    let folder = URL(fileURLWithPath: env["AFTERBLOW_PREVIEW"]!, isDirectory: true)
+    var sheet = PixelImage(width: 300, height: 100, fill: Tint(0x3A3550))
+    let lines = ["ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz", "0123456789 .,!?:;'\"-—+/()%…★◀▶",
+                 "The quick brown fox jumps over the lazy dog.", "Juno: \"Three seconds. That's all?\""]
+    sheet.draw(PixelFont.render(lines, color: Tint(0xF4F1FF), shadow: Tint(0x141019)), x: 4, y: 4)
+    sheet.draw(PixelFont.render("ROUND 1 · FIGHT!", color: Tint(0xFFE58A), outline: Tint(0x2A1C30)), x: 4, y: 70)
+    var data = Data("\(sheet.width) \(sheet.height)\n".utf8)
+    data.append(contentsOf: sheet.premultipliedBytes)
+    try data.write(to: folder.appendingPathComponent("font.rgba"))
+}

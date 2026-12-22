@@ -36,3 +36,16 @@ func noSpriteIsEmptyOrClipped(_ id: FighterID) {
         }
     }
 }
+
+@Test func theFontWrapsAtSpacesAndNeverLosesWords() {
+    let text = "The great clock stopped three seconds before midnight, and nobody in Tollhaven has slept since."
+    let lines = PixelFont.wrap(text, width: 120)
+    #expect(lines.count > 2)
+    #expect(lines.allSatisfy { PixelFont.width(of: $0) <= 120 })
+    #expect(lines.joined(separator: " ") == text)
+}
+
+@Test func theFontHasEveryPrintableCharacterTheGameUses() {
+    let sample = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?:;'\"-—+/()%&#*<>=…·×★◀▶’“”–"
+    for character in sample { #expect(PixelFont.supports(character), "\(character)") }
+}
