@@ -1,0 +1,85 @@
+import AfterblowEngine
+
+extension KeyedDecodingContainer {
+    /// A missing or unreadable value falls back to the default, so old saves keep loading.
+    func value<T: Decodable>(_ key: Key, or fallback: T) -> T {
+        ((try? decodeIfPresent(T.self, forKey: key)) ?? nil) ?? fallback
+    }
+}
+
+public enum ControlSize: String, Codable, Sendable, CaseIterable {
+    case small, medium, large
+
+    public var title: String { rawValue.capitalized }
+
+    public var scale: Double {
+        switch self {
+        case .small: 0.85
+        case .medium: 1
+        case .large: 1.18
+        }
+    }
+}
+
+public struct GameSettings: Codable, Sendable, Equatable {
+    public var sound = true
+    public var music = true
+    public var haptics = true
+    /// On top of the system setting: less shake, flash and drifting weather.
+    public var reducedMotion = false
+    public var controlSize = ControlSize.medium
+    public var controlOpacity = 0.65
+    public var storyDifficulty = StoryDifficulty.standard
+
+    public init() {}
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        sound = values.value(.sound, or: true)
+        music = values.value(.music, or: true)
+        haptics = values.value(.haptics, or: true)
+        reducedMotion = values.value(.reducedMotion, or: false)
+        controlSize = values.value(.controlSize, or: .medium)
+        controlOpacity = min(1, max(0.25, values.value(.controlOpacity, or: 0.65)))
+        storyDifficulty = values.value(.storyDifficulty, or: .standard)
+    }
+}
+
+/// What was last picked for an exhibition match.
+public struct Freestyle: Codable, Sendable, Equatable {
+    public enum Mode: String, Codable, Sendable, CaseIterable {
+        case fight, watch, training
+
+        public var title: String {
+            switch self {
+            case .fight: "Fight the CPU"
+            case .watch: "Watch CPU vs CPU"
+            case .training: "Training"
+            }
+        }
+    }
+
+    public var mode = Mode.fight
+    public var player = FighterID.juno
+    /// Nil picks someone at random.
+    public var opponent: FighterID?
+    public var stage: StageID?
+    public var skill = Skill.normal
+    public var roundsToWin = 2
+    public var seconds = 60
+    public var powerUps = true
+
+    public init() {}
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        mode = values.value(.mode, or: .fight)
+        player = values.value(.player, or: .juno)
+        opponent = values.value(.opponent, or: nil)
+        stage = values.value(.stage, or: nil)
+        skill = values.value(.skill, or: .normal)
+        roundsToWin = min(3, max(1, values.value(.roundsToWin, or: 2)))
+        seconds = values.value(.seconds, or: 60)
+        powerUps = values.value(.powerUps, or: true)
+    }
+}
