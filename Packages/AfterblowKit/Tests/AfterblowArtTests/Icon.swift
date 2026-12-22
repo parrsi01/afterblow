@@ -17,10 +17,14 @@ func makeIcon() throws {
     #if canImport(ImageIO)
     let large = image.scaled(by: 8)
     var bytes = large.premultipliedBytes
-    let context = try #require(CGContext(
-        data: &bytes, width: large.width, height: large.height, bitsPerComponent: 8, bytesPerRow: large.width * 4,
-        space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue))
-    let cgImage = try #require(context.makeImage())
+    // The pointer is only good inside the closure, so the picture is made there.
+    let picture = bytes.withUnsafeMutableBytes { pixels in
+        CGContext(
+            data: pixels.baseAddress, width: large.width, height: large.height, bitsPerComponent: 8,
+            bytesPerRow: large.width * 4, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+            bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)?.makeImage()
+    }
+    let cgImage = try #require(picture)
     let url = URL(fileURLWithPath: path + ".png")
     let target = try #require(CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil))
     CGImageDestinationAddImage(target, cgImage, nil)

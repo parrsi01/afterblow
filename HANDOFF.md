@@ -12,7 +12,8 @@ prepared but switched-off layers for purchases and Game Center.
 
 | What | Result |
 |---|---|
-| Package tests, Swift 6.1 on Linux | 74 pass (6 more are on-demand tools) |
+| Package tests, Swift 6.1 on Linux | 74 pass (7 more are on-demand tools) |
+| The package compiled for macOS 12, which is what `make test` builds | No errors (the tests themselves only on Linux) |
 | Every source file compiled for iOS 15 against Apple's SDK (Mac Catalyst) | No errors, no warnings |
 | Computer against computer, 380 matches on Hard | Rounds about 30 s, 4 echo hits a round, no timeouts |
 
@@ -21,7 +22,7 @@ prepared but switched-off layers for purchases and Game Center.
 - **The app has not been run.** No screen, control or sound has been seen or heard.
 - Nothing has run on an iPhone or a simulator; this Mac has no simulator installed.
 - The asset catalog, Info.plist and project file have not been through an Xcode build.
-- The tests have not run in Xcode.
+- The tests have not run in Xcode, and no `make` target has been run on a Mac.
 - iOS 15 and 16: use `-olderSystem` on a current system; an old iPhone is the real test.
 
 ## Next priorities
@@ -29,8 +30,8 @@ prepared but switched-off layers for purchases and Game Center.
 1. Run it, play a full story chapter and a freestyle match, and fix what looks wrong.
 2. Play it on a real iPhone: stick and button positions, sizes, haptics, frame rate,
    memory during a long session.
-3. Balance with human hands. In computer play Sable wins about 70% and Dex, Kato and
-   Nova about 30%.
+3. Balance with human hands. In computer play Sable wins 71% of matches, and Dex, Kato,
+   Nova and Ines only 29 to 34%.
 4. Hit feel: a few frames of anticipation and recovery per move, per-fighter hit sounds.
 5. UI tests that walk every screen, so layouts are checked on each size.
 6. Two players: a second keyboard or game controller on one device, later online. The
