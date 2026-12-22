@@ -27,8 +27,10 @@ the echo would start, and the button blinks when it would connect.
   fighters, stage, skill, rounds, clock and power-ups.
 - **Daily Bout:** one fight a day, the same pairing and dice for everyone, with a score
   and a picture to share.
-- **Six stages**, synthesised music and effects, haptics, reduced motion, button size
-  and opacity, and progress saved on the device with a backup.
+- **Six stages** in a bright retro style, with floors seen in depth, crowds that cheer
+  the big hits, and birds, steam and turning gears. Reduced motion holds them still.
+- Synthesised music and effects, haptics, button size and opacity, and progress saved
+  on the device with a backup.
 
 All art, lettering, music and sound are made by code in this repository.
 

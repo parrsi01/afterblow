@@ -20,6 +20,8 @@ For Claude Code, Codex and people. Read `HANDOFF.md` for the current state.
 | Rules, damage, echo, power-ups, computer player | `AfterblowEngine` |
 | A fighter's numbers and moves | `AfterblowEngine/Roster.swift` |
 | How a fighter looks or moves | `AfterblowArt` (`Cast`, `Look`, `Poses`) |
+| Shading and colour ramps | `AfterblowArt` (`Sculpt`, `Ramp`) |
+| A stage's layers and what moves on it | `AfterblowArt` (`Stages`, `Scenery`) |
 | Story lines and chapters, lessons, daily, unlocks, saving | `AfterblowData` |
 | Anything with UIKit, SwiftUI or SpriteKit | the app target |
 
@@ -60,6 +62,8 @@ the `Layout` protocol.
   its tests disappear from the test plan.
 - SwiftUI type names can clash with ours (`Expression` did); prefer specific names.
 - Never build into this folder.
+- `AfterblowArt` is compiled with `-O` even in Debug (`Package.swift`): unoptimised, the
+  drawing takes seconds. The unsafe flag is allowed because the package is local.
 
 ## Ask the owner first
 
