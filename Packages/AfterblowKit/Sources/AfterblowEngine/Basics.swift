@@ -118,3 +118,19 @@ public struct Buttons: OptionSet, Sendable, Hashable {
     /// Buttons that act once per press.
     static let taps: [Buttons] = [.light, .heavy, .special, .surge, .echo, .up]
 }
+
+/// Where a fight is set. The simulation treats every stage the same.
+public enum StageID: String, Sendable, CaseIterable, Codable {
+    case rooftop, market, harbor, bridge, station, clockworks
+
+    public var title: String {
+        switch self {
+        case .rooftop: "Clocktower Rooftop"
+        case .market: "Night Market"
+        case .harbor: "Harbor Cranes"
+        case .bridge: "Lamplit Bridge"
+        case .station: "Winter Station"
+        case .clockworks: "The Clockworks"
+        }
+    }
+}

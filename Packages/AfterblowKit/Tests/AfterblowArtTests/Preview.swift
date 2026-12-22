@@ -44,3 +44,64 @@ func previewSheets() throws {
         try save(sheet, "sheet-\(id.rawValue)")
     }
 }
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["AFTERBLOW_PREVIEW"] != nil))
+func previewEffects() throws {
+    let env = ProcessInfo.processInfo.environment
+    let folder = URL(fileURLWithPath: env["AFTERBLOW_PREVIEW"]!, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    var sheet = PixelImage(width: 620, height: 1000, fill: Tint(0x3A3550))
+    var x = 4, y = 4, row = 0
+    func place(_ image: PixelImage) {
+        if x + image.width > sheet.width - 4 { x = 4; y += row + 6; row = 0 }
+        sheet.draw(image, x: x, y: y)
+        x += image.width + 6
+        row = max(row, image.height)
+    }
+    let sizes: [Visual: (Int, Int)] = [.gas: (28, 44), .wire: (28, 16), .thorns: (28, 16), .vines: (24, 64), .wave: (24, 82),
+                                       .blast: (24, 56), .spark: (24, 20), .water: (26, 30), .flame: (20, 20)]
+    for visual in Visual.allCases where visual != .none {
+        let size = sizes[visual] ?? (20, 20)
+        for frame in [0, 1] { place(EffectArt.projectile(visual, frame: frame, width: size.0, height: size.1)) }
+    }
+    for kind in PickupKind.allCases { place(EffectArt.pickup(kind)) }
+    for spark in EffectArt.Spark.allCases {
+        for frame in 0..<spark.frames { place(EffectArt.spark(spark, frame: frame)) }
+    }
+    for visual in [Visual.goldBeam, .cyanBeam, .lightBeam, .water] {
+        place(EffectArt.beam(visual, length: 150, frame: 0))
+    }
+    for visual in [Visual.flame, .net, .soundRing, .blast, .goldBeam] {
+        for frame in [1, 3] { place(EffectArt.burst(visual, radius: 50, frame: frame)) }
+    }
+    let sprite = FighterArt.sprite(.juno, PoseKey(.cross, 1))
+    place(EffectArt.ghost(of: sprite, tint: Tint(0x62E6FF)))
+    place(EffectArt.ghost(of: sprite, tint: Tint(0xFF6FAE)))
+    var data = Data("\(sheet.width) \(sheet.height)\n".utf8)
+    data.append(contentsOf: sheet.premultipliedBytes)
+    try data.write(to: folder.appendingPathComponent("effects.rgba"))
+}
+
+@Test(.enabled(if: ProcessInfo.processInfo.environment["AFTERBLOW_PREVIEW"] != nil))
+func previewStages() throws {
+    let env = ProcessInfo.processInfo.environment
+    let folder = URL(fileURLWithPath: env["AFTERBLOW_PREVIEW"]!, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    // What a phone would see in the middle of the arena, with two fighters standing.
+    let view = (width: 480, height: 222)
+    var sheet = PixelImage(width: view.width * 2 + 4, height: view.height * 3 + 8, fill: Tint(0x000000))
+    for (index, id) in StageID.allCases.enumerated() {
+        let scene = StageArt.scene(id)
+        var frame = PixelImage(width: view.width, height: view.height)
+        let left = (StageArt.width - view.width) / 2, top = StageArt.floorRow + 34 - view.height
+        for layer in scene.layers { frame.draw(layer.image, x: -left, y: -top) }
+        let floor = StageArt.floorRow - top
+        let a = FighterArt.sprite(.juno, PoseKey(.idle)), b = FighterArt.sprite(.bram, PoseKey(.idle))
+        frame.draw(a, x: 170 - FighterArt.anchorX, y: floor - FighterArt.anchorY)
+        frame.draw(b, x: 310 - (b.width - FighterArt.anchorX), y: floor - FighterArt.anchorY, mirrored: true)
+        sheet.draw(frame, x: (index % 2) * (view.width + 4), y: (index / 2) * (view.height + 4))
+    }
+    var data = Data("\(sheet.width) \(sheet.height)\n".utf8)
+    data.append(contentsOf: sheet.premultipliedBytes)
+    try data.write(to: folder.appendingPathComponent("stages.rgba"))
+}
