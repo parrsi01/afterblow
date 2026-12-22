@@ -47,6 +47,8 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     public var echoHits = 0
     public var surges = 0
     public var bestCombo = 0
+    /// Best score of each daily bout played, by day.
+    public var daily: [String: Int] = [:]
 
     public init() {}
 
@@ -65,6 +67,7 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         echoHits = values.value(.echoHits, or: 0)
         surges = values.value(.surges, or: 0)
         bestCombo = values.value(.bestCombo, or: 0)
+        daily = values.value(.daily, or: [:])
     }
 
     public func record(of fighter: FighterID) -> FighterRecord {
@@ -85,7 +88,19 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         if result.won, let chapter = result.chapter { completedChapters.insert(chapter) }
     }
 
+    /// Keeps the best of the day. Returns true when it is a new best.
+    public mutating func record(daily day: String, score: Int) -> Bool {
+        guard score > (daily[day] ?? -1) else { return false }
+        daily[day] = score
+        // A year of days is plenty to keep.
+        while daily.count > 366, let oldest = daily.keys.min() { daily[oldest] = nil }
+        return true
+    }
+
+    public var bestDaily: Int { daily.values.max() ?? 0 }
+
     /// Progress goes; settings stay.
+
     public mutating func resetProgress() {
         let kept = settings
         self = PlayerProfile()
