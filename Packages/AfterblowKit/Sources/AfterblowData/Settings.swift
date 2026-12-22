@@ -30,6 +30,8 @@ public struct GameSettings: Codable, Sendable, Equatable {
     public var controlSize = ControlSize.medium
     public var controlOpacity = 0.65
     public var storyDifficulty = StoryDifficulty.standard
+    /// Only matters in builds where Game Center is switched on.
+    public var gameCenter = false
 
     public init() {}
 
@@ -42,6 +44,8 @@ public struct GameSettings: Codable, Sendable, Equatable {
         controlSize = values.value(.controlSize, or: .medium)
         controlOpacity = min(1, max(0.25, values.value(.controlOpacity, or: 0.65)))
         storyDifficulty = values.value(.storyDifficulty, or: .standard)
+        gameCenter = values.value(.gameCenter, or: false)
+
     }
 }
 

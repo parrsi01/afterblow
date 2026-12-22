@@ -143,7 +143,20 @@ public struct PixelImage: Sendable, Equatable {
         return result
     }
 
+    /// Every pixel repeated `factor` times each way, for pictures that leave the game.
+    public func scaled(by factor: Int) -> PixelImage {
+        guard factor > 1 else { return self }
+        var result = PixelImage(width: width * factor, height: height * factor)
+        for y in 0..<result.height {
+            for x in 0..<result.width {
+                result.pixels[y * result.width + x] = pixels[(y / factor) * width + x / factor]
+            }
+        }
+        return result
+    }
+
     /// Premultiplied RGBA bytes, the form image libraries want.
+
     public var premultipliedBytes: [UInt8] {
         var bytes = [UInt8](repeating: 0, count: pixels.count * 4)
         for (index, value) in pixels.enumerated() {

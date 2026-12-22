@@ -1,0 +1,46 @@
+// Settings for every target and configuration. Change things here, not in Xcode's
+// build settings editor: values set there would quietly override these files.
+
+// MARK: Identity
+// Set your own identifier and team in Config/Local.xcconfig (see the example there).
+AFTERBLOW_BUNDLE_ID = com.example.afterblow
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// MARK: Features
+// YES creates the StoreKit backend and shows the premium section. Do this only once the
+// product in Config/Afterblow.storekit also exists in App Store Connect.
+AFTERBLOW_PURCHASES = NO
+// YES shows the Game Center switch in the settings. It also needs the capability:
+//   CODE_SIGN_ENTITLEMENTS[sdk=iphone*] = Config/Afterblow.entitlements
+AFTERBLOW_GAME_CENTER = NO
+
+// MARK: Platform
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = YES
+TARGETED_DEVICE_FAMILY = 1
+TARGETED_DEVICE_FAMILY[sdk=macosx*] = 2
+// The oldest version Xcode 27 can target. Newer APIs go through Compatibility.swift.
+IPHONEOS_DEPLOYMENT_TARGET = 15.0
+
+// MARK: Language
+SWIFT_VERSION = 6.0
+SWIFT_EMIT_LOC_STRINGS = NO
+DEVELOPMENT_LANGUAGE = en
+CLANG_ENABLE_MODULES = YES
+CLANG_ENABLE_OBJC_ARC = YES
+ENABLE_USER_SCRIPT_SANDBOXING = YES
+
+// MARK: Signing
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY[sdk=macosx*] = -
+
+// MARK: Mac preview
+// YES adds "My Mac (Mac Catalyst)" to the run destinations: the game in an iPhone-sized
+// window, without a simulator. For development only, so set it in Local.xcconfig.
+AFTERBLOW_MAC_PREVIEW = NO
+SUPPORTS_MACCATALYST = $(AFTERBLOW_MAC_PREVIEW)
+DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO
+
+#include? "Local.xcconfig"

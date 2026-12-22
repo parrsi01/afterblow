@@ -1,0 +1,234 @@
+import AfterblowArt
+import AfterblowData
+import AfterblowEngine
+import SpriteKit
+
+/// The stick under the left thumb and the buttons under the right.
+///
+/// The stick appears where the thumb lands and follows if it strays. Buttons can be
+/// slid between without lifting.
+final class TouchControls: SKNode {
+    private let textures: Textures
+    private let controller: FightController
+    private var area = CGSize(width: 480, height: 234)
+    private var scale: CGFloat = 1
+    private var opacity: CGFloat = 0.65
+
+    private struct Pad {
+        let button: Buttons
+        let title: String
+        let color: Tint
+        let radius: CGFloat
+        /// From the bottom right corner.
+        let offset: CGPoint
+        let node = SKSpriteNode()
+        let label = SKSpriteNode()
+        var center = CGPoint.zero
+        var size: CGFloat = 0
+        var level = 0
+    }
+
+    private var pads: [Pad] = [
+        Pad(button: .block, title: "GUARD", color: Theme.muted, radius: 17, offset: CGPoint(x: -112, y: 24)),
+        Pad(button: .light, title: "LIGHT", color: Theme.ink, radius: 20, offset: CGPoint(x: -69, y: 28)),
+        Pad(button: .heavy, title: "HEAVY", color: Theme.ember, radius: 20, offset: CGPoint(x: -25, y: 44)),
+        Pad(button: .special, title: "SPECIAL", color: Theme.gold, radius: 18, offset: CGPoint(x: -63, y: 72)),
+        Pad(button: .echo, title: "ECHO", color: Theme.cyan, radius: 16, offset: CGPoint(x: -111, y: 65)),
+        Pad(button: .surge, title: "SURGE", color: Theme.rose, radius: 16, offset: CGPoint(x: -22, y: 90)),
+    ]
+
+    private let stickBase = SKSpriteNode()
+    private let stickKnob = SKSpriteNode()
+    private var stickHome = CGPoint.zero
+    private var stickOrigin = CGPoint.zero
+    private var stickTouch: ObjectIdentifier?
+    private var buttonTouches: [ObjectIdentifier: Buttons] = [:]
+    private var ticks = 0
+    private var deniedEcho = 0
+
+    init(textures: Textures, controller: FightController) {
+        self.textures = textures
+        self.controller = controller
+        super.init()
+        addChild(stickBase)
+        stickKnob.zPosition = 0.1
+        addChild(stickKnob)
+        for index in pads.indices {
+            addChild(pads[index].node)
+            pads[index].label.zPosition = 0.1
+            addChild(pads[index].label)
+        }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not used from a storyboard.") }
+
+    func configure(scale: CGFloat, opacity: CGFloat) {
+        self.scale = scale
+        self.opacity = opacity
+    }
+
+    func layout(size: CGSize, insets: FightScene.Insets) {
+        area = size
+        let corner = CGPoint(x: size.width - max(insets.right, 6), y: max(insets.bottom, 4))
+        for index in pads.indices {
+            var pad = pads[index]
+            pad.size = (pad.radius * scale).rounded()
+            pad.center = CGPoint(
+                x: (corner.x + pad.offset.x * scale).rounded(), y: (corner.y + pad.offset.y * scale).rounded())
+            pad.node.position = pad.center
+            pad.label.position = pad.center
+            let text = textures[.text(pad.title, color: Theme.ink, outline: true)]
+            pad.label.texture = text
+            pad.label.size = text.size()
+            pads[index] = pad
+            paint(index, pressed: false)
+        }
+        let radius = (30 * scale).rounded()
+        stickHome = CGPoint(x: max(insets.left, 6) + radius + 12, y: corner.y + radius + 8)
+        let base = textures[.disc(radius: Int(radius), fill: Tint(0x1D1833, alpha: 110), edge: Theme.edge, level: 0)]
+        stickBase.texture = base
+        stickBase.size = base.size()
+        let knob = textures[.disc(radius: Int((13 * scale).rounded()), fill: Tint(0x6C619C, alpha: 220), edge: Theme.ink, level: 0)]
+        stickKnob.texture = knob
+        stickKnob.size = knob.size()
+        if stickTouch == nil { restStick() }
+    }
+
+    private func paint(_ index: Int, pressed: Bool) {
+        let pad = pads[index]
+        let fill = pressed ? Tint(pad.color.r, pad.color.g, pad.color.b, 190) : Tint(0x1D1833, alpha: 170)
+        let texture = textures[.disc(radius: Int(pad.size), fill: fill, edge: pad.color, level: pad.level)]
+        pad.node.texture = texture
+        pad.node.size = texture.size()
+    }
+
+    private func restStick() {
+        stickBase.position = stickHome
+        stickKnob.position = stickHome
+    }
+
+    // MARK: Touches
+
+    private func pad(at point: CGPoint, slack: CGFloat) -> Buttons? {
+        var best: (distance: CGFloat, button: Buttons)?
+        for pad in pads {
+            let distance = hypot(point.x - pad.center.x, point.y - pad.center.y) - pad.size
+            if distance <= slack, distance < best?.distance ?? .infinity { best = (distance, pad.button) }
+        }
+        return best?.button
+    }
+
+    func begin(_ touch: ObjectIdentifier, at point: CGPoint) {
+        if let button = pad(at: point, slack: 9) {
+            buttonTouches[touch] = button
+            controller.input.set(touch: touch, to: button)
+        } else if stickTouch == nil, point.x < area.width * 0.45, point.y < area.height * 0.72 {
+            stickTouch = touch
+            let margin = (30 * scale).rounded() + 2
+            stickOrigin = CGPoint(x: max(point.x, margin), y: max(point.y, margin))
+            stickBase.position = stickOrigin
+            steer(to: point)
+        }
+    }
+
+    func move(_ touch: ObjectIdentifier, to point: CGPoint) {
+        if touch == stickTouch {
+            steer(to: point)
+        } else if let current = buttonTouches[touch] {
+            let next = pad(at: point, slack: 9) ?? []
+            if next != current {
+                buttonTouches[touch] = next
+                controller.input.set(touch: touch, to: next)
+            }
+        }
+    }
+
+    func end(_ touch: ObjectIdentifier) {
+        if touch == stickTouch {
+            stickTouch = nil
+            controller.input.setStick([])
+            restStick()
+        }
+        buttonTouches[touch] = nil
+        controller.input.release(touch: touch)
+    }
+
+    private func steer(to point: CGPoint) {
+        var dx = point.x - stickOrigin.x, dy = point.y - stickOrigin.y
+        let distance = hypot(dx, dy)
+        let reach = 24 * scale
+        // The stick is dragged along when the thumb goes past its edge.
+        if distance > reach * 1.5 {
+            let pull = (distance - reach * 1.5) / distance
+            stickOrigin.x += dx * pull
+            stickOrigin.y += dy * pull
+            stickBase.position = stickOrigin
+            dx = point.x - stickOrigin.x
+            dy = point.y - stickOrigin.y
+        }
+        var buttons: Buttons = []
+        if hypot(dx, dy) > 7 * scale {
+            if abs(dx) > abs(dy) * 0.5 { buttons.insert(dx < 0 ? .left : .right) }
+            // Jumping takes a clear push upwards, so that walking does not turn into it.
+            if dy > abs(dx) * 0.85 { buttons.insert(.up) }
+            if dy < -abs(dx) * 0.65 { buttons.insert(.down) }
+        }
+        controller.input.setStick(buttons)
+        let limited = min(1, reach / max(0.001, hypot(dx, dy)))
+        stickKnob.position = CGPoint(
+            x: (stickOrigin.x + dx * limited).rounded(), y: (stickOrigin.y + dy * limited).rounded())
+    }
+
+    // MARK: State
+
+    func handle(_ events: [FightEvent]) {
+        for case .denied(let side) in events where side == 0 { deniedEcho = 18 }
+    }
+
+    func update(_ match: Match) {
+        guard !isHidden else { return }
+        ticks = match.tick
+        deniedEcho = max(0, deniedEcho - 1)
+        let held = controller.input.held
+        let me = match.fighters[0]
+        let ready = match.canEcho(0)
+        // A nudge when the echo would land.
+        let connects = ready && ticks % 4 == 0 ? match.echoWouldConnect(0) != nil : nil
+        if let connects { echoConnects = connects }
+        if !ready { echoConnects = false }
+
+        for index in pads.indices {
+            let button = pads[index].button
+            var alpha = opacity
+            var level = 0
+            var shift = CGPoint.zero
+            if button == .echo {
+                level = ready ? 16 : Int(min(1, me.charge / 100) * 15)
+                if ready { alpha = min(1, opacity + 0.25) }
+                if echoConnects, ticks / 5 % 2 == 0 { level = 0; alpha = 1 }
+                if deniedEcho > 0 { shift.x = deniedEcho % 4 < 2 ? 2 : -2 }
+            } else if button == .surge {
+                level = Int(me.surge / 100 * 16)
+                if level >= 16 { alpha = ticks / 6 % 2 == 0 ? 1 : opacity }
+            }
+            pads[index].level = level
+            paint(index, pressed: held.contains(button))
+            let at = CGPoint(x: pads[index].center.x + shift.x, y: pads[index].center.y - (held.contains(button) ? 1 : 0))
+            pads[index].node.position = at
+            pads[index].label.position = at
+            pads[index].node.alpha = held.contains(button) ? 1 : alpha
+            pads[index].label.alpha = min(1, alpha + 0.2)
+        }
+        stickBase.alpha = opacity
+        stickKnob.alpha = min(1, opacity + 0.2)
+        // A keyboard or nothing: the knob leans where the fighter is being sent.
+        if stickTouch == nil {
+            let x: CGFloat = held.contains(.left) ? -14 : held.contains(.right) ? 14 : 0
+            let y: CGFloat = held.contains(.up) ? 14 : held.contains(.down) ? -14 : 0
+            stickKnob.position = CGPoint(x: stickHome.x + x, y: stickHome.y + y)
+        }
+    }
+
+    private var echoConnects = false
+}

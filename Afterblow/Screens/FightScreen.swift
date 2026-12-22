@@ -1,0 +1,209 @@
+import AfterblowArt
+import AfterblowData
+import AfterblowEngine
+import SwiftUI
+
+/// A fight, with whatever has to sit on top of it: lessons, the pause menu and the result.
+struct FightScreen: View {
+    let plan: FightPlan
+    @EnvironmentObject private var model: AppModel
+    @StateObject private var controller: FightController
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var shareImage: UIImage?
+
+    init(plan: FightPlan, model: AppModel) {
+        self.plan = plan
+        let teaching = plan.isTutorial && !model.profile.completedChapters.contains(1)
+        _controller = StateObject(wrappedValue: FightController(plan: plan, teaching: teaching, model: model))
+    }
+
+    var body: some View {
+        ZStack {
+            FightView(controller: controller, textures: model.textures, settings: model.profile.settings)
+                .ignoresSafeArea()
+                .accessibilityLabel("Fight")
+            if let lesson = controller.lesson, controller.outcome == nil, !controller.isPaused {
+                lessonPanel(lesson)
+            }
+            if controller.isPaused {
+                pauseMenu
+            }
+            if let outcome = controller.outcome {
+                results(outcome)
+            }
+        }
+        .onAppear { model.sound.music(plan.stage == .clockworks ? .midnight : .afterblow) }
+        .onChange(of: scenePhase) { phase in
+            if phase != .active { controller.pause() }
+        }
+        .sheet(isPresented: Binding(get: { shareImage != nil }, set: { if !$0 { shareImage = nil } })) {
+            if let shareImage { ShareSheet(items: [shareImage]) }
+        }
+    }
+
+    // MARK: Lessons
+
+    private func lessonPanel(_ lesson: Lesson) -> some View {
+        VStack {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    PixelText("Lesson \(controller.lessonNumber + 1) of \(Lesson.all.count) · \(lesson.title)",
+                              scale: 1.5, color: Theme.gold)
+                    PixelText(lesson.hint, scale: 2, width: 330)
+                    #if targetEnvironment(macCatalyst)
+                    PixelText("Keys: A D walk · W jump · J light · H guard · L special · U echo · I surge",
+                              scale: 1, color: Theme.muted)
+                    #endif
+                }
+                Button {
+                    model.click(.back)
+                    controller.skipLessons()
+                } label: {
+                    PixelText("Skip ▶", scale: 1.5).padding(.horizontal, 8).padding(.vertical, 5)
+                }
+                .buttonStyle(PixelButtonStyle())
+                .accessibilityLabel("Skip the lessons")
+            }
+            .padding(9)
+            .pixelPanel(Theme.night, border: Theme.gold, opacity: 0.88)
+            .padding(.top, 80)
+            Spacer()
+        }
+        .allowsHitTesting(true)
+    }
+
+    // MARK: Pause
+
+    private var pauseMenu: some View {
+        ZStack {
+            Theme.night.color.opacity(0.8).ignoresSafeArea()
+            HStack(alignment: .center, spacing: 22) {
+                VStack(spacing: 7) {
+                    PixelText("Paused", scale: 4, color: Theme.gold)
+                    MenuButton(title: "Resume", primary: true, width: 200) {
+                        model.click()
+                        controller.resume()
+                    }
+                    MenuButton(title: "Restart", width: 200) { model.rematch(plan) }
+                    if controller.isTraining {
+                        MenuButton(title: "Rival", detail: controller.dummyFightsBack ? "Fights back" : "Stands still", width: 200) {
+                            model.click()
+                            controller.toggleDummy()
+                        }
+                    }
+                    MenuButton(title: "Quit", width: 200) { leave() }
+                    HStack(spacing: 7) {
+                        smallToggle("Sound", model.profile.settings.sound) { model.update { $0.settings.sound.toggle() } }
+                        smallToggle("Music", model.profile.settings.music) { model.update { $0.settings.music.toggle() } }
+                    }
+                }
+                if !controller.isWatching {
+                    VStack(alignment: .leading, spacing: 6) {
+                        PixelText(plan.setup.first.spec.name, scale: 2)
+                        MoveList(fighter: plan.setup.first, width: 300)
+                    }
+                    .padding(10)
+                    .pixelPanel()
+                }
+            }
+            .padding(12)
+        }
+        .accessibilityAddTraits(.isModal)
+    }
+
+    private func smallToggle(_ title: String, _ isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button {
+            action()
+            model.click()
+        } label: {
+            PixelText("\(title) \(isOn ? "on" : "off")", scale: 1.5, color: isOn ? Theme.ink : Theme.muted)
+                .frame(width: 96, height: 28)
+        }
+        .buttonStyle(PixelButtonStyle())
+    }
+
+    private func leave() {
+        switch plan.kind {
+        case .story: model.go(.story, .back)
+        case .freestyle, .training, .watch: model.go(.freestyle, .back)
+        case .daily: model.go(.daily, .back)
+        }
+    }
+
+    // MARK: Result
+
+    private func results(_ outcome: Outcome) -> some View {
+        let tie = plan.setup.first == plan.setup.second
+        return ZStack {
+            Theme.night.color.opacity(0.72).ignoresSafeArea()
+            HStack(spacing: 20) {
+                PortraitFrame(fighter: outcome.winner, scale: 2, variant: tie && outcome.winnerSide == 1 ? 1 : 0,
+                              expression: .happy)
+                VStack(spacing: 8) {
+                    PixelText(headline(outcome), scale: 4, color: outcome.won || plan.kind == .watch ? Theme.gold : Theme.rose,
+                              outline: Theme.night)
+                    PixelText("\(outcome.winner.spec.name) beats \(outcome.loser.spec.short)", scale: 1.5, color: Theme.muted)
+                    if plan.kind != .watch {
+                        PixelText("Best combo \(outcome.record.bestCombo) · Echo hits \(outcome.record.echoHits) · Surges \(outcome.record.surges)",
+                                  scale: 1.5)
+                    }
+                    if let score = outcome.score {
+                        PixelText("\(score) points\(outcome.isNewBest ? " · New best" : "")", scale: 2, color: Theme.cyan)
+                    }
+                    if let unlocked = outcome.unlocked {
+                        PixelText("★ \(unlocked)", scale: 1.5, color: Theme.gold)
+                    }
+                    actions(outcome)
+                        .padding(.top, 4)
+                }
+                PortraitFrame(fighter: outcome.loser, scale: 2, variant: tie && outcome.winnerSide == 0 ? 1 : 0,
+                              expression: .hurt)
+                    .saturation(0.4)
+            }
+            .padding(12)
+        }
+        .accessibilityAddTraits(.isModal)
+    }
+
+    private func headline(_ outcome: Outcome) -> String {
+        if plan.kind == .watch { return "\(outcome.winner.spec.short.uppercased()) WINS" }
+        return outcome.won ? "VICTORY" : "DEFEAT"
+    }
+
+    @ViewBuilder
+    private func actions(_ outcome: Outcome) -> some View {
+        HStack(spacing: 8) {
+            switch plan.kind {
+            case .story(let chapter):
+                if outcome.won {
+                    action("Continue", primary: true) { model.continueStory(after: chapter) }
+                    action("Replay") { model.rematch(plan) }
+                } else {
+                    action("Try again", primary: true) { model.rematch(plan) }
+                    action("Chapters") { model.go(.story, .back) }
+                }
+            case .freestyle, .training, .watch:
+                action("Rematch", primary: true) { model.rematch(plan) }
+                action("Fighters") { model.go(.freestyle, .back) }
+                action("Menu") { model.go(.title, .back) }
+            case .daily(let day):
+                action("Share", primary: true) {
+                    model.click()
+                    shareImage = ShareCard.make(day: day, outcome: outcome)
+                }
+                action("Again") { model.rematch(plan) }
+                action("Menu") { model.go(.title, .back) }
+            }
+        }
+    }
+
+    private func action(_ title: String, primary: Bool = false, run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            PixelText(title, scale: 2, color: primary ? Theme.night : Theme.ink, shadow: primary ? nil : Theme.shadow)
+                .padding(.horizontal, 14)
+                .frame(minWidth: 96, minHeight: 36)
+        }
+        .buttonStyle(PixelButtonStyle(fill: primary ? Theme.gold : Theme.raised))
+        .accessibilityLabel(title)
+    }
+}

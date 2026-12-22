@@ -1,0 +1,90 @@
+import AfterblowArt
+import AfterblowData
+import AfterblowEngine
+import SwiftUI
+
+/// The pairing, while the fight's drawings are made ready.
+struct VersusScreen: View {
+    let plan: FightPlan
+    @EnvironmentObject private var model: AppModel
+    @State private var arrived = false
+    @State private var isReady = false
+    @State private var hasStarted = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let compact = proxy.size.height < 350
+            ZStack {
+                Backdrop(stage: plan.stage, dim: 0.55)
+                VStack(spacing: compact ? 6 : 12) {
+                    PixelText(heading, scale: 2, color: Theme.gold, outline: Theme.night)
+                    HStack(alignment: .top, spacing: 14) {
+                        card(side: 0, compact: compact)
+                            .offset(x: arrived ? 0 : -proxy.size.width / 2)
+                        VStack(spacing: 6) {
+                            PixelText("VS", scale: compact ? 4 : 5, color: Theme.ember, outline: Theme.night)
+                            PixelText(plan.stage.title, scale: 1.5, color: Theme.muted)
+                            PixelText("\(plan.skill.title) opponent", scale: 1.5, color: Theme.muted)
+                                .opacity(plan.kind == .watch ? 0 : 1)
+                        }
+                        .padding(.top, compact ? 34 : 56)
+                        .frame(maxWidth: 150)
+                        card(side: 1, compact: compact)
+                            .offset(x: arrived ? 0 : proxy.size.width / 2)
+                    }
+                    PixelText(isReady ? "Tap to fight" : "Getting ready…", scale: 1.5, color: Theme.cyan)
+                }
+                .padding(.vertical, 8)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture { if isReady { start() } }
+        }
+        .onAppear {
+            withAnimation(.easeOut(duration: model.profile.settings.reducedMotion ? 0 : 0.35)) { arrived = true }
+        }
+        .task {
+            await model.textures.prepare(plan)
+            isReady = true
+            // Long enough to read the names and moves.
+            await Task.pause(3.2)
+            if !Task.isCancelled { start() }
+        }
+        .accessibilityAction(named: "Fight") { if isReady { start() } }
+    }
+
+    private var heading: String {
+        switch plan.kind {
+        case .story(let id): Story.chapter(id).map { "Chapter \($0.id) · \($0.title)" } ?? "Story"
+        case .freestyle: plan.setup.roundsToWin == 1 ? "Exhibition · One round" : "Exhibition · First to \(plan.setup.roundsToWin)"
+        case .training: "Training"
+        case .watch: "Watch"
+        case .daily(let day): "Daily Bout · \(day)"
+        }
+    }
+
+    private func card(side: Int, compact: Bool) -> some View {
+        let id = side == 0 ? plan.setup.first : plan.setup.second
+        let spec = id.spec
+        let variant = side == 1 && plan.setup.first == plan.setup.second ? 1 : 0
+        return VStack(spacing: 4) {
+            PortraitFrame(fighter: id, scale: compact ? 2 : 2.5, variant: variant, expression: .fierce)
+                .scaleEffect(x: side == 0 ? 1 : -1, y: 1)
+            PixelText(spec.name, scale: 2, outline: Theme.night)
+            PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(id, variant: variant)))
+            VStack(spacing: 2) {
+                PixelText(spec.special.name, scale: 1, color: Theme.muted)
+                PixelText(spec.downSpecial.name, scale: 1, color: Theme.muted)
+                PixelText(spec.superMove.name, scale: 1, color: Theme.gold)
+            }
+        }
+        .frame(width: 180)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func start() {
+        guard !hasStarted else { return }
+        hasStarted = true
+        model.click(.confirm)
+        model.begin(plan)
+    }
+}

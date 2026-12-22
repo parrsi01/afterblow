@@ -1,10 +1,26 @@
-.build/
-.swiftpm/
-.DS_Store
+# Xcode
 build/
 DerivedData/
-xcuserdata/
 *.xcuserstate
+xcuserdata/
+*.xcresult
+*.xcarchive
+*.ipa
+*.dSYM/
+
+# Swift packages
+.build/
+.swiftpm/
+
+# Local signing and machine settings (see Config/Local.xcconfig.example)
 Config/Local.xcconfig
+
+# macOS
+.DS_Store
+
+# Script output
+Tools/.venv/
 __pycache__/
+
+# Art previews
 .preview/

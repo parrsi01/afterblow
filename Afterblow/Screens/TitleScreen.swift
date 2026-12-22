@@ -1,0 +1,86 @@
+import AfterblowArt
+import AfterblowData
+import AfterblowEngine
+import SwiftUI
+
+struct TitleScreen: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        GeometryReader { proxy in
+            let compact = proxy.size.height < 350
+            let narrow = proxy.size.width < 620
+            ZStack(alignment: .bottom) {
+                Backdrop(stage: .rooftop, dim: 0.3)
+                HStack(alignment: .bottom, spacing: 12) {
+                    VStack(alignment: .leading, spacing: compact ? 4 : 7) {
+                        Logo(scale: compact ? 4 : 5)
+                        PixelText("Your last three seconds fight back.", scale: 1.5, color: Theme.cyan)
+                            .padding(.bottom, compact ? 0 : 6)
+                        buttons(height: compact ? 33 : 38)
+                    }
+                    Spacer(minLength: 0)
+                    if !narrow {
+                        fighters(scale: compact ? 2 : 2.5)
+                            .padding(.trailing, 14)
+                    }
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, compact ? 6 : 14)
+                .frame(maxHeight: .infinity, alignment: .center)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func buttons(height: CGFloat) -> some View {
+        let done = model.profile.completedChapters.count
+        MenuButton(title: "Story", detail: "\(done)/\(Story.chapters.count)", primary: true, height: height) {
+            model.openStory()
+        }
+        MenuButton(title: "Freestyle", detail: "Exhibition", height: height) {
+            model.go(.freestyle, .confirm)
+        }
+        MenuButton(title: "Daily Bout", detail: dailyNote, height: height) {
+            model.go(.daily, .confirm)
+        }
+        HStack(spacing: 7) {
+            MenuButton(title: "Fighters", width: 118, height: height) { model.go(.fighters) }
+            MenuButton(title: "Settings", width: 118, height: height) { model.go(.settings) }
+        }
+    }
+
+    private var dailyNote: String {
+        if let best = model.profile.daily[model.today.day] { return "\(best) pts" }
+        return "New"
+    }
+
+    /// A fighter with her echo a few steps behind.
+    private func fighters(scale: CGFloat) -> some View {
+        ZStack(alignment: .bottom) {
+            FighterSpriteView(fighter: .juno, actions: [.idle, .jab, .cross, .finisher], ghost: Theme.cyan, scale: scale)
+                .opacity(0.75)
+                .offset(x: -38 * scale)
+            FighterSpriteView(fighter: .juno, actions: [.idle, .idle, .lunge], scale: scale)
+        }
+    }
+}
+
+/// The name, trailing its own echo.
+struct Logo: View {
+    var scale: CGFloat = 5
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            PixelText("AFTERBLOW", scale: scale, color: Tint(0x7FE8FF, alpha: 80), shadow: nil)
+                .offset(x: -scale * 2.6)
+            PixelText("AFTERBLOW", scale: scale, color: Tint(0x7FE8FF, alpha: 150), shadow: nil)
+                .offset(x: -scale * 1.3)
+            PixelText("AFTERBLOW", scale: scale, color: Theme.ink, shadow: Theme.shadow, outline: Theme.night)
+        }
+        .padding(.leading, scale * 2.6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Afterblow")
+        .accessibilityAddTraits(.isHeader)
+    }
+}

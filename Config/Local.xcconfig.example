@@ -1,0 +1,8 @@
+// Copy to Config/Local.xcconfig, which git ignores, and fill in your own values.
+
+// Try the game on this Mac: adds "My Mac (Mac Catalyst)" to the run destinations.
+AFTERBLOW_MAC_PREVIEW = YES
+
+// Only needed to run on a real iPhone or to upload a build.
+// AFTERBLOW_BUNDLE_ID = com.yourcompany.afterblow
+// DEVELOPMENT_TEAM = XXXXXXXXXX

@@ -1,0 +1,50 @@
+{
+  "configurations" : [
+    {
+      "id" : "AFB1C0DE-0000-4000-8000-000000000001",
+      "name" : "Default",
+      "options" : {}
+    }
+  ],
+  "defaultOptions" : {
+    "codeCoverage" : false
+  },
+  "testTargets" : [
+    {
+      "target" : {
+        "containerPath" : "container:Packages\/AfterblowKit",
+        "identifier" : "AfterblowEngineTests",
+        "name" : "AfterblowEngineTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Packages\/AfterblowKit",
+        "identifier" : "AfterblowArtTests",
+        "name" : "AfterblowArtTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Packages\/AfterblowKit",
+        "identifier" : "AfterblowDataTests",
+        "name" : "AfterblowDataTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Packages\/AfterblowKit",
+        "identifier" : "AfterblowStoreTests",
+        "name" : "AfterblowStoreTests"
+      }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Packages\/AfterblowKit",
+        "identifier" : "AfterblowSoundTests",
+        "name" : "AfterblowSoundTests"
+      }
+    }
+  ],
+  "version" : 1
+}
