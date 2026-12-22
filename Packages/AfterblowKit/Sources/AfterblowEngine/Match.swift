@@ -1,0 +1,331 @@
+/// Everything needed to start a fight.
+public struct MatchSetup: Sendable, Equatable {
+    public var first: FighterID
+    public var second: FighterID
+    public var roundsToWin: Int
+    /// 0 turns the clock off.
+    public var roundSeconds: Int
+    public var powerUps: Bool
+    /// Health and meters refill, and nobody can be knocked out.
+    public var training: Bool
+    public var seed: UInt64
+    public var firstHealth = 1.0
+    public var secondHealth = 1.0
+    public var firstPower = 1.0
+    public var secondPower = 1.0
+
+    public init(
+        first: FighterID, second: FighterID, roundsToWin: Int = 2, roundSeconds: Int = 60,
+        powerUps: Bool = true, training: Bool = false, seed: UInt64 = 1
+    ) {
+        self.first = first
+        self.second = second
+        self.roundsToWin = roundsToWin
+        self.roundSeconds = roundSeconds
+        self.powerUps = powerUps
+        self.training = training
+        self.seed = seed
+    }
+}
+
+/// A whole fight: rounds, two fighters and everything in the arena.
+///
+/// Deterministic: the same setup and the same buttons on the same ticks give the same
+/// fight on every device. Call `step` sixty times a second.
+public struct Match: Sendable {
+    public enum Phase: Sendable, Equatable {
+        case intro, fighting, roundOver, matchOver
+    }
+
+    public static let introTicks = 100
+    public static let roundOverTicks = 190
+    static let chargePerTick = 100.0 / 540.0
+
+    public let setup: MatchSetup
+    public internal(set) var fighters: [Fighter]
+    public internal(set) var projectiles: [Projectile] = []
+    public internal(set) var echoes: [Echo] = []
+    public internal(set) var pickups: [Pickup] = []
+    public internal(set) var phase = Phase.intro
+    public internal(set) var phaseTime = 0
+    public internal(set) var round = 1
+    public internal(set) var wins = [0, 0]
+    /// Ticks left in the round.
+    public internal(set) var clock: Int
+    /// Ticks the action stays frozen, for impact.
+    public internal(set) var freeze = 0
+    public internal(set) var tick = 0
+    public internal(set) var events: [FightEvent] = []
+    public internal(set) var winner: Int?
+
+    var dice: Dice
+    var serial = 0
+    var history = [History(), History()]
+    var pickupTimer = 0
+
+    public init(setup: MatchSetup) {
+        self.setup = setup
+        dice = Dice(seed: setup.seed)
+        fighters = [
+            Fighter(spec: setup.first.spec, healthScale: setup.firstHealth, power: setup.firstPower),
+            Fighter(spec: setup.second.spec, healthScale: setup.secondHealth, power: setup.secondPower),
+        ]
+        clock = setup.roundSeconds * Arena.ticksPerSecond
+        placeFighters()
+        pickupTimer = dice.int(420...600)
+        events = [.roundStart(1)]
+    }
+
+    public var secondsLeft: Int? {
+        setup.roundSeconds == 0 ? nil : (clock + Arena.ticksPerSecond - 1) / Arena.ticksPerSecond
+    }
+
+    /// Where an echo would begin if it were called now.
+    public func echoStart(_ side: Int) -> Snapshot? {
+        history[side].count >= 90 ? history[side][0] : nil
+    }
+
+    public func canEcho(_ side: Int) -> Bool {
+        fighters[side].charge >= 100 && history[side].count >= 90 && !echoes.contains { $0.owner == side }
+    }
+
+    /// How many ticks into an echo its first blow would reach the opponent where they are
+    /// now, or `nil` if it would miss.
+    public func echoWouldConnect(_ side: Int) -> Int? {
+        let target = fighters[1 - side].hurtbox
+        let wide = Box(minX: target.minX - 6, minY: target.minY, maxX: target.maxX + 6, maxY: target.maxY)
+        let past = history[side]
+        var index = 0
+        while index < past.count {
+            let frame = past[index]
+            if let hit = frame.hit, !hit.isThrow, hit.box.overlaps(wide) { return index }
+            for shot in frame.spawns where shot.flight != .drop {
+                let ahead = (target.midX - shot.x) * shot.vx >= 0
+                if ahead, shot.box.minY < wide.maxY, shot.box.maxY > wide.minY { return index }
+                if shot.flight == .trap, shot.box.overlaps(wide) { return index }
+            }
+            index += 1
+        }
+        return nil
+    }
+
+    /// Ticks until an opponent's echo lands a blow on this fighter, looking a little ahead.
+    func echoThreat(to side: Int, within: Int = 14) -> (ticks: Int, key: Int, low: Bool)? {
+        let target = fighters[side].hurtbox
+        for echo in echoes where echo.owner != side {
+            var offset = 1
+            while offset <= within, echo.index + offset < echo.frames.count {
+                if let hit = echo.frames[echo.index + offset].hit, hit.box.overlaps(target) {
+                    return (offset, hit.key, hit.guardType == .low)
+                }
+                offset += 1
+            }
+        }
+        return nil
+    }
+
+    // MARK: Time
+
+    public mutating func step(_ inputs: [Buttons]) {
+        events.removeAll(keepingCapacity: true)
+        tick += 1
+        for side in 0..<2 {
+            fighters[side].note(side < inputs.count ? inputs[side] : [], at: tick)
+        }
+        if freeze > 0 {
+            freeze -= 1
+            // Presses made during the freeze are still fresh when it ends.
+            for side in 0..<2 {
+                for index in fighters[side].pressedAt.indices where tick - fighters[side].pressedAt[index] < 40 {
+                    fighters[side].pressedAt[index] += 1
+                }
+            }
+            return
+        }
+        phaseTime += 1
+        switch phase {
+        case .intro:
+            for side in 0..<2 { fighters[side].time += 1 }
+            if phaseTime >= Self.introTicks {
+                enter(.fighting)
+                for side in 0..<2 {
+                    for button in Buttons.taps { fighters[side].consume(button) }
+                }
+                events.append(.fight)
+            }
+        case .fighting:
+            fight()
+        case .roundOver:
+            settle()
+            if phaseTime >= Self.roundOverTicks { nextRound() }
+        case .matchOver:
+            settle()
+        }
+    }
+
+    mutating func enter(_ next: Phase) {
+        phase = next
+        phaseTime = 0
+    }
+
+    private mutating func fight() {
+        let before = fighters.map(\.x)
+        for side in 0..<2 { control(side) }
+        for side in 0..<2 { advance(side) }
+        advanceEchoes()
+        advanceProjectiles()
+        resolveHits()
+        arrange(previous: before)
+        record()
+        advancePickups()
+        refill()
+        if setup.roundSeconds > 0 { clock -= 1 }
+        checkRoundEnd()
+    }
+
+    // MARK: Rounds
+
+    private mutating func placeFighters() {
+        for side in 0..<2 {
+            fighters[side].x = side == 0 ? -Arena.startOffset : Arena.startOffset
+            fighters[side].facing = side == 0 ? 1 : -1
+        }
+    }
+
+    private mutating func checkRoundEnd() {
+        if setup.training { return }
+        let out = fighters.map { $0.health <= 0 }
+        if out[0] || out[1] {
+            for side in 0..<2 where out[side] { events.append(.knockedOut(side: side)) }
+            endRound(winner: out[0] && out[1] ? nil : (out[0] ? 1 : 0))
+        } else if setup.roundSeconds > 0, clock <= 0 {
+            events.append(.timeUp)
+            let share = fighters.map { $0.health / $0.maxHealth }
+            endRound(winner: share[0] == share[1] ? nil : (share[0] > share[1] ? 0 : 1))
+        }
+    }
+
+    private mutating func endRound(winner: Int?) {
+        if let winner {
+            wins[winner] += 1
+        } else if wins[0] + 1 < setup.roundsToWin, wins[1] + 1 < setup.roundsToWin {
+            // A draw gives both a point, unless that would end the match with no winner.
+            wins[0] += 1
+            wins[1] += 1
+        }
+        projectiles.removeAll()
+        echoes.removeAll()
+        pickups.removeAll()
+        freeze = 0
+        events.append(.roundEnd(winner: winner))
+        enter(.roundOver)
+    }
+
+    private mutating func nextRound() {
+        if let champion = wins.firstIndex(where: { $0 >= setup.roundsToWin }) {
+            winner = champion
+            events.append(.matchEnd(winner: champion))
+            enter(.matchOver)
+            return
+        }
+        round += 1
+        for side in 0..<2 {
+            var fresh = Fighter(
+                spec: fighters[side].spec,
+                healthScale: fighters[side].maxHealth / fighters[side].spec.health,
+                power: fighters[side].power)
+            // Surge carries over; everything else starts clean.
+            fresh.surge = fighters[side].surge
+            fresh.held = fighters[side].held
+            fighters[side] = fresh
+            history[side].clear()
+        }
+        placeFighters()
+        clock = setup.roundSeconds * Arena.ticksPerSecond
+        pickupTimer = dice.int(420...600)
+        events.append(.roundStart(round))
+        enter(.intro)
+    }
+
+    /// Lets bodies finish falling after a round, without any input.
+    private mutating func settle() {
+        let winnerSide: Int? = fighters[0].health > fighters[1].health ? 0 : (fighters[1].health > fighters[0].health ? 1 : nil)
+        for side in 0..<2 {
+            var me = fighters[side]
+            me.activeHit = nil
+            me.time += 1
+            if me.y > 0 || me.vy > 0 {
+                me.x = clampX(me.x + me.vx, me)
+                me.y += me.vy
+                me.vy -= Arena.gravity
+                if me.y <= 0 {
+                    me.y = 0
+                    me.vy = 0
+                    me.vx = 0
+                    if me.health <= 0 { me.stance = .defeat; me.time = 0; events.append(.knockdown(side: side)) }
+                }
+            } else if me.health <= 0 {
+                if me.stance != .defeat { me.stance = .defeat; me.time = 0 }
+            } else if me.stance != .victory, phaseTime > 40 {
+                me.stance = winnerSide == side ? .victory : (winnerSide == nil ? .idle : .defeat)
+                me.time = 0
+                me.move = nil
+                me.slot = nil
+                me.crouched = false
+            }
+            fighters[side] = me
+        }
+    }
+
+    // MARK: Meters and the record
+
+    private mutating func record() {
+        for side in 0..<2 {
+            let me = fighters[side]
+            history[side].push(Snapshot(
+                x: me.x, y: me.y, facing: me.facing, stance: me.stance, slot: me.slot, time: me.time,
+                crouched: me.crouched, walking: me.walking, hit: me.activeHit, spawns: me.spawned))
+        }
+    }
+
+    private mutating func refill() {
+        for side in 0..<2 {
+            let busy = echoes.contains { $0.owner == side }
+            if setup.training {
+                fighters[side].charge = busy ? fighters[side].charge : min(100, fighters[side].charge + 2)
+                fighters[side].surge = min(100, fighters[side].surge + 0.6)
+                if fighters[side].isFree {
+                    fighters[side].health = min(fighters[side].maxHealth, fighters[side].health + 6)
+                }
+                fighters[side].health = max(1, fighters[side].health)
+            } else if !busy {
+                fighters[side].charge = min(100, fighters[side].charge + Self.chargePerTick)
+            }
+        }
+    }
+
+    mutating func nextSerial() -> Int {
+        serial += 1
+        return serial
+    }
+
+    func clampX(_ x: Double, _ fighter: Fighter) -> Double {
+        let limit = Arena.halfWidth - fighter.spec.width / 2
+        return min(max(x, -limit), limit)
+    }
+
+    /// A fingerprint of the state, for tests of determinism.
+    public var digest: UInt64 {
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        func mix(_ value: Double) {
+            hash = (hash ^ value.bitPattern) &* 0x0000_0100_0000_01b3
+        }
+        for fighter in fighters {
+            mix(fighter.x); mix(fighter.y); mix(fighter.health); mix(fighter.surge); mix(fighter.charge)
+        }
+        for projectile in projectiles { mix(projectile.x); mix(projectile.y) }
+        for pickup in pickups { mix(pickup.x); mix(pickup.y) }
+        mix(Double(clock)); mix(Double(round)); mix(Double(wins[0] * 10 + wins[1])); mix(Double(echoes.count))
+        return hash
+    }
+}

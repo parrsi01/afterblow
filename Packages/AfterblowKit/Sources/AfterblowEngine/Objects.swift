@@ -1,0 +1,170 @@
+/// One moment at which something can connect.
+public struct Hit: Sendable, Equatable {
+    public internal(set) var box: Box
+    /// The same key never hits the same fighter twice.
+    var key: Int
+    public internal(set) var damage: Double
+    var guardType: Guard
+    var push: Double
+    var launch: Double
+    var hitstun: Int
+    var blockstun: Int
+    var knockdown: Bool
+    /// Specials take a little health through a guard.
+    var chips: Bool
+    /// +1 if the attack travels right.
+    var direction: Double
+    var heavy: Bool
+    var isThrow = false
+    /// Drags the victim to the attacker instead of away.
+    var pulls = false
+    /// Which move this came from.
+    public internal(set) var slot = MoveSlot.light1
+}
+
+/// How a launched thing moves.
+public enum Flight: Sendable, Equatable {
+    case straight, arc, returning, trap, wave, drop, pull
+}
+
+public struct Projectile: Sendable, Equatable, Identifiable {
+    public internal(set) var id: Int
+    public internal(set) var flight: Flight
+    public internal(set) var visual: Visual
+    public internal(set) var owner: Int
+    public internal(set) var x: Double
+    public internal(set) var y: Double
+    public internal(set) var vx: Double
+    public internal(set) var vy: Double
+    public internal(set) var width: Double
+    public internal(set) var height: Double
+    public internal(set) var age = 0
+    var life: Int
+    var delay = 0
+    var hit: Hit
+    var hitsLeft = 1
+    /// Where a falling thing lands relative to the opponent, picked when it is let go.
+    var aim = 0.0
+    /// Fired by an echo: drawn as a ghost.
+    public internal(set) var fromEcho = false
+
+    public var box: Box { .centred(x: x, bottom: y, width: width, height: height) }
+    /// Waiting to fall, or a trap that has not armed yet.
+    public var isArmed: Bool { delay == 0 && (flight != .trap || age > 18) }
+}
+
+/// Where a fighter was and what they did during one tick.
+public struct Snapshot: Sendable, Equatable {
+    public internal(set) var x: Double
+    public internal(set) var y: Double
+    public internal(set) var facing: Double
+    public internal(set) var stance: Stance
+    public internal(set) var slot: MoveSlot?
+    public internal(set) var time: Int
+    public internal(set) var crouched: Bool
+    public internal(set) var walking: Double
+    var hit: Hit?
+    var spawns: [Projectile]
+}
+
+/// The last three seconds of one fighter, oldest first.
+struct History: Sendable {
+    private var items: [Snapshot] = []
+    private var head = 0
+
+    var count: Int { items.count }
+
+    mutating func push(_ snapshot: Snapshot) {
+        if items.count < Arena.echoTicks {
+            items.append(snapshot)
+        } else {
+            items[head] = snapshot
+            head = (head + 1) % items.count
+        }
+    }
+
+    /// 0 is the oldest.
+    subscript(index: Int) -> Snapshot { items[(head + index) % items.count] }
+
+    var ordered: [Snapshot] { (0..<count).map { self[$0] } }
+
+    mutating func clear() {
+        items.removeAll(keepingCapacity: true)
+        head = 0
+    }
+}
+
+/// A fighter's past, walking through the arena once more.
+public struct Echo: Sendable, Equatable {
+    public let owner: Int
+    let frames: [Snapshot]
+    public internal(set) var index = -1
+    var repeatsLeft: Int
+    var generation = 0
+
+    public var pose: Snapshot { frames[max(0, min(index, frames.count - 1))] }
+    public var ticksLeft: Int { (frames.count - index) + repeatsLeft * frames.count }
+}
+
+public enum PickupKind: String, Sendable, CaseIterable {
+    case mend, overdrive, quicksilver, bulwark, doubleEcho, surgeSpark
+
+    public var title: String {
+        switch self {
+        case .mend: "Mend"
+        case .overdrive: "Overdrive"
+        case .quicksilver: "Quicksilver"
+        case .bulwark: "Bulwark"
+        case .doubleEcho: "Double Echo"
+        case .surgeSpark: "Surge Spark"
+        }
+    }
+
+    public var summary: String {
+        switch self {
+        case .mend: "Restores some health."
+        case .overdrive: "Hits harder for eight seconds."
+        case .quicksilver: "Moves faster for eight seconds."
+        case .bulwark: "Takes less damage for eight seconds."
+        case .doubleEcho: "Fills the echo. It plays twice."
+        case .surgeSpark: "Fills most of the surge bar."
+        }
+    }
+}
+
+public struct Pickup: Sendable, Equatable {
+    public let kind: PickupKind
+    public internal(set) var x: Double
+    public internal(set) var y: Double
+    public internal(set) var age = 0
+
+    public var box: Box { .centred(x: x, bottom: y, width: 18, height: 20) }
+}
+
+/// What happened during a tick, for sound, effects and statistics.
+public enum FightEvent: Sendable, Equatable {
+    case roundStart(Int)
+    case fight
+    case attack(side: Int, slot: MoveSlot)
+    case special(side: Int, name: String)
+    case surge(side: Int, name: String)
+    case jump(side: Int)
+    case land(side: Int)
+    case hit(victim: Int, x: Double, y: Double, damage: Double, heavy: Bool, fromEcho: Bool, slot: MoveSlot)
+    case blocked(victim: Int, x: Double, y: Double)
+    case countered(side: Int)
+    case knockdown(side: Int)
+    case launch(visual: Visual, side: Int)
+    case clash(x: Double, y: Double)
+    case warp(side: Int, x: Double, y: Double)
+    case heal(side: Int)
+    case echo(side: Int)
+    case echoEnded(side: Int)
+    case denied(side: Int)
+    case pickupAppeared(PickupKind)
+    case pickup(side: Int, kind: PickupKind)
+    case knockedOut(side: Int)
+    case timeUp
+    case roundEnd(winner: Int?)
+    case matchEnd(winner: Int)
+}
