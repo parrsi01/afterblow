@@ -27,6 +27,7 @@
 		AFB10000000000000000002C /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
 		AFB10000000000000000002D /* HANDOFF.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = HANDOFF.md; sourceTree = "<group>"; };
 		AFB10000000000000000002E /* Afterblow.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Afterblow.xctestplan; sourceTree = "<group>"; };
+		AFB10000000000000000002F /* Makefile */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.make; path = Makefile; sourceTree = "<group>"; };
 		AFB100000000000000000060 /* AfterblowKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = AfterblowKit; path = Packages/AfterblowKit; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -64,6 +65,7 @@
 				AFB100000000000000000060 /* AfterblowKit */,
 				AFB100000000000000000004 /* Config */,
 				AFB10000000000000000002E /* Afterblow.xctestplan */,
+				AFB10000000000000000002F /* Makefile */,
 				AFB100000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
