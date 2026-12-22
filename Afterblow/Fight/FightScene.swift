@@ -179,7 +179,7 @@ final class FightScene: SKScene {
         lastTime = currentTime
         if !shownOpening {
             shownOpening = true
-            handle(controller.openingEvents)
+            handle(controller.open())
         }
         guard !controller.isPaused else {
             accumulator = 0

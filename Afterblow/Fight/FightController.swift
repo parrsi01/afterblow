@@ -60,8 +60,12 @@ final class FightController: ObservableObject {
         return events
     }
 
-    /// What the first tick will not report: the round that is already starting.
-    var openingEvents: [FightEvent] { session.match.events }
+    /// What no tick reports: the round that is already starting. Call once.
+    func open() -> [FightEvent] {
+        let events = session.match.events
+        react(to: events)
+        return events
+    }
 
     func pause() {
         guard outcome == nil, !isPaused else { return }
