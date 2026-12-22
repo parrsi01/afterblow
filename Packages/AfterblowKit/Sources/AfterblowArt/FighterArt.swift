@@ -105,7 +105,7 @@ public enum FighterArt {
 
     /// Head and shoulders at three times the size, for menus and dialogue.
     public static func portrait(
-        _ id: FighterID, width: Int = 64, height: Int = 64, expression: Expression = .neutral, variant: Int = 0
+        _ id: FighterID, width: Int = 64, height: Int = 64, expression: FaceExpression = .neutral, variant: Int = 0
     ) -> PixelImage {
 
         var pose = PoseKey.stance(PoseKey.style(id))

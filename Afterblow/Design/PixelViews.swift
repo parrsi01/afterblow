@@ -128,7 +128,7 @@ struct PortraitFrame: View {
     var selected = false
     var locked = false
     var variant = 0
-    var expression: Expression = .neutral
+    var expression: FaceExpression = .neutral
 
     var body: some View {
         PixelPicture(image: Pictures.portrait(fighter, expression: expression, variant: variant), scale: scale)

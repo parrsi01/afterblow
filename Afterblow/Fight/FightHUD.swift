@@ -28,7 +28,9 @@ final class FightHUD: SKNode {
     private var shownText: [ObjectIdentifier: String] = [:]
 
     /// The pieces that belong to one fighter.
+    @MainActor
     private final class Side {
+
         let portrait = SKSpriteNode()
         let frame = SKSpriteNode(color: Theme.edge.uiColor, size: .zero)
         let healthBack = SKSpriteNode(color: Theme.night.uiColor, size: .zero)

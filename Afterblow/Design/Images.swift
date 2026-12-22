@@ -50,7 +50,7 @@ enum Pictures {
         }
     }
 
-    static func portrait(_ id: FighterID, expression: Expression = .neutral, variant: Int = 0) -> UIImage {
+    static func portrait(_ id: FighterID, expression: FaceExpression = .neutral, variant: Int = 0) -> UIImage {
         cached("p|\(id.rawValue)|\(expression)|\(variant)") {
             FighterArt.portrait(id, expression: expression, variant: variant)
         }

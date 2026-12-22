@@ -96,7 +96,7 @@ struct DialogueScreen: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private func expression(_ mood: Line.Mood) -> Expression {
+    private func expression(_ mood: Line.Mood) -> FaceExpression {
         switch mood {
         case .plain: .neutral
         case .fierce: .fierce

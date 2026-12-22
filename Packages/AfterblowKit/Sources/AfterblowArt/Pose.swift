@@ -1,4 +1,4 @@
-public enum Expression: Sendable, Equatable {
+public enum FaceExpression: Sendable, Equatable {
     case neutral, fierce, hurt, happy, closed
 }
 
@@ -22,7 +22,7 @@ public struct Pose: Sendable, Equatable {
     public var elbowBUp = false
     public var openF = false
     public var openB = false
-    public var face = Expression.neutral
+    public var face = FaceExpression.neutral
     /// Turned away from the viewer, as in the middle of a spin.
     public var turned = false
     /// How far loose things such as scarves and coat tails trail behind.

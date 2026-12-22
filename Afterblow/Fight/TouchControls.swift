@@ -14,7 +14,9 @@ final class TouchControls: SKNode {
     private var scale: CGFloat = 1
     private var opacity: CGFloat = 0.65
 
+    @MainActor
     private struct Pad {
+
         let button: Buttons
         let title: String
         let color: Tint

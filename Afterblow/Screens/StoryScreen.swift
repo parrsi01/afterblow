@@ -63,7 +63,8 @@ struct StoryScreen: View {
                 .padding(.horizontal, 2)
             }
             .onAppear {
-                reader.scrollTo(Unlocks.nextChapter(model.profile), anchor: .center)
+                reader.scrollTo(Unlocks.nextChapter(in: model.profile), anchor: .center)
+
             }
         }
     }
