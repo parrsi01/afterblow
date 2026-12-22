@@ -45,6 +45,12 @@ struct Sculpt {
     private var nx: [Float]
     private var ny: [Float]
     private var shift: [Int8]
+    /// 0 is a fighter's own colours, 1 the second set.
+    var variant = 0
+    /// Colours that are the same in both sets: skin, hair and eyes.
+    var kept: Set<UInt32> = []
+    /// Second-set colours chosen by hand, where the usual rule changes too little.
+    var swaps: [UInt32: UInt32] = [:]
 
     init(width: Int, height: Int, scale: Double = 1, origin: V) {
         self.width = width
@@ -59,7 +65,9 @@ struct Sculpt {
     }
 
     mutating func paint(_ hex: UInt32, flat: Bool = false, glows: Bool = false) -> Int {
-        let ramp = Ramp(hex)
+        let ramp = Ramp(variant == 0 ? hex : swaps[hex] ?? (kept.contains(hex) ? hex : Ramp.alternate(hex)))
+
+
         if let found = paints.firstIndex(where: { $0.ramp == ramp && $0.flat == flat && $0.glows == glows }) {
             return found
         }

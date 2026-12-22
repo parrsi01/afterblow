@@ -31,6 +31,15 @@ func previewSheets() throws {
     }
     try save(faces, "portraits")
 
+    var seconds = PixelImage(width: 10 * 76, height: 2 * 118, fill: Tint(0x3A3550))
+    for (index, id) in FighterID.allCases.enumerated() {
+        let sprite = FighterArt.sprite(id, PoseKey(.idle), variant: 1)
+        seconds.draw(sprite, x: (index % 10) * 76 + 36 - FighterArt.anchorX,
+                     y: (index / 10) * 118 + 112 - FighterArt.anchorY)
+    }
+    try save(seconds, "seconds")
+
+
     let who = (env["WHO"] ?? "juno").split(separator: ",").compactMap { FighterID(rawValue: String($0)) }
     for id in who {
         let keys = PoseKey.all

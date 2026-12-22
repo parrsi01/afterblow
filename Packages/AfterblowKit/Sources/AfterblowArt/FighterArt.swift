@@ -11,9 +11,9 @@ public enum FighterArt {
     static let underfoot = 4
 
     /// A sprite facing right.
-    public static func sprite(_ id: FighterID, _ key: PoseKey) -> PixelImage {
+    public static func sprite(_ id: FighterID, _ key: PoseKey, variant: Int = 0) -> PixelImage {
         var image = render(id, key.pose(for: id), action: key.action, scale: 1, width: width, height: height,
-                           origin: V(Double(anchorX), Double(anchorY)))
+                           origin: V(Double(anchorX), Double(anchorY)), variant: variant)
         // Cloth and hair rest on the floor rather than hanging through it.
         image.clear(rowsFrom: anchorY + underfoot)
         return image
@@ -21,10 +21,18 @@ public enum FighterArt {
 
 
     static func render(
-        _ id: FighterID, _ pose: Pose, action: PoseKey.Action, scale: Double, width: Int, height: Int, origin: V
+        _ id: FighterID, _ pose: Pose, action: PoseKey.Action, scale: Double, width: Int, height: Int, origin: V,
+        variant: Int = 0
     ) -> PixelImage {
-        let look = Cast.look(id)
-        var figure = Figure(look: look, pose: pose, art: Sculpt(width: width, height: height, scale: scale, origin: origin))
+        var look = Cast.look(id)
+        var sheet = Sculpt(width: width, height: height, scale: scale, origin: origin)
+        sheet.variant = variant
+        sheet.kept = [look.skin, look.hairColor, look.eyes, 0xF4F1FF, 0x241A2C]
+        // A fencer's whites stay white under the usual rule, so hers turn black.
+        if id == .ysolde { sheet.swaps = [0xE9E7F2: 0x34304F, 0xD6D3E4: 0x28253E, 0x35304A: 0xC9364F] }
+
+        look.accent = accent(id, variant: variant)
+        var figure = Figure(look: look, pose: pose, art: sheet)
         if id == .bolt {
             figure.arm(front: false)
             figure.leg(front: false)
@@ -39,6 +47,12 @@ public enum FighterArt {
         smear(&image, pose: pose, body: figure.body, look: look, scale: scale, origin: origin)
         if pose.turned { image = turnAround(image, around: Int(origin.x + figure.body.hip.x * scale)) }
         return image
+    }
+
+    /// The colour a fighter's name plate and effects use.
+    public static func accent(_ id: FighterID, variant: Int = 0) -> UInt32 {
+        let own = Cast.look(id).accent
+        return variant == 0 ? own : Ramp.alternate(own)
     }
 
     /// Held things would get in the way while both hands are busy punching.
@@ -90,7 +104,10 @@ public enum FighterArt {
     }
 
     /// Head and shoulders at three times the size, for menus and dialogue.
-    public static func portrait(_ id: FighterID, width: Int = 64, height: Int = 64, expression: Expression = .neutral) -> PixelImage {
+    public static func portrait(
+        _ id: FighterID, width: Int = 64, height: Int = 64, expression: Expression = .neutral, variant: Int = 0
+    ) -> PixelImage {
+
         var pose = PoseKey.stance(PoseKey.style(id))
         pose.face = expression
         pose.hip = V(0, 37)
@@ -103,7 +120,8 @@ public enum FighterArt {
         let scale = 2.45 * Double(height) / 64 / max(1, look.headSize * look.height * 0.92)
         let origin = V(Double(width) * 0.48 - (body.head.x + 0.6) * scale, Double(height) * 0.64 + (body.head.y - 0.4) * scale)
         // `.down` leaves held things out of the frame.
-        return render(id, pose, action: .down, scale: scale, width: width, height: height, origin: origin)
+        return render(id, pose, action: .down, scale: scale, width: width, height: height, origin: origin,
+                      variant: variant)
 
     }
 }

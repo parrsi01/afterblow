@@ -29,6 +29,22 @@ public struct Ramp: Sendable, Equatable {
 
     public subscript(index: Int) -> Tint { shades[max(0, min(4, index))] }
 
+    /// The colour a garment takes in a fighter's second set. Coloured cloth moves round
+    /// the colour wheel, dark neutrals take a teal cast, white stays white.
+    public static func alternate(_ hex: UInt32) -> UInt32 {
+        let (h, s, v) = hsv(Tint(hex))
+        let tint: Tint
+        if s >= 0.22 {
+            tint = rgb(h + 150, s * 0.95, v)
+        } else if v < 0.85 {
+            tint = rgb(188, min(1, s + 0.36), min(1, v * 1.1 + 0.05))
+        } else {
+            return hex
+        }
+        return UInt32(tint.r) << 16 | UInt32(tint.g) << 8 | UInt32(tint.b)
+    }
+
+
     static func hsv(_ t: Tint) -> (Double, Double, Double) {
         let r = Double(t.r) / 255, g = Double(t.g) / 255, b = Double(t.b) / 255
         let high = max(r, g, b), low = min(r, g, b), span = high - low
