@@ -4,6 +4,9 @@
 /// pixel art from looking like flat colour with black and white mixed in.
 public struct Ramp: Sendable, Equatable {
     public let shades: [Tint]
+    /// Seven finer steps of the same colour, darkest first, for smooth shading. The
+    /// fourth is the colour itself.
+    let tones: [Tint]
     /// Outline colour: nearly black, still carrying the material's hue.
     public let line: Tint
 
@@ -24,7 +27,16 @@ public struct Ramp: Sendable, Equatable {
             shade(48, 10, 0.86, v * 1.16 + 0.04),
             shade(48, 18, 0.62, v * 1.30 + 0.12),
         ]
-        line = shade(262, 40, 1.25, v * 0.24 + 0.02)
+        line = shade(262, 40, 1.25, v * 0.20 + 0.02)
+        tones = [
+            shade(258, 34, 1.24, v * 0.40),
+            shade(258, 24, 1.18, v * 0.57),
+            shade(258, 12, 1.09, v * 0.79),
+            Tint(hex),
+            shade(46, 8, 0.93, v * 1.10 + 0.04),
+            shade(46, 14, 0.80, v * 1.20 + 0.09),
+            shade(50, 22, 0.42, v * 1.30 + 0.22),
+        ]
     }
 
     public subscript(index: Int) -> Tint { shades[max(0, min(4, index))] }

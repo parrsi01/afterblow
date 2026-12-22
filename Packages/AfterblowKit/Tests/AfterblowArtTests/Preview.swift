@@ -97,19 +97,20 @@ func previewStages() throws {
     let folder = URL(fileURLWithPath: env["AFTERBLOW_PREVIEW"]!, isDirectory: true)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     // What a phone would see in the middle of the arena, with two fighters standing.
-    let view = (width: 480, height: 222)
+    let view = (width: 511, height: 236)
     var sheet = PixelImage(width: view.width * 2 + 4, height: view.height * 3 + 8, fill: Tint(0x000000))
+    let start = Date()
     for (index, id) in StageID.allCases.enumerated() {
         let scene = StageArt.scene(id)
-        var frame = PixelImage(width: view.width, height: view.height)
-        let left = (StageArt.width - view.width) / 2, top = StageArt.floorRow + 34 - view.height
-        for layer in scene.layers { frame.draw(layer.image, x: -left, y: -top) }
+        let left = (StageArt.width - view.width) / 2, top = StageArt.floorRow + 40 - view.height
+        var frame = scene.still(tick: 40).cropped(x: left, y: top, width: view.width, height: view.height)
         let floor = StageArt.floorRow - top
         let a = FighterArt.sprite(.juno, PoseKey(.idle)), b = FighterArt.sprite(.bram, PoseKey(.idle))
-        frame.draw(a, x: 170 - FighterArt.anchorX, y: floor - FighterArt.anchorY)
-        frame.draw(b, x: 310 - (b.width - FighterArt.anchorX), y: floor - FighterArt.anchorY, mirrored: true)
+        frame.draw(a, x: 185 - FighterArt.anchorX, y: floor - FighterArt.anchorY)
+        frame.draw(b, x: 325 - (b.width - FighterArt.anchorX), y: floor - FighterArt.anchorY, mirrored: true)
         sheet.draw(frame, x: (index % 2) * (view.width + 4), y: (index / 2) * (view.height + 4))
     }
+    print("six stages built and drawn in \(Date().timeIntervalSince(start)) s")
     var data = Data("\(sheet.width) \(sheet.height)\n".utf8)
     data.append(contentsOf: sheet.premultipliedBytes)
     try data.write(to: folder.appendingPathComponent("stages.rgba"))
@@ -150,17 +151,20 @@ func previewFight() throws {
         var pilots = [Pilot(skill: .hard, seed: seed), Pilot(skill: .hard, seed: seed &+ 99)]
         var best: (score: Int, frame: PixelImage)?
         var flash = [0, 0]
+        var cheer = 0
         var sparks: [(kind: EffectArt.Spark, x: Double, y: Double, age: Int)] = []
 
         for _ in 0..<5400 where match.phase != .matchOver {
             let inputs = [pilots[0].input(side: 0, match: match), pilots[1].input(side: 1, match: match)]
             match.step(inputs)
             flash = flash.map { max(0, $0 - 1) }
+            cheer = max(0, cheer - 1)
             sparks = sparks.map { ($0.kind, $0.x, $0.y, $0.age + 1) }.filter { $0.age / 3 < $0.kind.frames }
             for event in match.events {
                 switch event {
                 case .hit(let victim, let x, let y, _, let heavy, _, _):
                     flash[victim] = heavy ? 5 : 3
+                    if heavy { cheer = 90 }
                     sparks.append((heavy ? .heavy : .hit, x, y, 0))
                 case .blocked(_, let x, let y): sparks.append((.block, x, y, 0))
                 case .echo(let side):
@@ -177,9 +181,11 @@ func previewFight() throws {
             // A white hit flash lasts a blink on screen but looks like a mistake in a still.
             guard match.phase == .fighting, flash.allSatisfy({ $0 <= 2 }), score > (best?.score ?? 0) else { continue }
 
-            var frame = PixelImage(width: width, height: height, fill: Tint(0x0E0A1C))
             let limit = max(0, Double(StageArt.width) / 2 - Double(width) / 2)
             let camera = min(max(((match.fighters[0].x + match.fighters[1].x) / 2).rounded(), -limit), limit)
+            let stageTop = height - (floor - (StageArt.height - StageArt.floorRow)) - StageArt.height
+            var frame = stage.still(camera: camera, tick: match.tick, cheering: cheer > 0)
+                .cropped(x: (StageArt.width - width) / 2, y: -stageTop, width: width, height: height)
             func column(_ x: Double) -> Int { Int((Double(width) / 2 + x - camera).rounded()) }
             func row(_ y: Double) -> Int { height - Int((Double(floor) + y).rounded()) }
             func stand(_ image: PixelImage, x: Double, y: Double, facing: Double) {
@@ -192,29 +198,6 @@ func previewFight() throws {
             }
             func centre(_ image: PixelImage, x: Int, y: Int, mirrored: Bool = false) {
                 frame.draw(image, x: x - image.width / 2, y: y - image.height / 2, mirrored: mirrored)
-            }
-
-            let stageTop = height - (floor - (StageArt.height - StageArt.floorRow)) - StageArt.height
-            for (index, layer) in stage.layers.enumerated() {
-                let left = Int((Double(width) / 2 - camera * layer.depth).rounded()) - StageArt.width / 2
-                frame.draw(layer.image, x: left, y: stageTop)
-                for light in stage.lights where light.layer == index {
-                    // Added on top, as the screen does.
-                    for dy in -light.radius...light.radius {
-                        for dx in -light.radius...light.radius {
-                            let px = left + light.x + dx, py = stageTop + light.y + dy
-                            let near = 1 - Double(dx * dx + dy * dy).squareRoot() / Double(max(1, light.radius))
-                            guard near > 0, frame.contains(px, py) else { continue }
-                            let step = (near * 5).rounded(.up) / 5
-                            let strength = step * step * 120 / 255 * 0.85
-                            var under = frame[px, py]
-                            under.r = UInt8(min(255, Double(under.r) + Double(light.color.r) * strength))
-                            under.g = UInt8(min(255, Double(under.g) + Double(light.color.g) * strength))
-                            under.b = UInt8(min(255, Double(under.b) + Double(light.color.b) * strength))
-                            frame[px, py] = under
-                        }
-                    }
-                }
             }
 
             for fighter in match.fighters {

@@ -84,11 +84,16 @@ enum Pictures {
 
     /// A stage as one picture, for the menus and conversations.
     static func backdrop(_ stage: StageID) -> UIImage {
-        cached("b|\(stage.rawValue)") {
-            let scene = StageArt.scene(stage)
-            var flat = PixelImage(width: StageArt.width, height: StageArt.height, fill: Theme.night)
-            for layer in scene.layers { flat.draw(layer.image, x: 0, y: 0) }
-            return flat
+        cached(backdropKey(stage)) { StageArt.scene(stage).still() }
+    }
+
+    private static func backdropKey(_ stage: StageID) -> String { "b|\(stage.rawValue)" }
+
+    /// Draws the backdrops away from the main thread, so that no screen waits for one.
+    static func warmBackdrops() async {
+        for stage in StageID.allCases where cache.object(forKey: backdropKey(stage) as NSString) == nil {
+            let image = await Task.detached(priority: .utility) { StageArt.scene(stage).still() }.value
+            cache.setObject(image.uiImage, forKey: backdropKey(stage) as NSString)
         }
     }
 }

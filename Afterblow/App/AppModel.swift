@@ -75,7 +75,8 @@ final class AppModel: ObservableObject {
         gameCenter.authenticate()
         async let soundIsReady: Void = sound.prepare()
         async let storeIsReady: Void = store.start()
-        _ = await (soundIsReady, storeIsReady)
+        async let picturesAreReady: Void = Pictures.warmBackdrops()
+        _ = await (soundIsReady, storeIsReady, picturesAreReady)
         #if DEBUG
         if configuration.startsWatching {
             var choice = profile.freestyle

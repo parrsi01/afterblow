@@ -112,13 +112,13 @@ public enum FighterArt {
         pose.face = expression
         pose.hip = V(0, 37)
         pose.lean = min(pose.lean, 6)
-        // Arms hang out of the picture.
-        pose.handF = V(1, -26)
-        pose.handB = V(-3, -26)
+        // Fists tucked behind the body, out of the picture.
+        pose.handF = V(-12, -23)
+        pose.handB = V(-12, -23)
         let look = Cast.look(id)
         let body = Skeleton(pose: pose, look: look)
-        let scale = 2.45 * Double(height) / 64 / max(1, look.headSize * look.height * 0.92)
-        let origin = V(Double(width) * 0.48 - (body.head.x + 0.6) * scale, Double(height) * 0.64 + (body.head.y - 0.4) * scale)
+        let scale = 2.3 * Double(height) / 64 / max(1, look.headSize * look.height * 0.92)
+        let origin = V(Double(width) * 0.48 - (body.head.x + 0.6) * scale, Double(height) * 0.67 + (body.head.y - 0.4) * scale)
         // `.down` leaves held things out of the frame.
         return render(id, pose, action: .down, scale: scale, width: width, height: height, origin: origin,
                       variant: variant)

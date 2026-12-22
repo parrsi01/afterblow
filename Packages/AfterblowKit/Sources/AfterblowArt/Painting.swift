@@ -275,4 +275,108 @@ extension PixelImage {
         disc(x, y, max(3, radius / 5), ramp[3])
         disc(x, y, max(1, radius / 10), ramp[0])
     }
+
+    // MARK: Shaded surfaces
+
+    /// A fade with every step dithered, for skies and water.
+    mutating func fade(rows: Range<Int>, _ colors: [UInt32]) {
+        let tints = colors.map { Tint($0) }
+        let span = Double(max(1, rows.count - 1))
+        for y in rows where y >= 0 && y < height {
+            let position = Double(y - rows.lowerBound) / span * Double(tints.count - 1)
+            let index = min(tints.count - 2, Int(position))
+            let part = position - Double(index)
+            // Quarter steps between neighbouring colours keep the dither fine.
+            let steps = (part * 4).rounded(.down)
+            let a = tints[index].mixed(with: tints[index + 1], steps / 4)
+            let b = tints[index].mixed(with: tints[index + 1], min(1, (steps + 1) / 4))
+            let rest = part * 4 - steps
+            for x in 0..<width {
+                self[x, y] = rest > Self.bayer[(y & 3) * 4 + (x & 3)] ? b : a
+            }
+        }
+    }
+
+    /// A dithered fade through one material's seven shades, top to bottom. 3 is the colour
+    /// itself, 0 the deepest shadow and 6 the brightest light.
+    mutating func wash(x: Int, y: Int, width w: Int, height h: Int, _ ramp: Ramp, from top: Double, to bottom: Double) {
+        guard w > 0, h > 0 else { return }
+        for py in max(0, y)..<max(max(0, y), min(height, y + h)) {
+            let level = top + (bottom - top) * Double(py - y) / Double(max(1, h - 1))
+            let low = Int(level.rounded(.down))
+            let part = level - Double(low)
+            for px in max(0, x)..<max(max(0, x), min(width, x + w)) {
+                let step = part > Self.bayer[(py & 3) * 4 + (px & 3)] ? low + 1 : low
+                self[px, py] = ramp.tones[max(0, min(6, step))]
+            }
+        }
+    }
+
+    /// A raised block: lit on top and to the right, shaded below and to the left.
+    mutating func bevel(x: Int, y: Int, width w: Int, height h: Int, _ ramp: Ramp, tone: Int = 3) {
+        guard w > 1, h > 1 else { return }
+        func shade(_ step: Int) -> Tint { ramp.tones[max(0, min(6, step))] }
+        fill(x: x, y: y, width: w, height: h, shade(tone))
+        fill(x: x, y: y, width: 1, height: h, shade(tone - 1))
+        fill(x: x, y: y + h - 1, width: w, height: 1, shade(tone - 2))
+        fill(x: x + w - 1, y: y, width: 1, height: h, shade(tone + 1))
+        fill(x: x, y: y, width: w, height: 1, shade(tone + 2))
+    }
+
+    /// Courses of raised blocks with dark joints.
+    mutating func masonry(
+        x: Int, y: Int, width w: Int, height h: Int, _ ramp: Ramp, block: Int, course: Int, tone: Int = 3,
+        dice: inout Dice
+    ) {
+        fill(x: x, y: y, width: w, height: h, ramp.tones[max(0, tone - 3)])
+        var row = 0
+        var by = y
+        while by < y + h {
+            var bx = x - (row % 2) * block / 2
+            while bx < x + w {
+                let left = max(x, bx), right = min(x + w, bx + block)
+                let rows = min(course, y + h - by)
+                if right - left > 2 && rows > 2 {
+                    let step = dice.chance(0.22) ? tone - 1 : (dice.chance(0.15) ? tone + 1 : tone)
+                    bevel(x: left, y: by, width: right - left - 1, height: rows - 1, ramp, tone: step)
+                }
+                bx += block
+            }
+            by += course
+            row += 1
+        }
+    }
+
+    /// Adds light, as a lamp does on screen.
+    mutating func glow(x: Int, y: Int, radius: Int, color: Tint) {
+        for dy in -radius...radius {
+            for dx in -radius...radius {
+                let px = x + dx, py = y + dy
+                guard contains(px, py) else { continue }
+                let near = 1 - Double(dx * dx + dy * dy).squareRoot() / Double(max(1, radius))
+                guard near > 0 else { continue }
+                let step = (near * 5).rounded(.up) / 5
+                let strength = step * step * 120 / 255 * Double(color.a) / 255
+                var under = self[px, py]
+                under.r = UInt8(min(255, Double(under.r) + Double(color.r) * strength))
+                under.g = UInt8(min(255, Double(under.g) + Double(color.g) * strength))
+                under.b = UInt8(min(255, Double(under.b) + Double(color.b) * strength))
+                self[px, py] = under
+            }
+        }
+    }
+
+    /// Every visible pixel moved part of the way to the colour of the air in front of it.
+    func fogged(_ air: Tint, _ amount: Double) -> PixelImage {
+        var result = self
+        for y in 0..<height {
+            for x in 0..<width where isOpaque(x, y) {
+                let old = self[x, y]
+                var new = old.mixed(with: air, amount)
+                new.a = old.a
+                result[x, y] = new
+            }
+        }
+        return result
+    }
 }

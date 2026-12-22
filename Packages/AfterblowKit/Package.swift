@@ -20,7 +20,10 @@ let package = Package(
         // The fight: deterministic, 60 ticks a second. No Foundation, no clock.
         .target(name: "AfterblowEngine"),
         // Pixel art made in code: fighters, stages, effects, font. Plain pixel buffers.
-        .target(name: "AfterblowArt", dependencies: ["AfterblowEngine"]),
+        // Optimised even in debug builds: drawn unoptimised, a fight takes seconds to get ready.
+        .target(
+            name: "AfterblowArt", dependencies: ["AfterblowEngine"],
+            swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
         // Story, player profile and saving.
         .target(name: "AfterblowData", dependencies: ["AfterblowEngine"]),
         // Entitlements and the store behind them: disabled, mock or StoreKit 2.

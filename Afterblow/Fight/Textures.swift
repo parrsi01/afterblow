@@ -1,6 +1,7 @@
 import AfterblowArt
 import AfterblowData
 import AfterblowEngine
+import Foundation
 import SpriteKit
 
 
@@ -24,16 +25,48 @@ final class Textures {
     }
 
     private var cache: [Key: SKTexture] = [:]
+    /// The two fighters' poses as pictures, kept for the ghosts and flashes made from them.
+    private var poses: [Key: PixelImage] = [:]
+    private var scene: (id: StageID, scene: StageArt.Scene)?
 
     subscript(key: Key) -> SKTexture {
         if let found = cache[key] { return found }
-        let texture = Self.draw(key).texture
+        let texture = picture(for: key).texture
         cache[key] = texture
         return texture
     }
 
-    /// Draws the two fighters' poses before the fight starts, away from the main thread,
-    /// and lets go of the fighters who are no longer on screen.
+    /// The stage of a fight, drawn ahead by `prepare`.
+    func stage(_ id: StageID) -> StageArt.Scene {
+        if let scene, scene.id == id { return scene.scene }
+        let made = StageArt.scene(id)
+        scene = (id, made)
+        return made
+    }
+
+    private func picture(for key: Key) -> PixelImage {
+        switch key {
+        case .sprite(let id, let pose, let variant):
+            return posed(id, pose, variant)
+        case .ghost(let id, let pose, let variant, let side, let phase):
+            return EffectArt.ghost(of: posed(id, pose, variant), tint: Theme.echo(side: side), phase: phase)
+        case .flash(let id, let pose, let variant):
+            return posed(id, pose, variant).silhouette(Tint(0xFFF8E8))
+        default:
+            return Self.draw(key)
+        }
+    }
+
+    private func posed(_ id: FighterID, _ pose: PoseKey, _ variant: Int) -> PixelImage {
+        let key = Key.sprite(id, pose, variant: variant)
+        if let found = poses[key] { return found }
+        let drawn = Self.draw(key)
+        poses[key] = drawn
+        return drawn
+    }
+
+    /// Draws the stage and the two fighters' poses before the fight starts, away from the
+    /// main thread, and lets go of the fighters who are no longer on screen.
     func prepare(_ plan: FightPlan) async {
         let first = plan.setup.first, second = plan.setup.second
         let fighters = [(first, 0), (second, first == second ? 1 : 0)]
@@ -46,12 +79,32 @@ final class Textures {
         let keys = fighters.flatMap { fighter, variant in
             PoseKey.all.map { Key.sprite(fighter, $0, variant: variant) }
         }
-        let missing = keys.filter { cache[$0] == nil }
+        let wanted = Set(keys)
+        poses = poses.filter { wanted.contains($0.key) }
+        let missing = keys.filter { poses[$0] == nil }
 
-        let drawn = await Task.detached(priority: .userInitiated) {
-            missing.map { key -> (Key, PixelImage) in (key, Self.draw(key)) }
-        }.value
-        for (key, image) in drawn where cache[key] == nil { cache[key] = image.texture }
+        let id = plan.stage
+        let kept = scene?.id == id ? scene?.scene : nil
+        let stageWork = Task.detached(priority: .userInitiated) { kept ?? StageArt.scene(id) }
+        // Shared out between the processor's cores: a fighter is a hundred drawings.
+        let spriteWork = Task.detached(priority: .userInitiated) {
+            await withTaskGroup(of: [(Key, PixelImage)].self) { group in
+                let lanes = max(1, min(6, ProcessInfo.processInfo.activeProcessorCount))
+                for lane in 0..<lanes {
+                    group.addTask {
+                        stride(from: lane, to: missing.count, by: lanes).map { (missing[$0], Self.draw(missing[$0])) }
+                    }
+                }
+                var all: [(Key, PixelImage)] = []
+                for await part in group { all += part }
+                return all
+            }
+        }
+        scene = (id, await stageWork.value)
+        for (key, image) in await spriteWork.value {
+            poses[key] = image
+            if cache[key] == nil { cache[key] = image.texture }
+        }
     }
 
     private nonisolated static func draw(_ key: Key) -> PixelImage {

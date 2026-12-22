@@ -56,6 +56,8 @@ struct Figure {
     }
 
     var scale: Double { look.height * pose.stretch }
+    /// Things worn on the head, or growing from it, are sized with it.
+    var hs: Double { look.headSize * look.height }
     var isDetailed: Bool { art.scale >= 2 }
 
     /// A point near the head, in the head's own axes.
@@ -131,7 +133,7 @@ struct Figure {
     }
 
     mutating func neck() {
-        art.capsule(body.neck + body.up * -1.5, head(0, -4.5), 3.1 * look.bulk, 3.0, skin, Z.neck, tone: -1)
+        art.capsule(body.neck + body.up * -1.5, head(0, -4.5), (3.1 * look.bulk) * hs, 3.0 * hs, skin, Z.neck, tone: -1)
     }
 
     mutating func arm(front: Bool) {
@@ -163,6 +165,11 @@ struct Figure {
             art.capsule(elbow, hand, 3.1 * b, 2.2 * b, skin, z, tone: tone)
         }
         fist(at: hand, from: elbow, open: open, z: z, tone: tone)
+        if look.gloves != nil {
+            // A turned-back cuff, so a glove reads as a glove.
+            let size = 2.9 * b * look.hands.squareRoot()
+            art.capsule(elbow.mixed(hand, 0.70), elbow.mixed(hand, 0.86), size, size, self.hand, z, tone: tone + 1)
+        }
     }
 
     mutating func fist(at point: V, from elbow: V, open: Bool, z: Int, tone: Int) {
@@ -192,46 +199,49 @@ struct Figure {
         if isDetailed { detailedFace() } else { smallFace() }
     }
 
+    /// Tall cartoon eyes, a heavy brow and a mouth that reads from across the room.
     private mutating func smallFace() {
-        let near = art.project(head(1.6, 0.2))
-        let far = art.project(head(5.2, 0.2))
         let z = Z.face
-        for (index, spot) in [near, far].enumerated() {
-            let x = Int(spot.x), y = Int(spot.y)
-            switch pose.face {
-            case .hurt:
-                art.dot(x - 1, y - 1, eye, z)
-                art.dot(x, y, eye, z)
-                art.dot(x - 1, y + 1, eye, z)
-            case .closed:
-                art.dot(x - 1, y + 1, eye, z)
-                art.dot(x, y + 1, eye, z)
-            case .happy:
-                art.dot(x - 1, y + 1, eye, z)
-                art.dot(x, y, eye, z)
-                art.dot(x + 1, y + 1, eye, z)
-            case .neutral, .fierce:
-                art.dot(x, y, eye, z)
-                art.dot(x, y + 1, eye, z)
-                if index == 0 { art.dot(x - 1, y, white, z) }
-                art.dot(x - 1, y - 2, hair, z, tone: -1)
-                art.dot(x, pose.face == .fierce ? y - 1 : y - 2, hair, z, tone: -1)
-                if pose.face == .fierce { art.dot(x - 2, y - 3, hair, z, tone: -1) }
+        let near = art.project(head(2.0, 0.0)), far = art.project(head(5.4, 0.0))
+        let nx = Int(near.x.rounded()), ny = Int(near.y.rounded())
+        let fx = max(nx + 3, Int(far.x.rounded()))
+        switch pose.face {
+        case .hurt:
+            for (x, y) in [(-1, -1), (0, 0), (-1, 1)] { art.dot(nx + x, ny + y, eye, z) }
+            for (x, y) in [(1, -1), (0, 0), (1, 1)] { art.dot(fx + x, ny + y, eye, z) }
+        case .closed:
+            for x in [nx - 1, nx, fx] { art.dot(x, ny + 1, dark, z) }
+        case .happy:
+            for (x, y) in [(nx - 1, 1), (nx, 0), (nx + 1, 1), (fx, 0), (fx + 1, 1)] { art.dot(x, ny + y, dark, z) }
+        case .neutral, .fierce:
+            for y in -1...1 {
+                art.dot(nx - 1, ny + y, white, z)
+                art.dot(nx, ny + y, eye, z)
+                art.dot(fx, ny + y, eye, z)
             }
+            art.dot(nx, ny - 1, white, z)
+            let brow = pose.face == .fierce ? [(-2, -4), (-1, -3), (0, -3), (1, -2)] : [(-2, -3), (-1, -3), (0, -3), (1, -3)]
+            for (x, y) in brow { art.dot(nx + x, ny + y, hair, z, tone: -2) }
+            art.dot(fx, ny - (pose.face == .fierce ? 2 : 3), hair, z, tone: -2)
+            art.dot(fx + 1, ny - 3, hair, z, tone: -2)
         }
-        let mouth = art.project(head(3.4, -4.4))
-        let mx = Int(mouth.x), my = Int(mouth.y)
-        if pose.face == .hurt {
-            art.dot(mx, my, dark, z)
-            art.dot(mx + 1, my, dark, z)
-            art.dot(mx, my + 1, dark, z)
-        } else if pose.face == .happy {
-            art.dot(mx - 1, my - 1, dark, z)
-            art.dot(mx, my, white, z)
-            art.dot(mx + 1, my, white, z)
-        } else {
-            art.dot(mx, my, dark, z)
-            art.dot(mx + 1, my, dark, z)
+        let mouth = art.project(head(3.6, -4.6))
+        let mx = Int(mouth.x.rounded()), my = Int(mouth.y.rounded())
+        switch pose.face {
+        case .hurt:
+            for (x, y) in [(0, 0), (1, 0), (0, 1), (1, 1)] { art.dot(mx + x, my + y, dark, z) }
+        case .happy:
+            for x in -1...1 { art.dot(mx + x, my, white, z) }
+            for x in 0...1 { art.dot(mx + x, my + 1, dark, z) }
+            art.dot(mx - 2, my - 1, dark, z)
+            art.dot(mx + 2, my - 1, dark, z)
+        case .fierce:
+            for x in -1...1 {
+                art.dot(mx + x, my, white, z)
+                art.dot(mx + x, my + 1, dark, z)
+            }
+        default:
+            for x in -1...1 { art.dot(mx + x, my, dark, z) }
         }
     }
 
@@ -241,29 +251,29 @@ struct Figure {
             let narrow = index == 1 ? 0.8 : 1.0
             switch pose.face {
             case .hurt, .closed, .happy:
-                art.capsule(head(x - 1.4, 0.0), head(x, 0.7), 0.5, 0.5, eye, z)
-                art.capsule(head(x, 0.7), head(x + 1.4 * narrow, 0.0), 0.5, 0.5, eye, z)
+                art.capsule(head(x - 1.4, 0.0), head(x, 0.7), 0.5 * hs, 0.5 * hs, eye, z)
+                art.capsule(head(x, 0.7), head(x + 1.4 * narrow, 0.0), 0.5 * hs, 0.5 * hs, eye, z)
             case .neutral, .fierce:
-                art.ellipse(head(x, -0.3), 1.7 * narrow, 1.45, white, z)
-                art.ellipse(head(x + 0.45, -0.45), 1.0 * narrow, 1.35, eye, z)
-                art.ellipse(head(x + 0.75, 0.05), 0.38, 0.38, white, z)
-                art.capsule(head(x - 1.7, 1.15), head(x + 1.6 * narrow, 1.05), 0.42, 0.36, dark, z)
+                art.ellipse(head(x, -0.3), (1.7 * narrow) * hs, 1.45 * hs, white, z)
+                art.ellipse(head(x + 0.45, -0.45), (1.0 * narrow) * hs, 1.35 * hs, eye, z)
+                art.ellipse(head(x + 0.75, 0.05), 0.38 * hs, 0.38 * hs, white, z)
+                art.capsule(head(x - 1.7, 1.15), head(x + 1.6 * narrow, 1.05), 0.42 * hs, 0.36 * hs, dark, z)
             }
             let inner = pose.face == .fierce ? 1.8 : 3.1
             let outer = pose.face == .fierce ? 3.6 : 3.0
-            art.capsule(head(x - 1.8, outer), head(x + 1.5 * narrow, inner), 0.55, 0.4, hair, z, tone: -1)
+            art.capsule(head(x - 1.8, outer), head(x + 1.5 * narrow, inner), 0.55 * hs, 0.4 * hs, hair, z, tone: -1)
         }
-        art.capsule(head(5.8, -1.0), head(6.4, -2.4), 0.3, 0.3, skin, z, tone: -1)
+        art.capsule(head(5.8, -1.0), head(6.4, -2.4), 0.3 * hs, 0.3 * hs, skin, z, tone: -1)
         switch pose.face {
         case .hurt:
-            art.ellipse(head(3.6, -4.6), 1.6, 1.4, dark, z)
+            art.ellipse(head(3.6, -4.6), 1.6 * hs, 1.4 * hs, dark, z)
         case .happy:
-            art.ellipse(head(3.4, -4.3), 2.2, 1.1, dark, z)
-            art.ellipse(head(3.4, -3.9), 1.8, 0.45, white, z)
+            art.ellipse(head(3.4, -4.3), 2.2 * hs, 1.1 * hs, dark, z)
+            art.ellipse(head(3.4, -3.9), 1.8 * hs, 0.45 * hs, white, z)
         case .fierce:
-            art.capsule(head(2.0, -4.7), head(4.8, -4.2), 0.45, 0.45, dark, z)
+            art.capsule(head(2.0, -4.7), head(4.8, -4.2), 0.45 * hs, 0.45 * hs, dark, z)
         default:
-            art.capsule(head(2.2, -4.4), head(4.8, -4.4), 0.4, 0.4, dark, z)
+            art.capsule(head(2.2, -4.4), head(4.8, -4.4), 0.4 * hs, 0.4 * hs, dark, z)
         }
     }
 
@@ -301,14 +311,14 @@ struct Figure {
             crown(z)
             fringe(z)
             art.capsule(head(-4.4, 1.0), head(-7.0, -11.0) + t * 0.8, 4.8 * hs, 3.4 * hs, hair, Z.cape)
-            art.capsule(head(-7.0, -11.0) + t * 0.8, head(-8.0, -19.0) + t * 1.5, 3.4 * hs, 1.0, hair, Z.cape)
+            art.capsule(head(-7.0, -11.0) + t * 0.8, head(-8.0, -19.0) + t * 1.5, 3.4 * hs, 1.0 * hs, hair, Z.cape)
             art.capsule(head(-3.4, 0.0), head(-4.6, -8.0) + t * 0.3, 2.8 * hs, 1.4 * hs, hair, z)
         case .ponytail:
             crown(z)
             fringe(z)
             art.ellipse(head(-6.8, 4.2), 2.4 * hs, 2.6 * hs, top, z, tone: 1)
             art.capsule(head(-7.8, 3.8), head(-12.4, -1.0) + t, 3.3 * hs, 3.0 * hs, hair, Z.cape)
-            art.capsule(head(-12.4, -1.0) + t, head(-12.6, -10.0) + t * 1.7, 3.0 * hs, 0.8, hair, Z.cape)
+            art.capsule(head(-12.4, -1.0) + t, head(-12.6, -10.0) + t * 1.7, 3.0 * hs, 0.8 * hs, hair, Z.cape)
         case .bun:
             crown(z)
             art.capsule(head(-1.0, 7.2), head(5.2, 5.0), 2.2 * hs, 1.0 * hs, hair, z)
@@ -317,7 +327,7 @@ struct Figure {
         case .mohawk:
             art.capsule(head(-5.0, 3.0), head(3.0, 7.0), 2.2 * hs, 2.0 * hs, hair, z, tone: -2)
             for (i, x) in [-5.5, -2.0, 1.5, 4.6].enumerated() {
-                art.capsule(head(x, 5.4), head(x - 1.8 - Double(3 - i) * 0.5, 13.0 - abs(x) * 0.35), 2.5 * hs, 0.6, hair, z)
+                art.capsule(head(x, 5.4), head(x - 1.8 - Double(3 - i) * 0.5, 13.0 - abs(x) * 0.35), 2.5 * hs, 0.6 * hs, hair, z)
             }
         case .curls:
             let spots: [(Double, Double, Double)] = [
@@ -339,7 +349,7 @@ struct Figure {
         case .spikes:
             crown(z)
             for (x, y, tx, ty) in [(-5.0, 5.0, -10.0, 8.0), (-2.0, 7.0, -5.0, 12.0), (1.5, 7.0, 1.0, 12.6), (4.4, 6.0, 7.0, 9.0)] {
-                art.capsule(head(x, y), head(tx, ty) + t * 0.2, 2.8 * hs, 0.5, hair, z)
+                art.capsule(head(x, y), head(tx, ty) + t * 0.2, 2.8 * hs, 0.5 * hs, hair, z)
             }
         }
     }

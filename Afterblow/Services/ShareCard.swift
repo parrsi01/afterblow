@@ -12,7 +12,7 @@ enum ShareCard {
         var card = PixelImage(width: width, height: height, fill: Theme.night)
         // The middle of the stage, with the floor near the bottom of the card.
         let left = (StageArt.width - width) / 2, top = StageArt.floorRow + 16 - height
-        for layer in stage.layers { card.draw(layer.image.cropped(x: left, y: top, width: width, height: height), x: 0, y: 0) }
+        card.draw(stage.still().cropped(x: left, y: top, width: width, height: height), x: 0, y: 0)
         card.fill(x: 0, y: 0, width: width, height: 62, Theme.night.opacity(0.75))
 
         let setup = DailyBout(day: day).setup

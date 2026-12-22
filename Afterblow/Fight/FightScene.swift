@@ -25,8 +25,13 @@ final class FightScene: SKScene {
     /// How far the view has moved along the arena.
     private var cameraX: CGFloat = 0
 
-    private var stageLayers: [(node: SKSpriteNode, depth: CGFloat)] = []
+    /// `lift` is how far the picture's bottom edge sits above the bottom of the stage.
+    private var stageLayers: [(node: SKSpriteNode, depth: CGFloat, lift: CGFloat)] = []
     private var lights: [(node: SKSpriteNode, light: StageArt.Light, depth: CGFloat)] = []
+    private var actors: [(node: SKSpriteNode, actor: StageArt.Actor, frames: [SKTexture], cheers: [SKTexture])] = []
+    /// Sixtieths of a second the stage has been moving, and how much longer its crowd cheers.
+    private var stageTick = 0
+    private var cheering = 0
     private var fighterNodes: [SKSpriteNode] = []
     private var shadows: [SKSpriteNode] = []
     private var projectileNodes: [Int: SKSpriteNode] = [:]
@@ -77,6 +82,7 @@ final class FightScene: SKScene {
         self.settings = settings
         effects.reducedMotion = settings.reducedMotion
         hud.reducedMotion = settings.reducedMotion
+        flickerLights()
         controls.configure(scale: CGFloat(settings.controlSize.scale), opacity: CGFloat(settings.controlOpacity))
         layout()
     }
@@ -116,28 +122,53 @@ final class FightScene: SKScene {
     // MARK: Building
 
     private func buildStage() {
-        let scene = StageArt.scene(controller.plan.stage)
+        let scene = textures.stage(controller.plan.stage)
+        // Shows where the view is taller than the stage.
+        backgroundColor = scene.layers[0].image[0, 0].uiColor
         for (index, layer) in scene.layers.enumerated() {
             let node = SKSpriteNode(texture: layer.image.texture)
             node.anchorPoint = CGPoint(x: 0.5, y: 0)
-            node.zPosition = CGFloat(index)
+            node.zPosition = Self.stageOrder(layer: index)
             world.addChild(node)
-            stageLayers.append((node, CGFloat(layer.depth)))
+            let lift = StageArt.height - layer.top - layer.image.height
+            stageLayers.append((node, CGFloat(layer.depth), CGFloat(lift)))
         }
         for light in scene.lights {
             let node = SKSpriteNode(texture: textures[.glow(radius: light.radius, color: light.color)])
-            node.zPosition = CGFloat(light.layer) + 0.5
+            node.zPosition = Self.stageOrder(layer: light.layer) + 0.04
             node.blendMode = .add
             world.addChild(node)
             let depth = stageLayers.indices.contains(light.layer) ? stageLayers[light.layer].depth : 1
             lights.append((node, light, depth))
-            let flicker = SKAction.sequence([
-                .fadeAlpha(to: 0.55, duration: 0.5 + Double(light.x % 5) * 0.13),
-                .fadeAlpha(to: 1, duration: 0.35 + Double(light.y % 7) * 0.09),
-            ])
-            node.run(.repeatForever(flicker))
+        }
+        for (index, actor) in scene.actors.enumerated() {
+            let frames = actor.frames.map(\.texture)
+            let node = SKSpriteNode(texture: frames.first)
+            node.anchorPoint = .zero
+            // Later ones stand in front of earlier ones.
+            node.zPosition = Self.stageOrder(layer: actor.after) + 0.05 + CGFloat(index) * 0.0005
+            world.addChild(node)
+            actors.append((node, actor, frames, actor.cheers.map(\.texture)))
         }
         effects.weather = scene.weather
+    }
+
+    /// The stage's layers come first, a tenth apart, well under everything that fights.
+    private static func stageOrder(layer: Int) -> CGFloat { CGFloat(layer) * 0.1 }
+
+    private func flickerLights() {
+        for (node, light, _) in lights {
+            if settings.reducedMotion {
+                node.removeAction(forKey: "flicker")
+                node.alpha = 1
+            } else if node.action(forKey: "flicker") == nil {
+                let flicker = SKAction.sequence([
+                    .fadeAlpha(to: 0.55, duration: 0.5 + Double(light.x % 5) * 0.13),
+                    .fadeAlpha(to: 1, duration: 0.35 + Double(light.y % 7) * 0.09),
+                ])
+                node.run(.repeatForever(flicker), withKey: "flicker")
+            }
+        }
     }
 
     private func buildFighters() {
@@ -192,6 +223,8 @@ final class FightScene: SKScene {
             steps += 1
             // Older flashes fade before newer hits arrive.
             flash = flash.map { max(0, $0 - 1) }
+            stageTick &+= 1
+            cheering = max(0, cheering - 1)
             let events = controller.tick()
             handle(events)
             effects.tick()
@@ -210,7 +243,10 @@ final class FightScene: SKScene {
             case .hit(let victim, let x, let y, _, let heavy, _, _):
                 flash[victim] = heavy ? 5 : 3
                 effects.spark(heavy ? .heavy : .hit, at: point(x: x, y: y))
-                if heavy { effects.shake(4) }
+                if heavy {
+                    effects.shake(4)
+                    cheer(60)
+                }
             case .blocked(_, let x, let y):
                 effects.spark(.block, at: point(x: x, y: y))
             case .clash(let x, let y):
@@ -218,6 +254,7 @@ final class FightScene: SKScene {
             case .countered(let side):
                 effects.spark(.counter, at: chest(of: side))
                 effects.shake(3)
+                cheer(60)
             case .warp(_, let x, let y):
                 effects.spark(.warp, at: point(x: x, y: y + 40))
             case .heal(let side):
@@ -230,17 +267,28 @@ final class FightScene: SKScene {
             case .knockdown(let side):
                 effects.spark(.dust, at: point(x: match.fighters[side].x, y: 6))
                 effects.shake(5)
+                cheer(90)
             case .pickup(let side, _):
                 effects.spark(.pickup, at: chest(of: side))
             case .knockedOut:
                 effects.shake(7)
                 effects.flashScreen(Tint(0xFFFFFF), strength: 0.55)
+                cheer(240)
+            case .fight:
+                cheer(45)
+            case .roundEnd, .matchEnd:
+                cheer(240)
             default:
                 break
             }
         }
         hud.handle(events)
         if !controller.isWatching { controls.handle(events) }
+    }
+
+    /// The crowd, where there is one, throws its arms up for a while.
+    private func cheer(_ ticks: Int) {
+        cheering = max(cheering, ticks)
     }
 
     private func chest(of side: Int) -> CGPoint {
@@ -270,12 +318,24 @@ final class FightScene: SKScene {
 
     private func placeStage() {
         let bottom = floorY - CGFloat(StageArt.height - StageArt.floorRow)
-        for (node, depth) in stageLayers {
-            node.position = CGPoint(x: (size.width / 2 - cameraX * depth).rounded(), y: bottom)
+        for (node, depth, lift) in stageLayers {
+            node.position = CGPoint(x: (size.width / 2 - cameraX * depth).rounded(), y: bottom + lift)
         }
+        let half = CGFloat(StageArt.width) / 2
         for (node, light, depth) in lights {
-            let left = (size.width / 2 - cameraX * depth).rounded() - CGFloat(StageArt.width) / 2
+            let left = (size.width / 2 - cameraX * depth).rounded() - half
             node.position = CGPoint(x: left + CGFloat(light.x), y: bottom + CGFloat(StageArt.height - light.y))
+        }
+        // With motion reduced, the stage holds still.
+        let tick = settings.reducedMotion ? 0 : stageTick
+        for (node, actor, frames, cheers) in actors {
+            let shown = actor.picture(tick: tick, cheering: cheering > 0 && !settings.reducedMotion)
+            let texture = (shown.cheering ? cheers : frames)[shown.index]
+            if node.texture !== texture || node.size != texture.size() { node.show(texture) }
+            let left = (size.width / 2 - cameraX * actor.depth).rounded() - half
+            node.position = CGPoint(
+                x: left + CGFloat(actor.left(tick: tick).rounded()),
+                y: bottom + CGFloat(StageArt.height - actor.y) - texture.size().height)
         }
     }
 

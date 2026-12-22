@@ -82,8 +82,8 @@ extension Figure {
     mutating func scarf(_ color: UInt32) {
         let m = art.paint(color)
         let t = trail
-        art.capsule(head(-3.5, -7.6), head(4.0, -7.2), 2.6, 2.4, m, Z.torsoTrim, tone: 0)
-        art.ellipse(head(0.4, -7.6), 4.4, 2.5, m, Z.neck + 1)
+        art.capsule(head(-3.5, -7.6), head(4.0, -7.2), 2.6 * hs, 2.4 * hs, m, Z.torsoTrim, tone: 0)
+        art.ellipse(head(0.4, -7.6), 4.4 * hs, 2.5 * hs, m, Z.neck + 1)
         // The loose end hangs down at rest and streams out behind when moving.
         let start = head(-4.0, -7.0)
         let mid = start + V(-4.2, -3.2) + t * 0.7
@@ -117,52 +117,52 @@ extension Figure {
 
     mutating func peakedCap(_ crown: UInt32, band: UInt32, badge: UInt32, flat: Bool = false) {
         let m = art.paint(crown), b = art.paint(band), g = art.paint(badge)
-        art.capsule(head(-5.0, 6.4), head(5.4, 6.8), 2.2, 2.0, b, Z.hat)
-        art.ellipse(head(flat ? 0.2 : -0.4, flat ? 9.6 : 9.0), flat ? 8.8 : 7.4, flat ? 3.0 : 3.6, m, Z.hat)
-        art.capsule(head(5.0, 5.4), head(11.0, 4.6), 1.2, 0.9, dark, Z.hat)
-        art.ellipse(head(4.4, 7.2), 1.6, 1.8, g, Z.hat, tone: 1)
+        art.capsule(head(-5.0, 6.4), head(5.4, 6.8), 2.2 * hs, 2.0 * hs, b, Z.hat)
+        art.ellipse(head(flat ? 0.2 : -0.4, flat ? 9.6 : 9.0), (flat ? 8.8 : 7.4) * hs, (flat ? 3.0 : 3.6) * hs, m, Z.hat)
+        art.capsule(head(5.0, 5.4), head(11.0, 4.6), 1.2 * hs, 0.9 * hs, dark, Z.hat)
+        art.ellipse(head(4.4, 7.2), 1.6 * hs, 1.8 * hs, g, Z.hat, tone: 1)
     }
 
     mutating func topHat(_ color: UInt32, band: UInt32) {
         let m = art.paint(color), b = art.paint(band)
-        art.capsule(head(-8.4, 6.8), head(8.0, 7.4), 1.4, 1.3, m, Z.hat)
+        art.capsule(head(-8.4, 6.8), head(8.0, 7.4), 1.4 * hs, 1.3 * hs, m, Z.hat)
         art.polygon([head(-5.6, 7.4), head(5.4, 7.8), head(6.2, 18.6), head(-6.0, 18.2)], m, Z.hat, round: 0.85)
         art.polygon([head(-5.6, 8.4), head(5.5, 8.8), head(5.7, 11.6), head(-5.7, 11.2)], b, Z.hat, round: 0.7)
     }
 
     mutating func hardHat(_ color: UInt32, lamp: UInt32? = nil) {
         let m = art.paint(color)
-        art.ellipse(head(-0.6, 7.4), 8.0, 5.4, m, Z.hat)
-        art.capsule(head(-8.0, 5.4), head(8.8, 6.0), 1.3, 1.1, m, Z.hat)
+        art.ellipse(head(-0.6, 7.4), 8.0 * hs, 5.4 * hs, m, Z.hat)
+        art.capsule(head(-8.0, 5.4), head(8.8, 6.0), 1.3 * hs, 1.1 * hs, m, Z.hat)
 
         art.seam(head(-1.0, 7.0), head(-0.4, 12.4), dark, Z.hat)
         if let lamp {
             let l = art.paint(lamp, glows: true)
-            art.ellipse(head(6.2, 8.0), 1.9, 1.9, l, Z.hat)
+            art.ellipse(head(6.2, 8.0), 1.9 * hs, 1.9 * hs, l, Z.hat)
         }
     }
 
     mutating func bowler(_ color: UInt32) {
         let m = art.paint(color)
-        art.ellipse(head(-0.4, 8.2), 6.6, 5.4, m, Z.hat)
-        art.capsule(head(-8.2, 6.2), head(8.6, 6.6), 1.4, 1.2, m, Z.hat)
+        art.ellipse(head(-0.4, 8.2), 6.6 * hs, 5.4 * hs, m, Z.hat)
+        art.capsule(head(-8.2, 6.2), head(8.6, 6.6), 1.4 * hs, 1.2 * hs, m, Z.hat)
         art.seam(head(-6.0, 7.8), head(5.6, 8.0), dark, Z.hat)
     }
 
     mutating func beanie(_ color: UInt32, fold: UInt32) {
         let m = art.paint(color), f = art.paint(fold)
-        art.ellipse(head(-1.2, 7.2), 7.8, 5.4, m, Z.hat)
-        art.capsule(head(-6.8, 3.6), head(6.0, 6.6), 1.9, 1.9, f, Z.hat)
-        art.ellipse(head(-4.6, 12.0) + trail * 0.2, 2.4, 2.4, f, Z.hat)
+        art.ellipse(head(-1.2, 7.2), 7.8 * hs, 5.4 * hs, m, Z.hat)
+        art.capsule(head(-6.8, 3.6), head(6.0, 6.6), 1.9 * hs, 1.9 * hs, f, Z.hat)
+        art.ellipse(head(-4.6, 12.0) + trail * 0.2, 2.4 * hs, 2.4 * hs, f, Z.hat)
     }
 
     mutating func goggles(_ frame: UInt32, glass: UInt32, lifted: Bool) {
         let f = art.paint(frame), g = art.paint(glass, glows: true)
         let up = lifted ? 6.4 : 0.4
-        art.capsule(head(-6.4, up + 0.6), head(6.0, up + 0.2), 1.0, 1.0, f, Z.hat)
+        art.capsule(head(-6.4, up + 0.6), head(6.0, up + 0.2), 1.0 * hs, 1.0 * hs, f, Z.hat)
         for x in [1.6, 5.8] {
-            art.ellipse(head(x, up), 2.5, 2.4, f, Z.hat)
-            art.ellipse(head(x + 0.2, up), 1.4, 1.3, g, Z.hat + 1)
+            art.ellipse(head(x, up), 2.5 * hs, 2.4 * hs, f, Z.hat)
+            art.ellipse(head(x + 0.2, up), 1.4 * hs, 1.3 * hs, g, Z.hat + 1)
         }
     }
 
@@ -174,11 +174,11 @@ extension Figure {
                 for i in 0..<steps {
                     let a = Double(i) / Double(steps) * 2 * .pi, b = Double(i + 1) / Double(steps) * 2 * .pi
                     art.capsule(head(x + 2.3 * cosine(a), 0.1 + 2.1 * sine(a)), head(x + 2.3 * cosine(b), 0.1 + 2.1 * sine(b)),
-                                0.32, 0.32, f, Z.hair)
+                                0.32 * hs, 0.32 * hs, f, Z.hair)
                 }
             }
-            art.capsule(head(3.2, 0.6), head(3.4, 0.6), 0.32, 0.32, f, Z.hair)
-            art.capsule(head(-1.2, 0.4), head(-3.4, 0.0), 0.32, 0.32, f, Z.hair)
+            art.capsule(head(3.2, 0.6), head(3.4, 0.6), 0.32 * hs, 0.32 * hs, f, Z.hair)
+            art.capsule(head(-1.2, 0.4), head(-3.4, 0.0), 0.32 * hs, 0.32 * hs, f, Z.hair)
         } else {
             let near = art.project(head(1.6, 0.2)), far = art.project(head(5.2, 0.2))
             for spot in [near, far] {
@@ -192,17 +192,17 @@ extension Figure {
 
     mutating func beard(_ color: UInt32, length: Double = 1) {
         let m = art.paint(color)
-        art.capsule(head(-3.0, -2.6), head(2.2, -6.8), 2.6, 3.4, m, Z.hair)
-        art.capsule(head(2.2, -6.8), head(5.6, -5.6), 3.4, 2.0, m, Z.hair)
+        art.capsule(head(-3.0, -2.6), head(2.2, -6.8), 2.6 * hs, 3.4 * hs, m, Z.hair)
+        art.capsule(head(2.2, -6.8), head(5.6, -5.6), 3.4 * hs, 2.0 * hs, m, Z.hair)
         if length > 1 {
-            art.capsule(head(2.0, -7.0), head(2.6, -6.8 - 5 * length), 3.6, 1.2, m, Z.hair)
+            art.capsule(head(2.0, -7.0), head(2.6, -6.8 - 5 * length), 3.6 * hs, 1.2 * hs, m, Z.hair)
         }
     }
 
     mutating func mustache(_ color: UInt32) {
         let m = art.paint(color)
-        art.capsule(head(2.0, -3.2), head(6.8, -3.0), 1.4, 1.2, m, Z.hair)
-        art.capsule(head(2.0, -3.2), head(0.6, -4.8), 1.2, 0.6, m, Z.hair)
+        art.capsule(head(2.0, -3.2), head(6.8, -3.0), 1.4 * hs, 1.2 * hs, m, Z.hair)
+        art.capsule(head(2.0, -3.2), head(0.6, -4.8), 1.2 * hs, 0.6 * hs, m, Z.hair)
     }
 
     // MARK: Gear
