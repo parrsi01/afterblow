@@ -14,6 +14,7 @@ let package = Package(
         .library(name: "AfterblowArt", targets: ["AfterblowArt"]),
         .library(name: "AfterblowData", targets: ["AfterblowData"]),
         .library(name: "AfterblowStore", targets: ["AfterblowStore"]),
+        .library(name: "AfterblowSound", targets: ["AfterblowSound"]),
     ],
     targets: [
         // The fight: deterministic, 60 ticks a second. No Foundation, no clock.
@@ -24,11 +25,15 @@ let package = Package(
         .target(name: "AfterblowData", dependencies: ["AfterblowEngine"]),
         // Entitlements and the store behind them: disabled, mock or StoreKit 2.
         .target(name: "AfterblowStore"),
+        // Effects and music computed from simple waves.
+        .target(name: "AfterblowSound"),
 
         .testTarget(name: "AfterblowEngineTests", dependencies: ["AfterblowEngine"]),
         .testTarget(name: "AfterblowArtTests", dependencies: ["AfterblowArt"]),
         .testTarget(name: "AfterblowDataTests", dependencies: ["AfterblowData"]),
         .testTarget(name: "AfterblowStoreTests", dependencies: ["AfterblowStore"]),
+        .testTarget(name: "AfterblowSoundTests", dependencies: ["AfterblowSound"]),
+
     ],
     swiftLanguageModes: [.v6]
 )
