@@ -107,7 +107,7 @@ struct StoreModelTests {
         #expect(store.availability == .loading && store.price(of: .ink) == nil)
         await store.start()
         #expect(store.availability == .ready(MockBackend.catalog))
-        #expect(store.price(of: .ink) == "$1.99" && store.price(of: .premium) == "$4.99")
+        #expect(store.price(of: .ink) == "$0.99" && store.price(of: .premium) == "$0.99")
         #expect(store.entitlements.has(.premium))
         store.stop()
     }

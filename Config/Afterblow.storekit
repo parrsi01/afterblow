@@ -13,7 +13,7 @@
   "nonRenewingSubscriptions" : [],
   "products" : [
     {
-      "displayPrice" : "4.99",
+      "displayPrice" : "0.99",
       "familyShareable" : true,
       "internalID" : "AF7EA001",
       "localizations" : [
@@ -28,7 +28,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
+      "displayPrice" : "0.99",
       "familyShareable" : true,
       "internalID" : "AF7EA002",
       "localizations" : [
@@ -43,7 +43,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
+      "displayPrice" : "0.99",
       "familyShareable" : true,
       "internalID" : "AF7EA003",
       "localizations" : [
@@ -58,7 +58,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
+      "displayPrice" : "0.99",
       "familyShareable" : true,
       "internalID" : "AF7EA004",
       "localizations" : [
@@ -73,7 +73,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
+      "displayPrice" : "0.99",
       "familyShareable" : true,
       "internalID" : "AF7EA005",
       "localizations" : [
@@ -88,7 +88,7 @@
       "type" : "NonConsumable"
     },
     {
-      "displayPrice" : "1.99",
+      "displayPrice" : "0.99",
       "familyShareable" : true,
       "internalID" : "AF7EA006",
       "localizations" : [

@@ -130,11 +130,11 @@ final class GameTests: XCTestCase {
         let game = Game(self, "-unlockAll")
         game.tap("Shop")
         game.expect("Buy")
-        XCTAssertEqual(game.button("Buy").label, "Buy Afterblow Premium for $4.99")
+        XCTAssertEqual(game.button("Buy").label, "Buy Afterblow Premium for $0.99")
         game.photograph("Shop - Premium")
         for name in ["Midnight Colors", "Ink Colors", "Candy Colors", "Phosphor Colors", "Echo Styles"] {
             game.tap(name)
-            XCTAssertEqual(game.button("Buy").label, "Buy \(name) for $1.99")
+            XCTAssertEqual(game.button("Buy").label, "Buy \(name) for $0.99")
             game.wait(1.2)
             game.photograph("Shop - \(name)")
         }
@@ -212,7 +212,7 @@ final class GameTests: XCTestCase {
         game.tap("Shop")
         game.tap("Ink Colors")
         game.expect("Buy", within: 20)
-        XCTAssertEqual(game.button("Buy").label, "Buy Ink Colors for $1.99")
+        XCTAssertEqual(game.button("Buy").label, "Buy Ink Colors for $0.99")
         game.photograph("Test store - before")
         game.tap("Buy")
         game.expect("Wear", within: 20)

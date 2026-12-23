@@ -15,8 +15,8 @@ public actor MockBackend: StoreBackend {
         self.owned = owned
     }
 
-    /// The prices suggested in `docs/IN_APP_PURCHASES.md`, as an American would see them.
-    public static let catalog = ProductID.allCases.map { StoreProduct(id: $0, price: $0 == .premium ? "$4.99" : "$1.99") }
+    /// The price from `docs/IN_APP_PURCHASES.md`, as an American would see it.
+    public static let catalog = ProductID.allCases.map { StoreProduct(id: $0, price: "$0.99") }
 
     public func setScenario(_ scenario: Scenario) {
         self.scenario = scenario

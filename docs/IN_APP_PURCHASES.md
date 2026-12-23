@@ -9,14 +9,14 @@ random, no subscription, and the whole game is free without them.
 Apps > Afterblow > Monetization > In-App Purchases > +, type **Non-Consumable**.
 Copy the values exactly. A product ID can never be changed or used again.
 
-| Reference name | Product ID | Display name (max 30) | Description (max 45) | Suggested price |
+| Reference name | Product ID | Display name (max 30) | Description (max 45) | Price (USD) |
 |---|---|---|---|---|
-| Premium | `afterblow.premium` | Afterblow Premium | Every color set and echo in the shop. | 4.99 |
-| Midnight Colors | `afterblow.colors.midnight` | Midnight Colors | Navy and gold for all 20 fighters. | 1.99 |
-| Ink Colors | `afterblow.colors.ink` | Ink Colors | Black, white and red for all 20 fighters. | 1.99 |
-| Candy Colors | `afterblow.colors.candy` | Candy Colors | Pink and mint for all 20 fighters. | 1.99 |
-| Phosphor Colors | `afterblow.colors.phosphor` | Phosphor Colors | An old green screen, for all 20 fighters. | 1.99 |
-| Echo Styles | `afterblow.echoes` | Echo Styles | Ember, Prism, Static and Void echoes. | 1.99 |
+| Premium | `afterblow.premium` | Afterblow Premium | Every color set and echo in the shop. | 0.99 |
+| Midnight Colors | `afterblow.colors.midnight` | Midnight Colors | Navy and gold for all 20 fighters. | 0.99 |
+| Ink Colors | `afterblow.colors.ink` | Ink Colors | Black, white and red for all 20 fighters. | 0.99 |
+| Candy Colors | `afterblow.colors.candy` | Candy Colors | Pink and mint for all 20 fighters. | 0.99 |
+| Phosphor Colors | `afterblow.colors.phosphor` | Phosphor Colors | An old green screen, for all 20 fighters. | 0.99 |
+| Echo Styles | `afterblow.echoes` | Echo Styles | Ember, Prism, Static and Void echoes. | 0.99 |
 
 For each one also:
 
@@ -26,9 +26,10 @@ For each one also:
 - **Review notes:** "Cosmetic only. Open the game, tap Shop on the title screen, choose the
   product, tap Buy. Restore purchases is at the top right of the same screen."
 
-Prices are yours to choose. The game shows whatever the App Store says, in the player's
-currency. Premium also unlocks every fighter's second colors, which are otherwise earned
-with three wins.
+Every product costs $0.99, as the owner decided on 23 December 2026. The game shows whatever
+the App Store says, in the player's currency. Premium holds everything the other five hold,
+so the shop shows it first. It also unlocks every fighter's second colors, which are
+otherwise earned with three wins.
 
 ## Going live
 
