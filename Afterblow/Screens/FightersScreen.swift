@@ -190,7 +190,7 @@ struct FightersScreen: View {
                 }
             }
         } else {
-            PixelText("\(selected.spec.short) wears \(worn.colors.title). Echoes are \(worn.echo.title).", scale: 1.5, color: Theme.muted, width: width)
+            PixelText("\(selected.spec.short): \(worn.colors.title) colors, \(worn.echo.title) echo.", scale: 1.5, color: Theme.muted, width: width)
         }
     }
 

@@ -278,14 +278,16 @@ final class GameTests: XCTestCase {
         game.expect("Light", within: 25)
         game.wait(2.5)
 
+        let stick = game.place(of: "Stick"), light = game.place(of: "Light"), heavy = game.place(of: "Heavy")
+        let special = game.place(of: "Special"), echo = game.place(of: "Echo"), surge = game.place(of: "Surge")
         let deadline = Date().addingTimeInterval(110)
         var round = 0
         while !game.button("Rematch").exists, Date() < deadline {
-            game.push(right: 1, for: 0.35)
-            for name in ["Light", "Light", "Light", "Heavy", "Special"] where game.button(name).exists { game.button(name).tap() }
+            game.push(stick, right: 1, for: 0.35)
+            [light, light, light, heavy, special].forEach { $0.tap() }
             if round == 2 { game.photograph("Fight - played by the test") }
-            if round % 3 == 2, game.button("Echo").exists { game.button("Echo").tap() }
-            if round % 4 == 3, game.button("Surge").exists { game.button("Surge").tap() }
+            if round % 3 == 2 { echo.tap() }
+            if round % 4 == 3 { surge.tap() }
             round += 1
         }
         game.expect("Rematch", within: 20)
@@ -314,8 +316,9 @@ final class GameTests: XCTestCase {
         // Nothing is lost by leaving.
         game.tap("Quit")
         game.expect("Fight!")
+        game.wait(1)
         game.tap("Give up")
-        game.app.alerts.buttons["Give up"].firstMatch.tap()
+        game.answer("Give up")
         game.expect("Into the night")
     }
 

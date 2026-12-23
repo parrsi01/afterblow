@@ -1,5 +1,6 @@
 import AfterblowData
 import AfterblowStore
+import GameController
 import SwiftUI
 
 struct SettingsScreen: View {
@@ -21,13 +22,13 @@ struct SettingsScreen: View {
                             HStack(alignment: .top, spacing: 16) {
                                 VStack(alignment: .leading, spacing: 7) { feel }
                                     .frame(maxWidth: 330)
-                                VStack(alignment: .leading, spacing: 10) { information }
+                                VStack(alignment: .leading, spacing: 10) { information(min(400, proxy.size.width - 346)) }
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         } else {
                             VStack(alignment: .leading, spacing: 7) {
                                 feel
-                                VStack(alignment: .leading, spacing: 10) { information }
+                                VStack(alignment: .leading, spacing: 10) { information(min(400, proxy.size.width)) }
                                     .padding(.top, 10)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -65,11 +66,13 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var information: some View {
+    private func information(_ textWidth: CGFloat) -> some View {
         section("Controls") {
             PixelText("Left thumb: walk, jump, crouch. Right thumb: attack.", scale: 1.5, width: textWidth)
-            PixelText("Keyboard: arrows or WASD, J light, K heavy, L special, U echo, I surge, Space guard, Esc pause.",
-                      scale: 1.5, color: Theme.muted, width: textWidth)
+            if GCKeyboard.coalesced != nil {
+                PixelText("Keyboard: arrows or WASD, J light, K heavy, L special, U echo, I surge, Space guard, Esc pause.",
+                          scale: 1.5, color: Theme.muted, width: textWidth)
+            }
         }
         section("Privacy") {
             PixelText("Afterblow collects nothing and sends nothing. Your progress stays on this device.",
@@ -80,7 +83,7 @@ struct SettingsScreen: View {
             }
         }
         if model.store.isEnabled {
-            section("Shop") { purchases }
+            section("Shop") { purchases(textWidth) }
         }
         section("Records") {
             PixelText("\(model.profile.wins) won of \(model.profile.matches) · best combo \(model.profile.bestCombo) · echo hits \(model.profile.echoHits)",
@@ -96,7 +99,7 @@ struct SettingsScreen: View {
     }
 
     @ViewBuilder
-    private var purchases: some View {
+    private func purchases(_ textWidth: CGFloat) -> some View {
         PixelText("New colors and echoes to wear. Paid once, and nothing that changes a fight.", scale: 1.5, width: textWidth)
         HStack(spacing: 7) {
             MenuButton(title: "Shop", primary: true, centered: true, width: 82, height: 32) { model.openShop() }
@@ -137,7 +140,6 @@ struct SettingsScreen: View {
     #endif
     #endif
 
-    private let textWidth: CGFloat = 270
 
     /// Opens a page in the browser.
     @ViewBuilder

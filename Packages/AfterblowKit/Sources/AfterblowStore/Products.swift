@@ -69,7 +69,7 @@ public enum ProductID: String, Sendable, Hashable, CaseIterable {
     /// For the shop itself, where there is room to say more.
     public var pitch: String {
         switch self {
-        case .premium: "Every color set and every echo in the shop, and second colors for all 20 fighters at once."
+        case .premium: "All color sets, all echoes, and second colors for everybody at once."
         case .midnight: "Dressed for three seconds to twelve: navy cloth, brass trim. All 20 fighters."
         case .ink: "Straight off the page: black, white and one red. All 20 fighters."
         case .candy: "Pink, mint and no mercy. All 20 fighters."

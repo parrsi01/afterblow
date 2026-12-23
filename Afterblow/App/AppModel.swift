@@ -87,6 +87,8 @@ final class AppModel: ObservableObject {
         if configuration.startsWatching || configuration.bout != nil {
             var choice = configuration.bout ?? profile.freestyle
             if configuration.startsWatching { choice.mode = .watch }
+            // Dressed in what the store has sold: it has to answer before they walk in.
+            if configuration.outfit != nil { await store.refreshEntitlements() }
             fight(freestyle: choice)
         }
         #endif

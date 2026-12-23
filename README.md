@@ -51,7 +51,7 @@ simple waves when the game starts.
 ## How it fits together
 
 ```mermaid
-flowchart LR
+flowchart TD
     Input[Touch, keyboard] --> Session
     Pilot[Computer player] --> Session
     subgraph Kit[AfterblowKit, plain Swift]

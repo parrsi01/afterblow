@@ -50,9 +50,22 @@ struct Game {
         app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
     }
 
+    /// Where a button is, as a place on the screen: pressing there works even if the button
+    /// goes away in the meantime, as the controls do when a fight ends.
+    func place(of name: String) -> XCUICoordinate {
+        let frame = button(name).frame
+        return app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+    }
+
+    /// Answers the question that has come up.
+    func answer(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        let choice = app.alerts.buttons[name].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 10), "Nothing asks for \(name)", file: file, line: line)
+        choice.tap()
+    }
+
     /// Pushes the stick and holds it there.
-    func push(right: CGFloat = 0, up: CGFloat = 0, for seconds: TimeInterval) {
-        let stick = button("Stick").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    func push(_ stick: XCUICoordinate, right: CGFloat = 0, up: CGFloat = 0, for seconds: TimeInterval) {
         let there = stick.withOffset(CGVector(dx: right * 40, dy: -up * 40))
         stick.press(forDuration: 0.02, thenDragTo: there, withVelocity: .fast, thenHoldForDuration: seconds)
     }
