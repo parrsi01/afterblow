@@ -113,6 +113,7 @@ struct FighterSpriteView: View {
                         .offset(x: width / 2 + left * pixel, y: height + CGFloat(figure.top) * pixel)
                 }
         }
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
@@ -206,6 +207,8 @@ struct StageWindow<Figures: View>: View {
         .frame(width: size.width, height: size.height, alignment: .bottom)
         .clipShape(PixelCorners())
         .overlay(PixelCorners().stroke(Theme.edge.color, lineWidth: 2))
+        // What is cut off would still catch the taps meant for its neighbours.
+        .allowsHitTesting(false)
     }
 }
 

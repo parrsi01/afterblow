@@ -81,9 +81,9 @@ Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`, set
 `make test` runs the rules, data, store, sound and art tests without a simulator.
 
 In Xcode, choose an iPhone simulator and press Product > Test (Cmd-U). That runs the same
-tests and then plays the game: `AfterblowUITests` opens every menu, starts the story,
-fights a whole match with the on-screen buttons and puts every fighter and stage on
-screen. It takes about six minutes. The pictures it takes are in the test report and in
+tests and then plays the game: `AfterblowUITests` opens every menu, sets up a match,
+starts the story, fights a whole bout with the on-screen buttons and puts every fighter
+and stage on screen. It takes about seven minutes. The pictures it takes are in the test report and in
 `Screenshots/`. `make test-ui` runs only that part.
 
 ## Debug switches

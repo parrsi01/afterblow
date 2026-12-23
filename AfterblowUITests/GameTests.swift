@@ -43,6 +43,31 @@ final class GameTests: XCTestCase {
     }
 
     @MainActor
+    func testFreestyleTakesBothFightersAndTheRules() {
+        let game = Game(self, "-unlockAll")
+        game.tap("Freestyle")
+        game.expect("You: Juno")
+        // The last column: right beside the window with the two fighters.
+        game.tap("Mika Tanabe, Skater")
+        game.expect("You: Mika")
+        game.tap("Rival: Random")
+        game.tap("The Warden, Keeper of the Clock")
+        game.expect("Rival: Warden")
+        game.tap("Rounds")
+        game.tap("Stage")
+        XCTAssertTrue(game.button(startingWith: "Stage: Miller").waitForExistence(timeout: 5))
+        game.wait(1)
+        game.photograph("Freestyle - both chosen")
+        game.tap("Fight!")
+        game.expect("Pause", within: 25)
+        game.tap("Pause")
+        game.tap("Quit")
+        // Everything as it was left.
+        game.expect("You: Mika")
+        game.expect("Rival: Warden")
+    }
+
+    @MainActor
     func testTheGalleryShowsMovesAndTheLastFighterStaysHidden() {
         let game = Game(self)
         game.tap("Fighters")

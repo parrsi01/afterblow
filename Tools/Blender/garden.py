@@ -289,6 +289,20 @@ def garden():
     bark = dusty(0x7A4A3A, 0x5A3430, 0.1)
     for col, dy, tall, crown, cs, seed in ((20, 40, 170, 54, MAPLE, 3), (238, 90, 132, 44, AMBER, 4), (336, 130, 120, 40, ROSE, 5), (584, 60, 176, 58, MAPLE, 7), (652, 20, 150, 50, AMBER, 8), (392, 160, 110, 36, AMBER, 11)):
         tree(mid, X(col), y + dy, tall, crown, leaves_of(cs), bark, seed=seed, z=-10, lean=0.06 if col < 320 else -0.06, puffs=95)
+    # Three of them stand on islets in the pond, with stones along the shore.
+    shore, turf = np.random.default_rng(31), dusty(0xA0B848, 0x7E9A3C, 0.05)
+    for col, dy, wide in ((238, 90, 62), (336, 130, 70), (392, 160, 58)):
+        c, at = Clay(1.6), vec(X(col), y + dy, -15)
+        c.ball(at, (wide, 27, 9), turf)
+        for i in range(5):
+            c.ball(at + vec(wide * shore.uniform(-0.8, 0.8), shore.uniform(-12, 10), 0), (wide * 0.36, 16, 8), turf, k=8)
+        mid.clay(c)
+        for i in range(9):
+            a = PI + PI * (i + shore.uniform(0.1, 0.9)) / 9
+            rock(mid, at + vec(wide * 1.02 * math.cos(a), 29 * math.sin(a), 0), shore.uniform(3.4, 6.8), stone, seed=i + 40)
+        for i in range(16):
+            a, q = shore.uniform(0, 2 * PI), shore.uniform(0.1, 0.8) ** 0.5
+            mid.ball(at + vec(wide * q * math.cos(a), 24 * q * math.sin(a), 9.2 * math.sqrt(1 - q * q)), (2.6, 2.0, 0.7), leaves_of((MAPLE, AMBER)[i % 2])[i % 3], sides=6)
     # Reeds and lily pads.
     for i in range(26):
         yy = rng.uniform(262, 470)
