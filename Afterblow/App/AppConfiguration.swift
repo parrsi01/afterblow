@@ -13,6 +13,9 @@ struct AppConfiguration {
     var arePurchasesEnabled = false
     /// Game Center. Off until the capability and leaderboards exist.
     var isGameCenterEnabled = false
+    /// Pages in the browser. Without an address their buttons are left out.
+    var privacyPolicy: URL?
+    var support: URL?
 
     #if DEBUG
     /// Replaces the store with one that behaves as told.
@@ -42,6 +45,8 @@ struct AppConfiguration {
         var configuration = AppConfiguration()
         configuration.arePurchasesEnabled = bundle.flag("AfterblowPurchasesEnabled")
         configuration.isGameCenterEnabled = bundle.flag("AfterblowGameCenterEnabled")
+        configuration.privacyPolicy = bundle.address("AfterblowPrivacyURL")
+        configuration.support = bundle.address("AfterblowSupportURL")
 
         #if DEBUG
         func value(after name: String) -> String? {
@@ -112,5 +117,10 @@ private extension Bundle {
     /// Build settings arrive as the text `YES` or `NO`.
     func flag(_ key: String) -> Bool {
         (object(forInfoDictionaryKey: key) as? String)?.uppercased() == "YES"
+    }
+
+    func address(_ key: String) -> URL? {
+        guard let text = object(forInfoDictionaryKey: key) as? String, text.hasPrefix("https://") else { return nil }
+        return URL(string: text)
     }
 }

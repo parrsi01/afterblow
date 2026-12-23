@@ -18,6 +18,12 @@ AFTERBLOW_PURCHASES = $(AFTERBLOW_PURCHASES_$(CONFIGURATION))
 //   CODE_SIGN_ENTITLEMENTS[sdk=iphone*] = Config/Afterblow.entitlements
 AFTERBLOW_GAME_CENTER = NO
 
+// MARK: Addresses
+// Apple wants a link to the privacy policy inside the game and on its store page. Both
+// pages are files of this project on GitHub. ($() keeps // from starting a comment.)
+AFTERBLOW_PRIVACY_URL = https:/$()/github.com/parrsi01/afterblow/blob/main/PRIVACY.md
+AFTERBLOW_SUPPORT_URL = https:/$()/github.com/parrsi01/afterblow/issues
+
 // MARK: Platform
 SDKROOT = iphoneos
 SUPPORTED_PLATFORMS = iphoneos iphonesimulator

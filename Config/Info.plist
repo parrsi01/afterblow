@@ -4,8 +4,12 @@
 <dict>
 	<key>AfterblowGameCenterEnabled</key>
 	<string>$(AFTERBLOW_GAME_CENTER)</string>
+	<key>AfterblowPrivacyURL</key>
+	<string>$(AFTERBLOW_PRIVACY_URL)</string>
 	<key>AfterblowPurchasesEnabled</key>
 	<string>$(AFTERBLOW_PURCHASES)</string>
+	<key>AfterblowSupportURL</key>
+	<string>$(AFTERBLOW_SUPPORT_URL)</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>

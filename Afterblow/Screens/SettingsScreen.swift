@@ -4,6 +4,7 @@ import SwiftUI
 
 struct SettingsScreen: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.openURL) private var openURL
     @State private var isConfirmingReset = false
 
     private var settings: GameSettings { model.profile.settings }
@@ -73,6 +74,10 @@ struct SettingsScreen: View {
         section("Privacy") {
             PixelText("Afterblow collects nothing and sends nothing. Your progress stays on this device.",
                       scale: 1.5, width: textWidth)
+            HStack(spacing: 7) {
+                link("Privacy policy", to: model.configuration.privacyPolicy)
+                link("Get help", to: model.configuration.support)
+            }
         }
         if model.store.isEnabled {
             section("Shop") { purchases }
@@ -133,6 +138,22 @@ struct SettingsScreen: View {
     #endif
 
     private let textWidth: CGFloat = 270
+
+    /// Opens a page in the browser.
+    @ViewBuilder
+    private func link(_ title: String, to address: URL?) -> some View {
+        if let address {
+            Button {
+                model.click()
+                openURL(address)
+            } label: {
+                PixelText(title, scale: 1.5).padding(.horizontal, 10).padding(.vertical, 6)
+            }
+            .buttonStyle(PixelButtonStyle())
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(.isLink)
+        }
+    }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 5) {
