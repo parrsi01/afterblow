@@ -72,10 +72,6 @@ final class AppModel: ObservableObject {
     /// Work that can wait until the first frame is on screen.
     func start() async {
         gameCenter.authenticate()
-        async let soundIsReady: Void = sound.prepare()
-        async let storeIsReady: Void = store.start()
-        async let picturesAreReady: Void = Pictures.warmBackdrops()
-        _ = await (soundIsReady, storeIsReady, picturesAreReady)
         #if DEBUG
         if configuration.startsWatching || configuration.bout != nil {
             var choice = configuration.bout ?? profile.freestyle
@@ -83,6 +79,10 @@ final class AppModel: ObservableObject {
             fight(freestyle: choice)
         }
         #endif
+        async let soundIsReady: Void = sound.prepare()
+        async let storeIsReady: Void = store.start()
+        async let picturesAreReady: Void = Pictures.warmBackdrops()
+        _ = await (soundIsReady, storeIsReady, picturesAreReady)
     }
 
     func didBecomeActive() {

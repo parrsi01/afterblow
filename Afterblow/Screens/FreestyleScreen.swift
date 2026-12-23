@@ -9,6 +9,8 @@ struct FreestyleScreen: View {
     @State private var choice = Freestyle()
     /// Whether a tap in the grid picks the opponent rather than the player.
     @State private var pickingOpponent = false
+    /// Which stage the window shows while the choice is left to chance.
+    @State private var shuffle = 0
 
     var body: some View {
         GeometryReader { proxy in
@@ -17,6 +19,8 @@ struct FreestyleScreen: View {
             let widest = ((proxy.size.width - 28 - 12 - 230) / 5 - 4).rounded(.down)
             let tile = min(64, max(40, min(tallest, widest)))
             let optionsWidth = proxy.size.width - 28 - (tile * 5 + 16) - 12
+            // What the bar on top and the six rules leave.
+            let window = min(190, max(104, proxy.size.height - 254))
             ZStack {
                 Backdrop(stage: choice.stage ?? .cove, dim: 0.68)
                 VStack(alignment: .leading, spacing: 8) {
@@ -30,7 +34,7 @@ struct FreestyleScreen: View {
                             picker
                             grid(tile: tile)
                         }
-                        ScrollView(.vertical, showsIndicators: false) { options(width: optionsWidth - 16) }
+                        ScrollView(.vertical, showsIndicators: false) { options(width: optionsWidth - 16, window: window) }
                     }
                 }
                 .padding(.horizontal, 14)
@@ -42,6 +46,13 @@ struct FreestyleScreen: View {
             // A save from another day may name someone not yet unlocked.
             if !model.availableFighters.contains(choice.player) { choice.player = .juno }
             if let opponent = choice.opponent, !model.availableFighters.contains(opponent) { choice.opponent = nil }
+        }
+        .task(id: choice.stage) {
+            guard choice.stage == nil, !model.profile.settings.reducedMotion else { return }
+            while !Task.isCancelled {
+                await Task.pause(2.4)
+                withAnimation(.easeInOut(duration: 0.4)) { shuffle += 1 }
+            }
         }
     }
 
@@ -100,23 +111,13 @@ struct FreestyleScreen: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
-    private func options(width: CGFloat) -> some View {
-        let spec = choice.player.spec
-        // On a narrow phone the figure gives up its place to the words.
-        let showsFigure = width >= 300
-        let textWidth = showsFigure ? width - 114 : width
-        return VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .bottom, spacing: 10) {
-                if showsFigure {
-                    FighterSpriteView(routine: .everything(choice.player), scale: 1)
-                }
-                VStack(alignment: .leading, spacing: 3) {
-                    PixelText(spec.name, scale: 2, width: textWidth)
-                    PixelText(spec.title, scale: 1.5, color: Theme.muted, width: textWidth)
-                    PixelText(spec.special.name, scale: 1.5, color: Theme.gold, width: textWidth)
-                    PixelText(spec.superMove.name, scale: 1.5, color: Theme.rose, width: textWidth)
-                }
-            }
+    private func options(width: CGFloat, window: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Matchup(
+                stage: choice.stage ?? StageID.allCases[shuffle % StageID.allCases.count], left: choice.player,
+                right: choice.opponent,
+                notes: (choice.player.spec.title, choice.opponent?.spec.title ?? "Drawn by lot"),
+                size: CGSize(width: width, height: window))
             CycleRow(label: "Mode", choices: [(.fight, "Fight"), (.watch, "Watch"), (.training, "Training")],
                      selection: choice.mode, labelWidth: 96) { set(\.mode, $0) }
             CycleRow(label: "Skill", choices: Skill.allCases.map { ($0, $0.title) },

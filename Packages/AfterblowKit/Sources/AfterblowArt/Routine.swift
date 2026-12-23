@@ -34,6 +34,16 @@ public struct Routine: Sendable, Hashable {
         ])
     }
 
+    /// Two of them showing what they can do, one after the other, again and again. The second
+    /// has to start this many ticks after the first.
+    public static func turns(_ first: FighterID, _ second: FighterID) -> (first: Routine, second: Routine, delay: Int) {
+        let show: [Act] = [
+            .move(.light1), .move(.light2), .move(.light3), .stand(56), .move(.heavy), .stand(56), .move(.special), .stand(56),
+        ]
+        let a = Routine(first, show).length, b = Routine(second, show).length
+        return (Routine(first, show + [.stand(b)]), Routine(second, show + [.stand(a)]), a)
+    }
+
     /// Ticks until it starts again.
     public var length: Int { acts.reduce(0) { $0 + $1.length(fighter.spec) } }
 

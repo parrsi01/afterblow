@@ -71,7 +71,7 @@ the `Layout` protocol.
   unpacking the pictures takes seconds. The unsafe flag is allowed because the package is
   local.
 - SpriteKit's buttons are invisible to VoiceOver and to the UI tests unless
-  `FightSKView.describeControls` lists them.
+  `FightFrame.describeControls` lists them.
 - In Swift `>>` binds tighter than `*`. Write `a * b / 256`, or add brackets.
 
 ## Ask the owner first

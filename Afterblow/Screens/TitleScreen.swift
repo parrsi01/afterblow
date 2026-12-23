@@ -35,18 +35,19 @@ struct TitleScreen: View {
     @ViewBuilder
     private func buttons(height: CGFloat) -> some View {
         let done = model.profile.completedChapters.count
-        MenuButton(title: "Story", detail: "\(done)/\(Story.chapters.count)", primary: true, height: height) {
+        let half: CGFloat = 118, gap: CGFloat = 7, width = half * 2 + gap
+        MenuButton(title: "Story", detail: "\(done)/\(Story.chapters.count)", primary: true, width: width, height: height) {
             model.openStory()
         }
-        MenuButton(title: "Freestyle", detail: "Exhibition", height: height) {
+        MenuButton(title: "Freestyle", detail: "Exhibition", width: width, height: height) {
             model.go(.freestyle, .confirm)
         }
-        MenuButton(title: "Daily Bout", detail: dailyNote, height: height) {
+        MenuButton(title: "Daily Bout", detail: dailyNote, width: width, height: height) {
             model.go(.daily, .confirm)
         }
-        HStack(spacing: 7) {
-            MenuButton(title: "Fighters", width: 118, height: height) { model.go(.fighters) }
-            MenuButton(title: "Settings", width: 118, height: height) { model.go(.settings) }
+        HStack(spacing: gap) {
+            MenuButton(title: "Fighters", width: half, height: height) { model.go(.fighters) }
+            MenuButton(title: "Settings", width: half, height: height) { model.go(.settings) }
         }
     }
 

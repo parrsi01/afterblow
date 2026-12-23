@@ -111,7 +111,7 @@ final class FightHUD: SKNode {
                 addChild(pip)
                 pieces.pips.append(pip)
             }
-            setText(pieces.name, fighter.spec.short, color: Theme.ink)
+            setText(pieces.name, fighter.spec.short, color: Theme.ink, outline: true)
             sides.append(pieces)
         }
         addChild(timer)
@@ -391,7 +391,7 @@ final class FightHUD: SKNode {
             if fighter.boosts.quicksilver > 0 { boosts.append("Speed") }
             if fighter.boosts.bulwark > 0 { boosts.append("Armor") }
             if fighter.boosts.doubleEcho { boosts.append("2x Echo") }
-            setText(pieces.boosts, boosts.joined(separator: " · "), color: Theme.gold)
+            setText(pieces.boosts, boosts.joined(separator: " · "), color: Theme.gold, outline: true)
 
             for (pip, node) in pieces.pips.enumerated() {
                 node.color = (pip < match.wins[index] ? Theme.gold : Theme.faint).uiColor

@@ -29,8 +29,9 @@ let package = Package(
         .target(name: "AfterblowData", dependencies: ["AfterblowEngine"]),
         // Entitlements and the store behind them: disabled, mock or StoreKit 2.
         .target(name: "AfterblowStore"),
-        // Effects and music computed from simple waves.
-        .target(name: "AfterblowSound"),
+        // Effects and music computed from simple waves. Millions of samples, so optimised
+        // in debug builds too.
+        .target(name: "AfterblowSound", swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
 
         .testTarget(name: "AfterblowEngineTests", dependencies: ["AfterblowEngine"]),
         .testTarget(name: "AfterblowArtTests", dependencies: ["AfterblowArt"]),

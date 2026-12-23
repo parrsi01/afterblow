@@ -452,7 +452,7 @@ extension EffectArt {
         }
     }
 
-    static func shadow(width: Int) -> PixelImage {
+    public static func shadow(width: Int) -> PixelImage {
         let height = max(4, width / 5)
         var image = PixelImage(width: width, height: height)
         for y in 0..<height {

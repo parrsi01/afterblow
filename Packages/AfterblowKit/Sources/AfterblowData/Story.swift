@@ -323,4 +323,9 @@ public enum Story {
     public static func chapter(_ id: Int) -> Chapter? {
         chapters.first { $0.id == id }
     }
+
+    /// Where the story meets them, for pictures of them on their own.
+    public static func home(of fighter: FighterID) -> StageID {
+        (chapters.first { $0.opponent == fighter } ?? chapters.first { $0.player == fighter })?.stage ?? .fair
+    }
 }

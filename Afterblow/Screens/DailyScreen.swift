@@ -19,11 +19,9 @@ struct DailyScreen: View {
                         PixelText(bout.day, scale: 2, color: Theme.muted)
                     }
                     Spacer(minLength: 0)
-                    HStack(spacing: 22) {
-                        card(bout.player, note: "You", compact: compact)
-                        PixelText("VS", scale: 4, color: Theme.ember, outline: Theme.night)
-                        card(bout.opponent, note: "\(bout.skill.title) rival", compact: compact)
-                    }
+                    Matchup(
+                        stage: bout.stage, left: bout.player, right: bout.opponent, notes: ("You", "\(bout.skill.title) rival"),
+                        size: CGSize(width: min(440, proxy.size.width - 32), height: compact ? 122 : 146))
                     PixelText("\(bout.stage.title) · one round of sixty seconds", scale: 1.5, color: Theme.muted)
                     HStack(spacing: 18) {
                         score("Today's best", best, compact: compact)
@@ -46,16 +44,6 @@ struct DailyScreen: View {
                 .padding(.vertical, compact ? 6 : 8)
             }
         }
-    }
-
-    private func card(_ id: FighterID, note: String, compact: Bool) -> some View {
-        VStack(spacing: compact ? 2 : 4) {
-            PortraitFrame(fighter: id, scale: compact ? 1 : 1.5)
-            PixelText(id.spec.name, scale: 2, outline: Theme.night)
-            PixelText(note, scale: 1.5, color: Theme.muted)
-        }
-        .frame(width: 180)
-        .accessibilityElement(children: .combine)
     }
 
     private func score(_ label: String, _ value: Int?, compact: Bool) -> some View {

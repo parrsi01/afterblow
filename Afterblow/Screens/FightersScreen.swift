@@ -14,13 +14,14 @@ struct FightersScreen: View {
     var body: some View {
         GeometryReader { proxy in
             let tile = min(64, max(42, ((proxy.size.height - 92) / 5).rounded(.down)))
+            let room = proxy.size.width - 28 - (tile * 4 + 12) - 12 - 20
             ZStack {
                 Backdrop(stage: .frost, dim: 0.7)
                 VStack(alignment: .leading, spacing: 8) {
                     MenuBar(title: "Fighters", back: { model.go(.title, .back) })
                     HStack(alignment: .top, spacing: 12) {
                         grid(tile: tile)
-                        detail
+                        detail(width: room)
                     }
                 }
                 .padding(.horizontal, 14)
@@ -57,11 +58,11 @@ struct FightersScreen: View {
     }
 
     @ViewBuilder
-    private var detail: some View {
+    private func detail(width: CGFloat) -> some View {
         if model.availableFighters.contains(selected) {
             ScrollViewReader { scroll in
                 ScrollView(.vertical, showsIndicators: false) {
-                    profile { slot in
+                    profile(width: width) { slot in
                         model.click()
                         shown = (slot, Date())
                         // Up to where the fighter is, in case the list was scrolled down.
@@ -79,34 +80,16 @@ struct FightersScreen: View {
         }
     }
 
-    private func profile(show: @escaping (MoveSlot) -> Void) -> some View {
+    private func profile(width: CGFloat, show: @escaping (MoveSlot) -> Void) -> some View {
         let spec = selected.spec
-        let record = model.profile.record(of: selected)
         let owned = model.hasSecondColors(selected)
         let variant = secondColors && owned ? 1 : 0
         return VStack(alignment: .leading, spacing: 7) {
-            HStack(alignment: .bottom, spacing: 12) {
-                if let shown {
-                    FighterSpriteView(
-                        routine: Routine(selected, [.stand(6), .move(shown.slot), .stand(50)]), variant: variant, scale: 1.5,
-                        start: shown.since)
-                } else {
-                    FighterSpriteView(routine: .everything(selected), variant: variant, scale: 1.5)
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    PixelText(spec.name, scale: 2, width: 140)
-                    PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(selected, variant: variant)),
-                              width: 140)
-                    StatBar(label: "Health", value: spec.health, low: 920, high: 1180)
-                    StatBar(label: "Speed", value: spec.walk, low: 1.4, high: 2.5)
-                    StatBar(label: "Jump", value: spec.jump, low: 6.4, high: 8.0)
-                    PixelText("\(record.wins) won of \(record.matches)", scale: 1.5, color: Theme.muted)
-                }
-            }
-            .id("fighter")
-            PixelText(spec.bio, scale: 1.5, width: detailWidth)
-            PixelText("Would change: \(spec.regret)", scale: 1.5, color: Theme.cyan, width: detailWidth)
-            MoveList(fighter: selected, width: detailWidth, show: show)
+            portrait(width: width, variant: variant)
+                .id("fighter")
+            PixelText(spec.bio, scale: 1.5, width: width)
+            PixelText("Would change: \(spec.regret)", scale: 1.5, color: Theme.cyan, width: width)
+            MoveList(fighter: selected, width: width, show: show)
             if owned {
                 ChoiceRow(label: "Colors", choices: [(false, "First"), (true, "Second")], selection: secondColors,
                           labelWidth: 62) { value in
@@ -115,7 +98,7 @@ struct FightersScreen: View {
                 }
             } else {
                 PixelText("Win \(Unlocks.winsForSecondColors) fights as \(spec.short) for second colors.",
-                          scale: 1.5, color: Theme.muted, width: detailWidth)
+                          scale: 1.5, color: Theme.muted, width: width)
             }
         }
         .padding(10)
@@ -123,5 +106,32 @@ struct FightersScreen: View {
         .pixelPanel(opacity: 0.85)
     }
 
-    private let detailWidth: CGFloat = 310
+    /// At home, going through every move or the one that was asked for.
+    private func portrait(width: CGFloat, variant: Int) -> some View {
+        let spec = selected.spec
+        let record = model.profile.record(of: selected)
+        let words: CGFloat = 158
+        let routine = shown.map { Routine(selected, [.stand(6), .move($0.slot), .stand(50)]) } ?? .everything(selected)
+        return StageWindow(stage: Story.home(of: selected), size: CGSize(width: width, height: 196), scale: 1.5) {
+            StandingFighter(
+                routine: routine, variant: variant, scale: 1.5, start: shown?.since ?? Date(timeIntervalSinceReferenceDate: 0)
+            )
+            .offset(x: -(words + 6) / 2)
+        }
+        .overlay(alignment: .trailing) {
+            VStack(alignment: .leading, spacing: 5) {
+                PixelText(spec.name, scale: 2, width: words - 16)
+                PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(selected, variant: variant)), width: words - 16)
+                Spacer(minLength: 0)
+                StatBar(label: "Health", value: spec.health, low: 910, high: 1180)
+                StatBar(label: "Speed", value: spec.walk, low: 1.4, high: 2.5)
+                StatBar(label: "Jump", value: spec.jump, low: 6.4, high: 8.0)
+                PixelText("\(record.wins) won of \(record.matches)", scale: 1.5, color: Theme.muted)
+            }
+            .padding(8)
+            .frame(width: words, height: 184, alignment: .topLeading)
+            .pixelPanel(Theme.night, opacity: 0.72)
+            .padding(.trailing, 6)
+        }
+    }
 }

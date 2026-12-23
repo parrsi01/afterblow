@@ -39,7 +39,7 @@ final class SoundPlayer {
         for (effect, samples) in made { effects[effect] = buffer(samples) }
 
         // The session first: the output takes its format from it.
-        configureSession()
+        await Self.configureSession()
         engine.attach(effectMixer)
         engine.attach(musicPlayer)
         engine.connect(effectMixer, to: engine.mainMixerNode, format: format)
@@ -53,14 +53,21 @@ final class SoundPlayer {
         }
         observeSystem()
         isReady = true
-        activate()
+        start()
     }
 
     /// Call when the app comes to the foreground.
     func activate() {
         isActive = true
         guard isReady, !engine.isRunning else { return }
-        configureSession()
+        Task {
+            await Self.configureSession()
+            start()
+        }
+    }
+
+    private func start() {
+        guard isActive, isReady, !engine.isRunning else { return }
         // A host with no audio output reports an empty format, and starting then raises
         // an exception that Swift cannot catch. Some only need a moment after launch.
         let output = engine.outputNode.outputFormat(forBus: 0)
@@ -157,10 +164,13 @@ final class SoundPlayer {
 
     // MARK: System
 
-    private func configureSession() {
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.ambient, mode: .default)
-        try? session.setActive(true)
+    /// Waking the audio hardware can take a while, so nothing on screen waits for it.
+    private static func configureSession() async {
+        await Task.detached(priority: .userInitiated) {
+            let session = AVAudioSession.sharedInstance()
+            try? session.setCategory(.ambient, mode: .default)
+            try? session.setActive(true)
+        }.value
     }
 
     /// Calls, alarms and headphones can stop the engine at any time.

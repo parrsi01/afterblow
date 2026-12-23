@@ -107,6 +107,9 @@ enum Pictures {
         return Figure(image: image, left: place.left, top: place.top)
     }
 
+    /// What lies under somebody's feet.
+    static func shadow(width: Int) -> UIImage { cached("shadow|\(width)") { EffectArt.shadow(width: width) } }
+
     // MARK: Stages
 
     /// A stage as one picture, for the menus and conversations.

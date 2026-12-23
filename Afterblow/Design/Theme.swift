@@ -52,9 +52,10 @@ struct PixelCorners: Shape {
 }
 
 extension View {
-    /// The standard box behind a group of things.
+    /// The standard box behind a group of things. Gold is for what stands out, so nothing
+    /// shines through it.
     func pixelPanel(_ fill: Tint = Theme.panel, border: Tint = Theme.edge, opacity: Double = 0.94) -> some View {
-        background(PixelCorners().fill(fill.color.opacity(opacity)))
+        background(PixelCorners().fill(fill.color.opacity(fill == Theme.gold ? 1 : opacity)))
             .overlay(PixelCorners().stroke(border.color, lineWidth: 2))
     }
 }

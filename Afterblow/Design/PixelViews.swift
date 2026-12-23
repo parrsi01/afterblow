@@ -67,7 +67,7 @@ struct PixelPicture: View {
 
     var body: some View {
         if let label {
-            picture.accessibilityElement().accessibilityLabel(Text(label))
+            picture.accessibilityElement().accessibilityLabel(Text(label)).accessibilityAddTraits(.isStaticText)
         } else {
             picture.accessibilityHidden(true)
         }
@@ -178,6 +178,102 @@ struct PortraitFrame: View {
             .background(Theme.night.color)
             .overlay(PixelCorners().stroke((selected ? Theme.gold : Theme.edge).color, lineWidth: selected ? 3 : 1.5))
             .overlay(Group { if locked { PixelText("?", scale: 3, color: Theme.muted) } })
+    }
+}
+
+/// A window onto a stage, with everything at the size it has in a fight.
+struct StageWindow<Figures: View>: View {
+    let stage: StageID
+    let size: CGSize
+    var scale: CGFloat = 1
+    /// Whoever stands there. They are placed with their feet on the floor, from the middle.
+    @ViewBuilder let figures: () -> Figures
+
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let pixel = Sharp.pixel(scale, density: ArtScale.density, on: displayScale)
+        let ground = 10 * scale
+        ZStack(alignment: .bottom) {
+            PixelPicture(image: Pictures.backdrop(stage), pixel: pixel)
+                .fixedSize()
+                .offset(y: CGFloat(StageArt.bottomRow - StageArt.floorRow) * pixel - ground)
+                .id(stage)
+                .transition(.opacity)
+            figures()
+                .offset(y: -ground)
+        }
+        .frame(width: size.width, height: size.height, alignment: .bottom)
+        .clipShape(PixelCorners())
+        .overlay(PixelCorners().stroke(Theme.edge.color, lineWidth: 2))
+    }
+}
+
+/// A fighter with a shadow underneath.
+struct StandingFighter: View {
+    let routine: Routine
+    var variant = 0
+    var scale: CGFloat = 1
+    var flipped = false
+    var start = Date(timeIntervalSinceReferenceDate: 0)
+
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let pixel = Sharp.pixel(scale, density: ArtScale.density, on: displayScale)
+        ZStack(alignment: .bottom) {
+            PixelPicture(image: Pictures.shadow(width: 68), pixel: pixel).offset(y: 6 * pixel)
+            FighterSpriteView(routine: routine, variant: variant, scale: scale, flipped: flipped, start: start)
+        }
+    }
+}
+
+/// The two who will fight, warming up where they will do it.
+struct Matchup: View {
+    let stage: StageID
+    let left: FighterID
+    /// `nil` while it is anybody's guess.
+    let right: FighterID?
+    /// A line below each name.
+    var notes: (left: String, right: String)
+    let size: CGSize
+
+    /// How far from the middle they stand: just out of reach of each other.
+    private var aside: CGFloat { min(56, size.width * 0.16) }
+
+    var body: some View {
+        let turns = Routine.turns(left, right ?? left)
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        StageWindow(stage: stage, size: size) {
+            ZStack(alignment: .bottom) {
+                StandingFighter(routine: turns.first, start: start).offset(x: -aside)
+                if let right {
+                    StandingFighter(
+                        routine: turns.second, variant: right == left ? 1 : 0, flipped: true,
+                        start: start.addingTimeInterval(Double(turns.delay) / 60)
+                    )
+                    .offset(x: aside)
+                } else {
+                    PixelText("?", scale: 6, color: Theme.gold, outline: Theme.night).offset(x: aside, y: -14)
+                }
+            }
+        }
+        .overlay(alignment: .topLeading) { caption(left, notes.left, .leading) }
+        .overlay(alignment: .topTrailing) { caption(right, notes.right, .trailing) }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func caption(_ fighter: FighterID?, _ note: String, _ side: HorizontalAlignment) -> some View {
+        // The words stay beside the heads. A long name gives way to the short one.
+        let room = size.width / 2 - aside - 34
+        let full = fighter?.spec.name ?? "Anybody"
+        let name = CGFloat(PixelFont.width(of: full)) * 1.5 <= room ? full : fighter?.spec.short ?? full
+        return VStack(alignment: side, spacing: 1) {
+            PixelText(name, scale: 1.5, outline: Theme.night)
+            PixelText(note, scale: 1, color: Theme.gold, outline: Theme.night, width: room, alignment: side == .leading ? .leading : .trailing)
+        }
+        .padding(.horizontal, 7)
+        .padding(.vertical, 5)
     }
 }
 

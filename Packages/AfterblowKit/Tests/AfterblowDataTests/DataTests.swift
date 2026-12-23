@@ -91,6 +91,14 @@ struct StoryTests {
         #expect(Story.chapters.last?.opponent == .warden)
     }
 
+    @Test func everyoneIsAtHomeWhereTheStoryMeetsThem() {
+        #expect(Story.home(of: .bram) == .mill)
+        #expect(Story.home(of: .warden) == .clock)
+        // Those who are nobody's opponent, where they fight themselves.
+        #expect(Story.home(of: .rook) == .frost)
+        #expect(Set(FighterID.allCases.map(Story.home)).count == StageID.allCases.count)
+    }
+
     @Test func onlyTheFightersInTheRoomSpeak() {
         for chapter in Story.chapters {
             for line in chapter.before + chapter.after {

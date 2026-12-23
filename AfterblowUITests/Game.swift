@@ -55,8 +55,15 @@ struct Game {
     // MARK: Pictures
 
     func photograph(_ name: String) {
-        let shot = app.screenshot()
-        let attachment = XCTAttachment(screenshot: shot)
+        // The whole screen, because a picture of only the app comes out cropped in landscape.
+        // It may arrive lying on its side, so it is drawn once more to stand upright.
+        let shot = XCUIScreen.main.screenshot().image
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = shot.scale
+        let upright = UIGraphicsImageRenderer(size: shot.size, format: format).image { _ in
+            shot.draw(in: CGRect(origin: .zero, size: shot.size))
+        }
+        let attachment = XCTAttachment(image: upright)
         attachment.name = name
         attachment.lifetime = .keepAlways
         test.add(attachment)
@@ -65,12 +72,7 @@ struct Game {
             .appendingPathComponent("Screenshots", isDirectory: true)
             .appendingPathComponent(UIDevice.current.name, isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        // Drawn once more, because a landscape picture may come lying on its side.
-        let image = shot.image
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = image.scale
-        let upright = UIGraphicsImageRenderer(size: image.size, format: format).pngData { _ in image.draw(at: .zero) }
-        try? upright.write(to: folder.appendingPathComponent(name + ".png"))
+        try? upright.pngData()?.write(to: folder.appendingPathComponent(name + ".png"))
         #endif
     }
 }

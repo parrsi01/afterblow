@@ -11,13 +11,14 @@ struct FightView: UIViewRepresentable {
     let textures: Textures
     let settings: GameSettings
 
-    func makeUIView(context: Context) -> FightSKView {
-        FightSKView(controller: controller, textures: textures, settings: settings)
+    func makeUIView(context: Context) -> FightFrame {
+        FightFrame(FightSKView(controller: controller, textures: textures, settings: settings))
     }
 
-    func updateUIView(_ view: FightSKView, context: Context) {
+    func updateUIView(_ frame: FightFrame, context: Context) {
+        let view = frame.fight
         view.fightScene.apply(settings)
-        view.describeControls()
+        frame.describeControls()
         // A menu may have taken the keyboard away. A fight that is over leaves it alone,
         // so that a view on its way out cannot take it from the rematch.
         if !controller.isPaused, controller.outcome == nil, view.window != nil, !view.isFirstResponder {
@@ -25,8 +26,45 @@ struct FightView: UIViewRepresentable {
         }
     }
 
-    static func dismantleUIView(_ view: FightSKView, coordinator: ()) {
-        view.presentScene(nil)
+    static func dismantleUIView(_ frame: FightFrame, coordinator: ()) {
+        frame.fight.presentScene(nil)
+    }
+}
+
+/// Holds the SpriteKit view and tells VoiceOver and the automated tests what is on it.
+///
+/// The controls are drawn by SpriteKit, and `SKView` answers questions about accessibility
+/// itself, without knowing about them. Its parent gets asked first.
+final class FightFrame: UIView {
+    let fight: FightSKView
+
+    init(_ fight: FightSKView) {
+        self.fight = fight
+        super.init(frame: .zero)
+        addSubview(fight)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("Not used from a storyboard.") }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        fight.frame = bounds
+        fight.layoutIfNeeded()
+        describeControls()
+    }
+
+    func describeControls() {
+        guard bounds.width > 1 else { return }
+        isAccessibilityElement = false
+        accessibilityElements = fight.fightScene.targets(in: bounds.size).map { target in
+            let element = UIAccessibilityElement(accessibilityContainer: self)
+            element.accessibilityLabel = target.name
+            element.accessibilityIdentifier = target.name
+            element.accessibilityTraits = .button
+            element.accessibilityFrameInContainerSpace = target.frame
+            return element
+        }
     }
 }
 
@@ -62,21 +100,6 @@ final class FightSKView: SKView {
         super.layoutSubviews()
         guard bounds.width > 1, bounds.height > 1 else { return }
         fightScene.arrange(in: bounds.size, scale: contentScaleFactor, insets: safeAreaInsets)
-        describeControls()
-    }
-
-    /// The controls are drawn by SpriteKit, so VoiceOver and the automated tests have to be
-    /// told where they are.
-    func describeControls() {
-        guard bounds.width > 1 else { return }
-        isAccessibilityElement = false
-        accessibilityElements = fightScene.targets(in: bounds.size).map { target in
-            let element = UIAccessibilityElement(accessibilityContainer: self)
-            element.accessibilityLabel = target.name
-            element.accessibilityTraits = .button
-            element.accessibilityFrameInContainerSpace = target.frame
-            return element
-        }
     }
 
     override func safeAreaInsetsDidChange() {

@@ -56,6 +56,24 @@ func portraitsShowEveryMood(_ id: FighterID) {
 
 // MARK: Animation
 
+/// On the menus two fighters take turns: nobody strikes while the other one does.
+@Test func fightersOnTheMenusTakeTurns() {
+    for (first, second) in [(FighterID.juno, .bram), (.warden, .pim), (.mika, .mika)] as [(FighterID, FighterID)] {
+        let turns = Routine.turns(first, second)
+        #expect(turns.first.length == turns.second.length)
+        var struck = [false, false]
+        for tick in 0..<(turns.first.length * 2) {
+            let busy = [
+                turns.first.pose(at: tick + turns.first.length).action != .idle,
+                turns.second.pose(at: tick + turns.first.length - turns.delay).action != .idle,
+            ]
+            #expect(!(busy[0] && busy[1]), "\(first.rawValue) and \(second.rawValue) strike together at \(tick)")
+            for side in 0..<2 where busy[side] { struck[side] = true }
+        }
+        #expect(struck == [true, true])
+    }
+}
+
 private let slots = MoveSlot.allCases
 
 @Test func everyMoveOfEveryFighterHasADrawingForEveryTick() {
