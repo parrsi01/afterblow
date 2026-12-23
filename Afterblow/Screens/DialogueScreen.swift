@@ -62,7 +62,7 @@ struct DialogueScreen: View {
             }
             Spacer()
             if let right = conversation.right {
-                FighterSpriteView(fighter: right, variant: conversation.left == right ? 1 : 0, scale: scale, flipped: true)
+                FighterSpriteView(fighter: right, scale: scale, variant: conversation.left == right ? 1 : 0, flipped: true)
                     .brightness(line.speaker == right ? 0 : -0.25)
             }
         }
@@ -140,14 +140,12 @@ struct TypedText: View {
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        let sharp = Sharp.scale(scale, on: displayScale)
-        let lines = PixelFont.wrap(text, width: max(20, Int(width / sharp) - 3))
-        let image = Pictures.text(lines, color: color, shadow: Theme.shadow, outline: nil, alignment: .leading)
-        Image(uiImage: image)
-            .interpolation(.none)
-            .resizable()
-            .frame(width: image.size.width * sharp, height: image.size.height * sharp)
-            .mask(Reveal(widths: widths(of: lines), lineHeight: CGFloat(PixelFont.lineHeight) * sharp, scale: sharp))
+        let letters = Sharp.letters(scale, on: displayScale)
+        let lines = PixelFont.wrap(text, width: max(20, Int(width / letters.unit) - 3))
+        PixelPicture(image: Pictures.text(
+            lines, size: letters.size, color: color, shadow: Theme.shadow, outline: nil, alignment: .leading))
+            .mask(Reveal(
+                widths: widths(of: lines), lineHeight: CGFloat(PixelFont.lineHeight) * letters.unit, scale: letters.unit))
     }
 
     /// How much of each line is showing, in font pixels.

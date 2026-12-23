@@ -11,7 +11,7 @@ struct TitleScreen: View {
             let compact = proxy.size.height < 350
             let narrow = proxy.size.width < 620
             ZStack(alignment: .bottom) {
-                Backdrop(stage: .rooftop, dim: 0.3)
+                Backdrop(stage: .fair, dim: 0.3)
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: compact ? 4 : 7) {
                         Logo(scale: compact ? 4 : 5)
@@ -55,13 +55,18 @@ struct TitleScreen: View {
         return "New"
     }
 
+    private static let combination = Routine(
+        .juno, [.stand(112), .move(.light1), .move(.light2), .move(.light3), .stand(84), .move(.heavy), .stand(28), .move(.special)])
+    /// Half a second late.
+    private static let echo = Date(timeIntervalSinceReferenceDate: 0.5)
+
     /// A fighter with her echo a few steps behind.
     private func fighters(scale: CGFloat) -> some View {
         ZStack(alignment: .bottom) {
-            FighterSpriteView(fighter: .juno, actions: [.idle, .jab, .cross, .finisher], ghost: Theme.cyan, scale: scale)
+            FighterSpriteView(routine: Self.combination, ghost: Theme.cyan, scale: scale, start: Self.echo)
                 .opacity(0.75)
                 .offset(x: -38 * scale)
-            FighterSpriteView(fighter: .juno, actions: [.idle, .idle, .lunge], scale: scale)
+            FighterSpriteView(routine: Self.combination, scale: scale)
         }
     }
 }

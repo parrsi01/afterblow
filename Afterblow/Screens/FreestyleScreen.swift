@@ -18,7 +18,7 @@ struct FreestyleScreen: View {
             let tile = min(64, max(40, min(tallest, widest)))
             let optionsWidth = proxy.size.width - 28 - (tile * 5 + 16) - 12
             ZStack {
-                Backdrop(stage: choice.stage ?? .market, dim: 0.68)
+                Backdrop(stage: choice.stage ?? .cove, dim: 0.68)
                 VStack(alignment: .leading, spacing: 8) {
                     MenuBar(title: "Freestyle", back: { model.go(.title, .back) }) {
                         MenuButton(title: "Fight!", primary: true, width: 120, height: 32) {
@@ -108,7 +108,7 @@ struct FreestyleScreen: View {
         return VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .bottom, spacing: 10) {
                 if showsFigure {
-                    FighterSpriteView(fighter: choice.player, actions: [.idle, .jab, .cross, .heavy], scale: 1)
+                    FighterSpriteView(routine: .everything(choice.player), scale: 1)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     PixelText(spec.name, scale: 2, width: textWidth)

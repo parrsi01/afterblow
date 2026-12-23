@@ -57,12 +57,24 @@ public struct Projectile: Sendable, Equatable, Identifiable {
 public struct Snapshot: Sendable, Equatable {
     public internal(set) var x: Double
     public internal(set) var y: Double
+    /// Upward speed, to tell rising from falling.
+    public internal(set) var vy: Double
     public internal(set) var facing: Double
     public internal(set) var stance: Stance
     public internal(set) var slot: MoveSlot?
     public internal(set) var time: Int
     public internal(set) var crouched: Bool
     public internal(set) var walking: Double
+    /// Ticks until a hurt or guarding body recovers.
+    public internal(set) var stun: Int
+    /// The last blow taken was a heavy one.
+    public internal(set) var jolted: Bool
+    /// The attack has touched somebody.
+    public internal(set) var landed: Bool
+    /// Striking back after a counter stance was hit.
+    public internal(set) var riposte: Bool
+    /// Out of health.
+    public internal(set) var beaten: Bool
     var hit: Hit?
     var spawns: [Projectile]
 }

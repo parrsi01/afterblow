@@ -3,7 +3,16 @@ import AfterblowData
 import AfterblowEngine
 import SpriteKit
 
-/// Health, meters, the clock and the big words across the middle.
+extension SKSpriteNode {
+    /// Shows a piece at its natural size: two of its pixels to one unit of the layout.
+    func show(_ texture: SKTexture) {
+        self.texture = texture
+        size = CGSize(width: texture.size().width / 2, height: texture.size().height / 2)
+    }
+}
+
+/// Health, meters, the clock and the big words across the middle. Laid out in units of two
+/// pixels of the art.
 final class FightHUD: SKNode {
     var reducedMotion = false
 
@@ -32,14 +41,15 @@ final class FightHUD: SKNode {
     private final class Side {
 
         let portrait = SKSpriteNode()
-        let frame = SKSpriteNode(color: Theme.edge.uiColor, size: .zero)
-        let healthBack = SKSpriteNode(color: Theme.night.uiColor, size: .zero)
-        let healthTrail = SKSpriteNode(color: Tint(0xFFF0C0).uiColor, size: .zero)
-        let health = SKSpriteNode(color: Theme.leaf.uiColor, size: .zero)
-        let surgeBack = SKSpriteNode(color: Theme.night.uiColor, size: .zero)
-        let surge = SKSpriteNode(color: Theme.rose.uiColor, size: .zero)
-        let echoBack = SKSpriteNode(color: Theme.night.uiColor, size: .zero)
-        let echo = SKSpriteNode(color: Theme.cyan.uiColor, size: .zero)
+        let frame = SKSpriteNode()
+        let healthBack = SKSpriteNode()
+        let healthTrail = SKSpriteNode()
+        let health = SKSpriteNode()
+        let surgeBack = SKSpriteNode()
+        let surge = SKSpriteNode()
+        let echoBack = SKSpriteNode()
+        let echo = SKSpriteNode()
+        let accent: Tint
         let name = SKSpriteNode()
         let boosts = SKSpriteNode()
         let combo = SKSpriteNode()
@@ -52,6 +62,8 @@ final class FightHUD: SKNode {
         var surgeWidth: CGFloat = 80
         var echoWidth: CGFloat = 50
         var comboHome = CGPoint.zero
+
+        init(accent: Tint) { self.accent = accent }
     }
 
     init(textures: Textures, controller: FightController) {
@@ -59,13 +71,14 @@ final class FightHUD: SKNode {
         self.controller = controller
         super.init()
         for side in 0..<2 {
-            let pieces = Side()
             let fighter = controller.session.match.fighters[side]
             let variant = side == 1 && controller.plan.setup.first == controller.plan.setup.second ? 1 : 0
-            pieces.portrait.texture = textures[.portrait(fighter.spec.id, variant: variant, size: 28, fierce: false)]
-            pieces.portrait.size = CGSize(width: 28, height: 28)
+            let pieces = Side(accent: Tint(FighterArt.accent(fighter.spec.id, variant: variant)))
+            pieces.portrait.show(textures[.portrait(fighter.spec.id, variant: variant, size: 60, fierce: false)])
             pieces.portrait.xScale = side == 0 ? 1 : -1
-            pieces.frame.color = Tint(FighterArt.accent(fighter.spec.id, variant: variant)).uiColor
+            pieces.healthTrail.texture = textures[.fill(Tint(0xFFF0C0), height: 16)]
+            pieces.surge.texture = textures[.fill(Theme.rose, height: 8)]
+            pieces.echo.texture = textures[.fill(Theme.cyan, height: 8)]
             let outward = side == 0 ? CGFloat(0) : 1
             for bar in [pieces.healthBack, pieces.healthTrail, pieces.health, pieces.surgeBack, pieces.surge,
                         pieces.echoBack, pieces.echo] {
@@ -99,7 +112,8 @@ final class FightHUD: SKNode {
         addChild(timer)
         timer.anchorPoint = CGPoint(x: 0.5, y: 1)
 
-        let box = SKSpriteNode(color: Theme.night.uiColor.withAlphaComponent(0.7), size: CGSize(width: 18, height: 14))
+        let box = SKSpriteNode()
+        box.show(textures[.frame(width: 40, height: 32, edge: Theme.edge)])
         let bars = SKSpriteNode(color: Theme.muted.uiColor, size: CGSize(width: 2, height: 8))
         let other = SKSpriteNode(color: Theme.muted.uiColor, size: CGSize(width: 2, height: 8))
         bars.position = CGPoint(x: -2.5, y: 0)
@@ -132,10 +146,10 @@ final class FightHUD: SKNode {
         for (index, pieces) in sides.enumerated() {
             let direction: CGFloat = index == 0 ? 1 : -1
             let edge = index == 0 ? max(insets.left, 6) : width - max(insets.right, 6)
-            pieces.portrait.position = CGPoint(x: edge + 14 * direction, y: top - 14)
-            pieces.frame.size = CGSize(width: 30, height: 30)
+            pieces.portrait.position = CGPoint(x: edge + 16 * direction, y: top - 16)
+            pieces.frame.show(textures[.frame(width: 68, height: 68, edge: pieces.accent)])
             pieces.frame.position = pieces.portrait.position
-            let start = edge + 32 * direction
+            let start = edge + 35 * direction
             // The bars stop short of the clock.
             let room = abs(size.width / 2 - start) - 22
             pieces.barWidth = min(176, room.rounded(.down))
@@ -145,25 +159,25 @@ final class FightHUD: SKNode {
                 bar.position = CGPoint(x: start, y: top - 10)
                 bar.size = CGSize(width: pieces.barWidth, height: 8)
             }
-            pieces.healthBack.size = CGSize(width: pieces.barWidth + 2, height: 10)
-            pieces.healthBack.position = CGPoint(x: start - direction, y: top - 11)
-            pieces.surge.position = CGPoint(x: start, y: top - 17)
+            func box(_ node: SKSpriteNode, around width: CGFloat, height: Int, x: CGFloat, y: CGFloat) {
+                node.show(textures[.frame(width: Int(width * 2) + 6, height: height * 2 + 6, edge: Theme.edge)])
+                node.position = CGPoint(x: x - 1.5 * direction, y: y - 1.5)
+            }
+            box(pieces.healthBack, around: pieces.barWidth, height: 8, x: start, y: top - 10)
+            pieces.surge.position = CGPoint(x: start, y: top - 18)
             pieces.surge.size = CGSize(width: pieces.surgeWidth, height: 4)
-
-            pieces.surgeBack.position = CGPoint(x: start - direction, y: top - 18)
-            pieces.surgeBack.size = CGSize(width: pieces.surgeWidth + 2, height: 6)
+            box(pieces.surgeBack, around: pieces.surgeWidth, height: 4, x: start, y: top - 18)
             let echoStart = start + (pieces.surgeWidth + 6) * direction
-            pieces.echo.position = CGPoint(x: echoStart, y: top - 17)
+            pieces.echo.position = CGPoint(x: echoStart, y: top - 18)
             pieces.echo.size = CGSize(width: pieces.echoWidth, height: 4)
-            pieces.echoBack.position = CGPoint(x: echoStart - direction, y: top - 18)
-            pieces.echoBack.size = CGSize(width: pieces.echoWidth + 2, height: 6)
-            pieces.name.position = CGPoint(x: start, y: top - 31)
-            pieces.boosts.position = CGPoint(x: start, y: top - 42)
+            box(pieces.echoBack, around: pieces.echoWidth, height: 4, x: echoStart, y: top - 18)
+            pieces.name.position = CGPoint(x: start, y: top - 33)
+            pieces.boosts.position = CGPoint(x: start, y: top - 44)
             for (pip, node) in pieces.pips.enumerated() {
                 node.position = CGPoint(
-                    x: start + (pieces.barWidth - 4 - CGFloat(pip) * 9) * direction, y: top - 25)
+                    x: start + (pieces.barWidth - 4 - CGFloat(pip) * 9) * direction, y: top - 27)
             }
-            pieces.comboHome = CGPoint(x: edge + 4 * direction, y: top - 58)
+            pieces.comboHome = CGPoint(x: edge + 4 * direction, y: top - 60)
             pieces.combo.position = pieces.comboHome
         }
         timer.position = CGPoint(x: (size.width / 2).rounded(), y: top)
@@ -177,9 +191,12 @@ final class FightHUD: SKNode {
         pauseFrame.contains(point)
     }
 
+    var pauseTarget: CGRect { pauseFrame }
+
     // MARK: Words
 
-    private func setText(_ node: SKSpriteNode, _ text: String, color: Tint, outline: Bool = false) {
+    /// `size` 2 is that of a name plate, 4 twice as large, 8 for the big words.
+    private func setText(_ node: SKSpriteNode, _ text: String, size: Int = 2, color: Tint, outline: Bool = false) {
         let key = "\(text)|\(color.hashValue)"
         let id = ObjectIdentifier(node)
         guard shownText[id] != key else { return }
@@ -189,7 +206,7 @@ final class FightHUD: SKNode {
             node.size = .zero
             return
         }
-        node.show(textures[.text(text, color: color, outline: outline)])
+        node.show(textures[.text(text, size: size, color: color, outline: outline)])
         node.color = .white
     }
 
@@ -268,16 +285,17 @@ final class FightHUD: SKNode {
             line.zPosition = 0.1
             cutIn.addChild(line)
         }
-        let portrait = SKSpriteNode(texture: textures[.portrait(fighter.spec.id, variant: variant, size: 44, fierce: true)])
+        let portrait = SKSpriteNode()
+        portrait.show(textures[.portrait(fighter.spec.id, variant: variant, size: 144, fierce: true)])
         portrait.name = "portrait"
         portrait.zPosition = 0.2
         portrait.xScale = side == 0 ? 1 : -1
         cutIn.addChild(portrait)
-        let title = SKSpriteNode(texture: textures[.text(move.uppercased(), color: Theme.gold, outline: true)])
+        let title = SKSpriteNode()
+        title.show(textures[.text(move.uppercased(), size: 4, color: Theme.gold, outline: true)])
         title.name = "title"
         title.zPosition = 0.3
         title.anchorPoint = CGPoint(x: side == 0 ? 0 : 1, y: 0.5)
-        title.setScale(2)
         cutIn.addChild(title)
         placeCutIn()
     }
@@ -289,8 +307,8 @@ final class FightHUD: SKNode {
         let home = fromLeft ? area.width * 0.16 : area.width * 0.84
         let start = fromLeft ? -40 : area.width + 40
         let x = (start + (home - start) * eased).rounded()
-        cutIn.childNode(withName: "portrait")?.position = CGPoint(x: x, y: 0)
-        cutIn.childNode(withName: "title")?.position = CGPoint(x: x + (fromLeft ? 34 : -34), y: 0)
+        cutIn.childNode(withName: "portrait")?.position = CGPoint(x: x, y: 13)
+        cutIn.childNode(withName: "title")?.position = CGPoint(x: x + (fromLeft ? 40 : -40), y: 0)
     }
 
     // MARK: Time
@@ -309,8 +327,8 @@ final class FightHUD: SKNode {
                 bannerLength = 0
                 banner.isHidden = true
             } else {
-                let pop = reducedMotion ? 0 : max(0, 5 - bannerAge)
-                banner.setScale(CGFloat(3 + pop / 2))
+                let pop = reducedMotion ? 0 : max(0, 6 - bannerAge)
+                banner.setScale(1 + CGFloat(pop) * 0.12)
                 banner.alpha = min(1, CGFloat(bannerLength - bannerAge) / 10)
             }
         }
@@ -319,10 +337,12 @@ final class FightHUD: SKNode {
                 banners[0].delay -= 1
             } else {
                 let next = banners.removeFirst()
-                setText(banner, next.text, color: next.color, outline: true)
+                // Long words have to fit between the edges of the screen.
+                let wide = CGFloat(PixelFont.width(of: next.text)) * 4 + 16 <= area.width
+                setText(banner, next.text, size: wide ? 8 : 4, color: next.color, outline: true)
                 banner.isHidden = false
                 banner.alpha = 1
-                banner.setScale(3)
+                banner.setScale(1)
                 bannerAge = 0
                 bannerLength = next.length
             }
@@ -344,7 +364,7 @@ final class FightHUD: SKNode {
             let fighter = match.fighters[index]
             let share = CGFloat(max(0, fighter.health / fighter.maxHealth))
             pieces.health.size.width = (pieces.barWidth * share).rounded(.up)
-            pieces.health.color = (share < 0.25 ? Theme.rose : share < 0.5 ? Theme.gold : Theme.leaf).uiColor
+            pieces.health.texture = textures[.fill(share < 0.25 ? Theme.rose : share < 0.5 ? Theme.gold : Theme.leaf, height: 16)]
             if share > pieces.trail { pieces.trail = share }
             if share < pieces.trail {
                 if pieces.trailDelay == 0 { pieces.trail = max(share, pieces.trail - 0.006) }
@@ -355,11 +375,11 @@ final class FightHUD: SKNode {
             let surge = CGFloat(fighter.surge / 100)
             pieces.surge.size.width = (pieces.surgeWidth * surge).rounded(.down)
             let surgeFull = fighter.surge >= 100
-            pieces.surge.color = (surgeFull && match.tick / 8 % 2 == 0 ? Theme.gold : Theme.rose).uiColor
+            pieces.surge.texture = textures[.fill(surgeFull && match.tick / 8 % 2 == 0 ? Theme.gold : Theme.rose, height: 8)]
             let charge = CGFloat(min(1, fighter.charge / 100))
             pieces.echo.size.width = (pieces.echoWidth * charge).rounded(.down)
             let echoReady = match.canEcho(index)
-            pieces.echo.color = (echoReady && match.tick / 8 % 2 == 0 ? Theme.ink : Theme.cyan).uiColor
+            pieces.echo.texture = textures[.fill(echoReady && match.tick / 8 % 2 == 0 ? Theme.ink : Theme.cyan, height: 8)]
 
             var boosts: [String] = []
             if fighter.boosts.overdrive > 0 { boosts.append("Power") }
@@ -377,14 +397,12 @@ final class FightHUD: SKNode {
             if taken >= 2, taken != pieces.comboShown {
                 pieces.comboShown = taken
                 pieces.comboAge = 70
-                setText(pieces.combo, "\(taken) HITS", color: Theme.gold, outline: true)
-                pieces.combo.setScale(2)
+                setText(pieces.combo, "\(taken) HITS", size: 4, color: Theme.gold, outline: true)
             }
             pieces.combo.isHidden = pieces.comboAge == 0
             pieces.combo.alpha = min(1, CGFloat(pieces.comboAge) / 15)
         }
         let seconds = match.secondsLeft.map { "\($0)" } ?? "--"
-        setText(timer, seconds, color: (match.secondsLeft ?? 99) <= 10 ? Theme.rose : Theme.ink, outline: true)
-        timer.setScale(2)
+        setText(timer, seconds, size: 4, color: (match.secondsLeft ?? 99) <= 10 ? Theme.rose : Theme.ink, outline: true)
     }
 }

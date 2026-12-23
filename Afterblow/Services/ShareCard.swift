@@ -7,36 +7,36 @@ import UIKit
 /// The picture a player can send round after a daily bout, drawn in the game's own style.
 enum ShareCard {
     static func make(day: String, outcome: Outcome) -> UIImage {
-        let width = 320, height = 180
-        let stage = StageArt.scene(DailyBout(day: day).stage)
+        let width = 640, height = 360
+        let bout = DailyBout(day: day), setup = bout.setup
+        let scene = StageArt.scene(bout.stage)
         var card = PixelImage(width: width, height: height, fill: Theme.night)
         // The middle of the stage, with the floor near the bottom of the card.
-        let left = (StageArt.width - width) / 2, top = StageArt.floorRow + 16 - height
-        card.draw(stage.still().cropped(x: left, y: top, width: width, height: height), x: 0, y: 0)
-        card.fill(x: 0, y: 0, width: width, height: 62, Theme.night.opacity(0.75))
+        let floor = height - 44
+        card.draw(scene.still(cheering: true), x: (width - StageArt.width) / 2, y: floor - StageArt.floorRow)
+        for y in 0..<150 {
+            card.fill(x: 0, y: y, width: width, height: 1, Theme.night.opacity(0.86 * (1 - Double(y) / 150)))
+        }
 
-        let setup = DailyBout(day: day).setup
-        let floor = height - 16
         for (side, id) in [setup.first, setup.second].enumerated() {
             let won = outcome.winnerSide == side
-            let key = PoseKey(won ? .victory : .defeat, won ? 1 : 0)
-            var sprite = FighterArt.sprite(id, key, variant: side == 1 && setup.first == setup.second ? 1 : 0)
-            var x = side == 0 ? 84 - FighterArt.anchorX : 236 - (FighterArt.width - 1 - FighterArt.anchorX)
-            if side == 1 { sprite = sprite.mirrored() }
-            if !won { x += side == 0 ? -10 : 10 }
-            card.draw(sprite, x: x, y: floor - FighterArt.anchorY)
+            let drawn = FighterArt.sheet(id).image(
+                PoseKey(won ? .victory : .defeat, won ? 6 : 2), variant: side == 1 && setup.first == setup.second ? 1 : 0)
+            let feet = side == 0 ? 190 : width - 190
+            let left = side == 0 ? drawn.left : -drawn.left - drawn.image.width
+            card.draw(drawn.image, x: feet + left, y: floor + drawn.top, mirrored: side == 1)
         }
 
-        func write(_ text: String, y: Int, color: Tint, scale: Int = 1) {
-            let image = PixelFont.render(text, color: color, shadow: Theme.shadow).scaled(by: scale)
+        func write(_ text: String, size: Int, y: Int, color: Tint) {
+            let image = PixelFont.fine(text, size: size, color: color, shadow: Theme.shadow, outline: Theme.night)
             card.draw(image, x: (width - image.width) / 2, y: y)
         }
-        write("AFTERBLOW", y: 6, color: Theme.ink, scale: 3)
-        write("Daily Bout · \(day)", y: 40, color: Theme.muted)
-        write(outcome.won ? "Won · \(outcome.score ?? 0) points" : "Lost · \(outcome.score ?? 0) points",
-              y: 51, color: outcome.won ? Theme.gold : Theme.rose)
-        write("\(setup.first.spec.short) vs \(setup.second.spec.short)", y: height - 12, color: Theme.ink)
-        return card.scaled(by: 4).uiImage
+        write("AFTERBLOW", size: 6, y: 10, color: Theme.ink)
+        write("Daily Bout · \(day)", size: 2, y: 76, color: Theme.muted)
+        write(outcome.won ? "Won · \(outcome.score ?? 0) points" : "Lost · \(outcome.score ?? 0) points", size: 3, y: 100,
+              color: outcome.won ? Theme.gold : Theme.rose)
+        write("\(setup.first.spec.short) vs \(setup.second.spec.short)", size: 3, y: height - 36, color: Theme.ink)
+        return card.scaled(by: 2).uiImage
     }
 }
 

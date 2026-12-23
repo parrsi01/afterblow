@@ -136,7 +136,6 @@ extension Fighter {
         if next != .attacking {
             slot = nil
             move = nil
-            countering = false
         }
     }
 }

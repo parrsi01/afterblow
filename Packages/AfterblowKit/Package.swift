@@ -19,10 +19,11 @@ let package = Package(
     targets: [
         // The fight: deterministic, 60 ticks a second. No Foundation, no clock.
         .target(name: "AfterblowEngine"),
-        // Pixel art made in code: fighters, stages, effects, font. Plain pixel buffers.
-        // Optimised even in debug builds: drawn unoptimised, a fight takes seconds to get ready.
+        // Pictures: fighters and stages rendered in Blender (Tools/Blender), effects and
+        // lettering drawn in code. Plain pixel buffers, nothing of UIKit.
+        // Optimised even in debug builds: unpacked unoptimised, a fight takes seconds to get ready.
         .target(
-            name: "AfterblowArt", dependencies: ["AfterblowEngine"],
+            name: "AfterblowArt", dependencies: ["AfterblowEngine"], resources: [.copy("Renders")],
             swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
         // Story, player profile and saving.
         .target(name: "AfterblowData", dependencies: ["AfterblowEngine"]),

@@ -21,7 +21,8 @@ struct FightScreen: View {
         ZStack {
             FightView(controller: controller, textures: model.textures, settings: model.profile.settings)
                 .ignoresSafeArea()
-                .accessibilityLabel("Fight")
+                // Whatever lies on top of the fight has the word.
+                .accessibilityHidden(controller.isPaused || controller.outcome != nil)
             if let lesson = controller.lesson, controller.outcome == nil, !controller.isPaused {
                 lessonPanel(lesson)
             }
@@ -32,7 +33,7 @@ struct FightScreen: View {
                 results(outcome)
             }
         }
-        .onAppear { model.sound.music(plan.stage == .clockworks ? .midnight : .afterblow) }
+        .onAppear { model.sound.music(plan.stage == .clock ? .midnight : .afterblow) }
         .onChange(of: scenePhase) { phase in
             if phase != .active { controller.pause() }
         }
@@ -213,5 +214,6 @@ struct FightScreen: View {
         }
         .buttonStyle(PixelButtonStyle(fill: primary ? Theme.gold : Theme.raised))
         .accessibilityLabel(title)
+        .accessibilityIdentifier(title)
     }
 }

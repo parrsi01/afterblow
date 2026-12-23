@@ -1,3 +1,5 @@
+import AfterblowData
+import AfterblowEngine
 import AfterblowStore
 import Foundation
 
@@ -20,6 +22,8 @@ struct AppConfiguration {
     var unlocksEverything = false
     /// Opens straight into a fight between two computer players.
     var startsWatching = false
+    /// Opens straight into this fight, given as in `-bout juno,bram,mill`.
+    var bout: Freestyle?
     #endif
 
     static func current(
@@ -39,9 +43,26 @@ struct AppConfiguration {
         configuration.usesTemporaryProfile = arguments.contains("-temporaryProfile")
         configuration.unlocksEverything = arguments.contains("-unlockAll")
         configuration.startsWatching = arguments.contains("-watch")
+        configuration.bout = value(after: "-bout").flatMap(bout)
         #endif
         return configuration
     }
+
+    #if DEBUG
+    /// One short round, so that a test sees how it ends.
+    private static func bout(_ text: String) -> Freestyle? {
+        let parts = text.split(separator: ",").map(String.init)
+        guard parts.count == 3, let player = FighterID(rawValue: parts[0]), let opponent = FighterID(rawValue: parts[1]),
+              let stage = StageID(rawValue: parts[2]) else { return nil }
+        var choice = Freestyle()
+        choice.player = player
+        choice.opponent = opponent
+        choice.stage = stage
+        choice.roundsToWin = 1
+        choice.seconds = 30
+        return choice
+    }
+    #endif
 
     /// `nil` keeps the store switched off completely.
     @MainActor

@@ -25,6 +25,7 @@ struct MenuButton: View {
         }
         .buttonStyle(PixelButtonStyle(fill: primary ? Theme.gold : Theme.raised))
         .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
+        .accessibilityIdentifier(title)
     }
 }
 
@@ -32,32 +33,57 @@ struct MenuButton: View {
 struct MoveList: View {
     let fighter: FighterID
     var width: CGFloat = 320
+    /// Called with a move somebody taps to see it; without it the list is only text.
+    var show: ((MoveSlot) -> Void)?
 
-    private var rows: [(String, String)] {
+    private struct Row {
+        let input: String
+        let effect: String
+        var slot: MoveSlot?
+    }
+
+    private var rows: [Row] {
         let spec = fighter.spec
         return [
-            ("Light ×3", "Combo"),
-            ("Heavy", "Hard blow. Down + Heavy sweeps"),
-            ("Guard + Light", "Throw"),
-            ("Special", spec.special.name),
-            ("Down + Special", spec.downSpecial.name),
-            ("Surge", "\(spec.superMove.name) (full red bar)"),
-            ("Echo", "Your last three seconds strike again"),
+            Row(input: "Light ×3", effect: "Combo", slot: .light3),
+            Row(input: "Heavy", effect: "Hard blow. Down + Heavy sweeps", slot: .heavy),
+            Row(input: "Guard + Light", effect: "Throw", slot: .toss),
+            Row(input: "Special", effect: spec.special.name, slot: .special),
+            Row(input: "Down + Special", effect: spec.downSpecial.name, slot: .downSpecial),
+            Row(input: "Surge", effect: "\(spec.superMove.name) (full red bar)", slot: .superMove),
+            Row(input: "Echo", effect: "Your last three seconds strike again"),
         ]
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            ForEach(rows, id: \.0) { input, effect in
-                HStack(alignment: .top, spacing: 8) {
-                    PixelText(input, scale: 1.5, color: Theme.gold)
-                        .frame(width: 122, alignment: .leading)
-                    PixelText(effect, scale: 1.5, width: width - 130)
+        VStack(alignment: .leading, spacing: show == nil ? 3 : 5) {
+            ForEach(rows, id: \.input) { row in
+                if let show, let slot = row.slot {
+                    Button { show(slot) } label: {
+                        line(row).padding(.vertical, 2).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the move")
+                    .accessibilityIdentifier(row.input)
+                } else {
+                    line(row)
                 }
-                .accessibilityElement(children: .combine)
             }
         }
         .frame(width: width, alignment: .leading)
+    }
+
+    private func line(_ row: Row) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            PixelText(row.input, scale: 1.5, color: Theme.gold)
+                .frame(width: 122, alignment: .leading)
+            PixelText(row.effect, scale: 1.5, width: width - (show == nil ? 130 : 148))
+            if show != nil, row.slot != nil {
+                Spacer(minLength: 0)
+                PixelText("▶", scale: 1.5, color: Theme.cyan)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

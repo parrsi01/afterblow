@@ -62,7 +62,8 @@ public struct Fighter: Sendable, Equatable {
     var stun = 0
     var knockdown = false
     var juggle = 0
-    var countering = false
+    /// Set by heavy blows, for the way the body reacts.
+    var jolted = false
     var hitKeys: [Int] = []
     var held: Buttons = []
     var pressedAt = [Int](repeating: -1000, count: 10)
@@ -77,6 +78,15 @@ public struct Fighter: Sendable, Equatable {
     }
 
     public func move(for slot: MoveSlot) -> Move { spec.move(for: slot) }
+
+    /// What this fighter is doing right now, in the form echoes and drawings use.
+    public var snapshot: Snapshot {
+        Snapshot(
+            x: x, y: y, vy: vy, facing: facing, stance: stance, slot: slot, time: time, crouched: crouched,
+            walking: walking, stun: stun, jolted: jolted, landed: connected,
+            riposte: slot.map { spec.move(for: $0).kind == .counter && move?.kind == .strike } ?? false,
+            beaten: health <= 0, hit: activeHit, spawns: spawned)
+    }
 
     public var isFree: Bool {
         switch stance {

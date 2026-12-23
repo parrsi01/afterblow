@@ -2,39 +2,143 @@ import Testing
 import AfterblowEngine
 @testable import AfterblowArt
 
-/// Every drawing of every fighter has something in it and none of it runs off the canvas.
+/// Every drawing the game may ask for is in the file, and stands on the floor.
 @Test(arguments: FighterID.allCases)
-func noSpriteIsEmptyOrClipped(_ id: FighterID) {
-    for key in PoseKey.all {
-        let image = FighterArt.sprite(id, key)
-        let box = image.bounds
-        #expect(box != nil, "\(id.rawValue) \(key)")
-        guard let box else { continue }
-        #expect(box.x > 0 && box.y > 0 && box.x + box.width < image.width && box.y + box.height < image.height,
-                "\(id.rawValue) \(key.action) \(key.frame) touches the edge: \(box)")
+func everyFighterHasEveryDrawing(_ id: FighterID) throws {
+    let sheet = try FighterSheet(id)
+    for key in PoseKey.all(for: id.spec) {
+        let (image, left, top) = sheet.image(key)
+        // Only somebody in the middle of vanishing may be nowhere to be seen.
+        let vanishing = key.action.slot.map { id.spec.move(for: $0).kind == .warp } ?? false && key.frame == 3
+        #expect(image.bounds != nil || vanishing, "\(id.rawValue) \(key.action) \(key.frame) is empty")
+        #expect(top + image.height <= 9, "\(id.rawValue) \(key.action) \(key.frame) hangs through the floor")
+        #expect(left > -FighterArt.anchorX && left + image.width < FighterArt.width - FighterArt.anchorX, "\(id.rawValue) \(key.action) \(key.frame) is cut off")
+    }
+    for key in [PoseKey(.idle, 2), PoseKey(.walk, 2), PoseKey(.crouch, 2), PoseKey(.victory, 7), PoseKey(.down, 2)] {
+        let (image, _, top) = sheet.image(key)
+        #expect(top + image.height >= -4, "\(id.rawValue) floats in \(key.action)")
     }
 }
 
-@Test func drawingIsRepeatable() {
-    #expect(FighterArt.sprite(.juno, PoseKey(.idle)) == FighterArt.sprite(.juno, PoseKey(.idle)))
-    #expect(FighterArt.sprite(.juno, PoseKey(.idle)) != FighterArt.sprite(.bram, PoseKey(.idle)))
-    #expect(FighterArt.portrait(.wen) != FighterArt.portrait(.wen, expression: .hurt))
+@Test(arguments: FighterID.allCases)
+func portraitsShowEveryMood(_ id: FighterID) {
+    let calm = FighterArt.portrait(id)
+    for mood in FaceExpression.allCases {
+        let face = FighterArt.portrait(id, expression: mood)
+        #expect(face.width == FighterArt.portraitSize && face.bounds != nil)
+        #expect(mood == .neutral || face != calm, "\(id.rawValue) \(mood)")
+    }
+    #expect(FighterArt.portrait(id, variant: 1) != calm)
 }
 
+@Test func theTwoColourSetsDiffer() throws {
+    let sheet = try FighterSheet(.juno)
+    let own = sheet.image(PoseKey(.idle)), other = sheet.image(PoseKey(.idle), variant: 1)
+    #expect(own.image != other.image)
+    #expect(own.image.bounds?.width == other.image.bounds?.width)
+}
+
+/// The page for the graphics chip holds the same pixels as the single drawings.
+@Test func aPageHoldsEveryDrawing() throws {
+    let sheet = try FighterSheet(.dex)
+    let (page, cels) = sheet.page(variant: 0)
+    #expect(page.width <= 2048 && page.height <= 4096)
+    for key in [PoseKey(.idle, 3), PoseKey(.heavy, 6), PoseKey(.launched, 4), PoseKey(.superMove, 5)] {
+        let cel = try #require(cels[key]), single = sheet.image(key).image
+        #expect(cel.width == single.width && cel.height == single.height)
+        let bytes = single.premultipliedBytes
+        for row in stride(from: 0, to: cel.height, by: 7) {
+            let from = ((cel.y + row) * page.width + cel.x) * 4
+            #expect(page.bytes[from..<(from + cel.width * 4)].elementsEqual(bytes[(row * cel.width * 4)..<((row + 1) * cel.width * 4)]))
+        }
+    }
+}
+
+// MARK: Animation
+
+private let slots = MoveSlot.allCases
+
 @Test func everyMoveOfEveryFighterHasADrawingForEveryTick() {
-    let slots: [MoveSlot] = [.light1, .light2, .light3, .heavy, .crouchLight, .sweep, .airLight, .airHeavy, .toss,
-                             .special, .downSpecial, .superMove]
     for id in FighterID.allCases {
         let spec = id.spec
         for slot in slots {
-            let move = spec.move(for: slot)
-            for time in 0..<move.total {
-                let key = PoseKey.of(spec: spec, stance: .attacking, time: time, slot: slot, crouched: false,
-                                     walking: 0, rising: false)
-                #expect(key.frame >= 0 && key.frame < PoseKey.count(key.action), "\(id.rawValue) \(slot) at \(time)")
+            let total = spec.move(for: slot).total
+            for time in 0..<max(total, 30) {
+                for (landed, riposte) in [(false, false), (true, false), (true, true)] {
+                    let key = PoseKey.attack(spec, slot, time: time, landed: landed, riposte: riposte)
+                    #expect(key.frame >= 0 && key.frame < PoseKey.count(key.action, for: spec), "\(id.rawValue) \(slot) at \(time)")
+                }
             }
         }
     }
+}
+
+/// The fist is out on the very tick that hurts, and not before the body has wound up.
+@Test(arguments: FighterID.allCases)
+func blowsLandOnTheirStrongestDrawing(_ id: FighterID) {
+    for slot in [MoveSlot.light1, .light2, .light3, .heavy, .crouchLight, .sweep, .airLight, .airHeavy] {
+        let move = id.spec.move(for: slot), parts = PoseKey.parts(slot, move.kind)
+        let struck = PoseKey.attack(id.spec, slot, time: move.startup, landed: false, riposte: false)
+        #expect(struck.frame == parts.wind + parts.strike - 1, "\(slot)")
+        #expect(PoseKey.attack(id.spec, slot, time: 0, landed: false, riposte: false).frame == 0)
+        #expect(PoseKey.attack(id.spec, slot, time: move.total - 1, landed: false, riposte: false).frame == parts.total - 1)
+    }
+}
+
+@Test func drawingsOfABlowNeverGoBackwards() {
+    for id in FighterID.allCases {
+        for slot in [MoveSlot.light1, .light2, .light3, .heavy, .crouchLight, .sweep, .airLight, .airHeavy] {
+            let frames = (0..<id.spec.move(for: slot).total).map { PoseKey.attack(id.spec, slot, time: $0, landed: false, riposte: false).frame }
+            #expect(zip(frames, frames.dropFirst()).allSatisfy { $0 <= $1 }, "\(id.rawValue) \(slot)")
+        }
+    }
+}
+
+@Test func aThrowCarriesItsVictimOverhead() {
+    for id in FighterID.allCases {
+        for slot in slots where id.spec.move(for: slot).kind == .grab {
+            var highest = 0.0
+            for step in 0...20 {
+                let held = PoseKey.holding(id.spec, slot, progress: Double(step) / 20)
+                #expect(held.thrower.frame < PoseKey.count(held.thrower.action, for: id.spec))
+                #expect(held.victim.frame < PoseKey.count(held.victim.action, for: id.spec))
+                highest = max(highest, held.up)
+            }
+            #expect(highest > 40)
+        }
+    }
+}
+
+// MARK: Stages, effects and files
+
+@Test(arguments: StageID.allCases)
+func stagesFillTheScreen(_ id: StageID) {
+    let scene = StageArt.scene(id)
+    #expect(!scene.plan.actors.isEmpty)
+    // With the camera at either end of its travel nothing may be left unpainted.
+    for camera in [-84.0, 0, 84] {
+        let still = scene.still(camera: camera, tick: 500, cheering: true)
+        let left = StageArt.width / 2 - 426, blank = Tint(0x0E0A1C)
+        var gaps = 0
+        for y in stride(from: 130, to: StageArt.bottomRow, by: 3) {
+            for x in stride(from: left, to: left + 852, by: 5) where still[x, y] == blank { gaps += 1 }
+        }
+        #expect(gaps == 0, "\(id.rawValue) at \(camera)")
+    }
+}
+
+@Test func everyVisualAndPowerUpHasAPicture() {
+    for visual in Visual.allCases where !EffectArt.withoutPicture.contains(visual) {
+        #expect(EffectArt.hasPicture(visual.rawValue), "\(visual)")
+    }
+    for kind in PickupKind.allCases { #expect(EffectArt.hasPicture("pickup." + kind.rawValue), "\(kind)") }
+    for spark in EffectArt.Spark.allCases { #expect(EffectArt.spark(spark, frame: 1).bounds != nil, "\(spark)") }
+}
+
+@Test func damagedFilesAreNoticed() {
+    #expect(throws: ArtFile.Problem.self) { try ArtFile([]) }
+    #expect(throws: ArtFile.Problem.self) { try ArtFile([UInt8]("AFB1".utf8) + [255, 0, 0, 0, 1, 2, 3, 4]) }
+    #expect(throws: ArtFile.Problem.missing("nobody")) { try ArtFile(named: "nobody") }
 }
 
 @Test func theFontWrapsAtSpacesAndNeverLosesWords() {
@@ -43,6 +147,15 @@ func noSpriteIsEmptyOrClipped(_ id: FighterID) {
     #expect(lines.count > 2)
     #expect(lines.allSatisfy { PixelFont.width(of: $0) <= 120 })
     #expect(lines.joined(separator: " ") == text)
+}
+
+@Test func fineLetteringComesInEverySizeItPromises() {
+    let plain = PixelFont.render("Echo", color: Tint(0xFFFFFF))
+    for size in PixelFont.sizes {
+        let fine = PixelFont.fine("Echo", size: size, color: Tint(0xFFFFFF))
+        #expect(fine.width == plain.width * size && fine.height == plain.height * size)
+    }
+    #expect(PixelFont.size(near: 5) == 4 && PixelFont.size(near: 15) == 16 && PixelFont.size(near: 0) == 2)
 }
 
 @Test func theFontHasEveryPrintableCharacterTheGameUses() {

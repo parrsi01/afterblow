@@ -14,8 +14,19 @@
 		AFB100000000000000000074 /* AfterblowSound in Frameworks */ = {isa = PBXBuildFile; productRef = AFB100000000000000000065 /* AfterblowSound */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		AFB100000000000000000092 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = AFB100000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AFB100000000000000000010;
+			remoteInfo = Afterblow;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
 		AFB100000000000000000022 /* Afterblow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Afterblow.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AFB100000000000000000081 /* AfterblowUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AfterblowUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AFB100000000000000000024 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		AFB100000000000000000025 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		AFB100000000000000000026 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
@@ -37,6 +48,11 @@
 			path = Afterblow;
 			sourceTree = "<group>";
 		};
+		AFB100000000000000000082 /* AfterblowUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AfterblowUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,6 +68,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AFB100000000000000000084 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -62,6 +85,7 @@
 				AFB10000000000000000002C /* AGENTS.md */,
 				AFB10000000000000000002D /* HANDOFF.md */,
 				AFB100000000000000000020 /* Afterblow */,
+				AFB100000000000000000082 /* AfterblowUITests */,
 				AFB100000000000000000060 /* AfterblowKit */,
 				AFB100000000000000000004 /* Config */,
 				AFB10000000000000000002E /* Afterblow.xctestplan */,
@@ -88,6 +112,7 @@
 			isa = PBXGroup;
 			children = (
 				AFB100000000000000000022 /* Afterblow.app */,
+				AFB100000000000000000081 /* AfterblowUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -122,6 +147,29 @@
 			productReference = AFB100000000000000000022 /* Afterblow.app */;
 			productType = "com.apple.product-type.application";
 		};
+		AFB100000000000000000080 /* AfterblowUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AFB100000000000000000088 /* Build configuration list for PBXNativeTarget "AfterblowUITests" */;
+			buildPhases = (
+				AFB100000000000000000083 /* Sources */,
+				AFB100000000000000000084 /* Frameworks */,
+				AFB100000000000000000085 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AFB100000000000000000091 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				AFB100000000000000000082 /* AfterblowUITests */,
+			);
+			name = AfterblowUITests;
+			packageProductDependencies = (
+			);
+			productName = AfterblowUITests;
+			productReference = AFB100000000000000000081 /* AfterblowUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -134,6 +182,10 @@
 				TargetAttributes = {
 					AFB100000000000000000010 = {
 						CreatedOnToolsVersion = 27.3;
+					};
+					AFB100000000000000000080 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = AFB100000000000000000010;
 					};
 				};
 			};
@@ -152,12 +204,20 @@
 			projectRoot = "";
 			targets = (
 				AFB100000000000000000010 /* Afterblow */,
+				AFB100000000000000000080 /* AfterblowUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		AFB100000000000000000032 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AFB100000000000000000085 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -174,7 +234,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AFB100000000000000000083 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AFB100000000000000000091 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AFB100000000000000000010 /* Afterblow */;
+			targetProxy = AFB100000000000000000092 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		AFB100000000000000000043 /* Debug */ = {
@@ -223,6 +298,36 @@
 			};
 			name = Release;
 		};
+		AFB100000000000000000086 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(AFTERBLOW_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Afterblow;
+			};
+			name = Debug;
+		};
+		AFB100000000000000000087 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(AFTERBLOW_BUNDLE_ID).uitests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Afterblow;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -240,6 +345,15 @@
 			buildConfigurations = (
 				AFB100000000000000000045 /* Debug */,
 				AFB100000000000000000046 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AFB100000000000000000088 /* Build configuration list for PBXNativeTarget "AfterblowUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AFB100000000000000000086 /* Debug */,
+				AFB100000000000000000087 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

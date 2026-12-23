@@ -198,4 +198,58 @@ public enum PixelFont {
     public static func render(_ text: String, color: Tint, shadow: Tint? = nil, outline: Tint? = nil) -> PixelImage {
         render([text], color: color, shadow: shadow, outline: outline)
     }
+
+    // MARK: Fine lettering
+
+    /// How many pixels each one of the plain font's can become with its corners rounded off.
+    public static let sizes = [2, 3, 4, 6, 8, 9, 12, 16, 18, 24, 27, 32, 36, 48]
+
+    /// The size closest to `wanted`.
+    public static func size(near wanted: Double) -> Int {
+        sizes.min { abs(Double($0) - wanted) < abs(Double($1) - wanted) } ?? 2
+    }
+
+    /// The same letters at a higher resolution, to go with the rendered art. `size`, one of
+    /// `sizes`, is how many pixels each of the plain font's becomes.
+    public static func fine(
+        _ lines: [String], size: Int = 2, color: Tint, shadow: Tint? = nil, outline: Tint? = nil,
+        alignment: Alignment = .leading
+    ) -> PixelImage {
+        let ink = render(lines, color: Tint(0xFFFFFF), alignment: alignment).rounded(size)
+        var image = PixelImage(width: ink.width, height: ink.height)
+        if let outline {
+            let reach = size < 4 ? size : size / 2 + 1
+            var around: [(Int, Int)] = []
+            for dy in -reach...reach {
+                for dx in -reach...reach where dx * dx + dy * dy <= reach * reach + 1 { around.append((dx, dy)) }
+            }
+            for y in 0..<ink.height {
+                for x in 0..<ink.width where ink.isOpaque(x, y) && !ink.isSurrounded(x, y) {
+                    for (dx, dy) in around { image[x + dx, y + dy] = outline }
+                }
+            }
+        }
+        if let shadow {
+            let fall = max(1, size / 2)
+            for y in 0..<ink.height {
+                for x in 0..<ink.width where ink.isOpaque(x, y) { image[x + fall, y + fall] = shadow }
+            }
+        }
+        // Lighter towards the top, like enamel on a sign.
+        let top = color.mixed(with: Tint(0xFFFFFF), 0.45), low = color.mixed(with: Tint(0x2A1040), 0.20)
+        for y in 0..<ink.height {
+            let row = Double(y % (lineHeight * size)) / Double(size) - 1
+            let place = max(0, min(1, row / Double(ascent)))
+            var tint = place < 0.42 ? top.mixed(with: color, place / 0.42) : color.mixed(with: low, (place - 0.42) / 0.58)
+            tint.a = color.a
+            for x in 0..<ink.width where ink.isOpaque(x, y) { image[x, y] = tint }
+        }
+        return image
+    }
+
+    public static func fine(
+        _ text: String, size: Int = 2, color: Tint, shadow: Tint? = nil, outline: Tint? = nil
+    ) -> PixelImage {
+        fine([text], size: size, color: color, shadow: shadow, outline: outline)
+    }
 }

@@ -54,6 +54,10 @@ public struct Match: Sendable {
     public internal(set) var clock: Int
     /// Ticks the action stays frozen, for impact.
     public internal(set) var freeze = 0
+    /// Who has the other in their hands while the action is frozen for a throw.
+    public internal(set) var holder: Int?
+    /// How long a throw holds its victim before letting go.
+    public static let holdTicks = 27
     public internal(set) var tick = 0
     public internal(set) var events: [FightEvent] = []
     public internal(set) var winner: Int?
@@ -87,6 +91,11 @@ public struct Match: Sendable {
 
     public func canEcho(_ side: Int) -> Bool {
         fighters[side].charge >= 100 && history[side].count >= 90 && !echoes.contains { $0.owner == side }
+    }
+
+    /// How far a throw has got, from 0 as the hands close to 1 as they let go.
+    public var hold: (side: Int, progress: Double)? {
+        holder.map { ($0, 1 - Double(freeze) / Double(Self.holdTicks)) }
     }
 
     /// How many ticks into an echo its first blow would reach the opponent where they are
@@ -134,6 +143,7 @@ public struct Match: Sendable {
         }
         if freeze > 0 {
             freeze -= 1
+            if freeze == 0 { holder = nil }
             // Presses made during the freeze are still fresh when it ends.
             for side in 0..<2 {
                 for index in fighters[side].pressedAt.indices where tick - fighters[side].pressedAt[index] < 40 {
@@ -216,7 +226,6 @@ public struct Match: Sendable {
         projectiles.removeAll()
         echoes.removeAll()
         pickups.removeAll()
-        freeze = 0
         events.append(.roundEnd(winner: winner))
         enter(.roundOver)
     }
@@ -280,12 +289,7 @@ public struct Match: Sendable {
     // MARK: Meters and the record
 
     private mutating func record() {
-        for side in 0..<2 {
-            let me = fighters[side]
-            history[side].push(Snapshot(
-                x: me.x, y: me.y, facing: me.facing, stance: me.stance, slot: me.slot, time: me.time,
-                crouched: me.crouched, walking: me.walking, hit: me.activeHit, spawns: me.spawned))
-        }
+        for side in 0..<2 { history[side].push(fighters[side].snapshot) }
     }
 
     private mutating func refill() {

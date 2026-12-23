@@ -60,7 +60,7 @@ public enum Story {
     public static let prologue: [Line] = [
         Line(nil, "Tollhaven. A harbor city with one very tall clock."),
         Line(nil, "One night, three seconds before midnight, it stopped."),
-        Line(nil, "So did the moon, the tide and the morning."),
+        Line(nil, "The hours came loose. Morning caught on the mill, noon on the harbor, and the fair never stopped being night."),
         Line(nil, "Only one thing kept moving: everyone's last three seconds, replaying beside them like a second shadow."),
         Line(nil, "People call it the afterblow."),
         Line(nil, "And they say whoever reaches the top of the tower can take their three seconds back."),
@@ -80,7 +80,7 @@ public enum Story {
 
     public static let chapters: [Chapter] = [
         Chapter(
-            id: 1, title: "Three Seconds", player: .juno, opponent: .bram, stage: .market, skill: .easy, roundsToWin: 1,
+            id: 1, title: "Three Seconds", player: .juno, opponent: .bram, stage: .mill, skill: .easy, roundsToWin: 1,
             before: [
                 Line(.bram, "Juno! You've been running since the clock stopped. Eat something.", .glad),
                 Line(.juno, "No time, Bram."),
@@ -95,7 +95,7 @@ public enum Story {
                 Line(.bram, "I slept through my alarm that night. Don't know what I'd say up there.", .quiet),
             ]),
         Chapter(
-            id: 2, title: "Harbor Steps", player: .juno, opponent: .mika, stage: .harbor, skill: .easy, roundsToWin: 2,
+            id: 2, title: "Harbor Steps", player: .juno, opponent: .mika, stage: .cove, skill: .easy, roundsToWin: 2,
             before: [
                 Line(.mika, "Courier girl! Race you to the tower.", .glad),
                 Line(.juno, "It isn't a race."),
@@ -109,7 +109,7 @@ public enum Story {
                 Line(.mika, "Arm in a sling. Still wants to learn it. That's the worst part.", .quiet),
             ]),
         Chapter(
-            id: 3, title: "Return to Sender", player: .juno, opponent: .bolt, stage: .bridge, skill: .easy, roundsToWin: 2,
+            id: 3, title: "Return to Sender", player: .juno, opponent: .bolt, stage: .mill, skill: .easy, roundsToWin: 2,
             before: [
                 Line(.bolt, "UNIT 77. Halt, please. Are you an address?"),
                 Line(.juno, "I'm a courier."),
@@ -124,10 +124,10 @@ public enum Story {
                 Line(.juno, "...Thanks, Seventy-seven.", .quiet),
             ]),
         Chapter(
-            id: 4, title: "Counting in Fours", player: .juno, opponent: .dex, stage: .bridge, skill: .easy, roundsToWin: 2,
+            id: 4, title: "Counting in Fours", player: .juno, opponent: .dex, stage: .fair, skill: .easy, roundsToWin: 2,
             before: [
                 Line(.dex, "One, two, three, four. One, two, three... see? Always three.", .fierce),
-                Line(.juno, "You've been under this bridge all along?"),
+                Line(.juno, "You've been playing this fair all along?"),
                 Line(.dex, "Waiting for the four. I dropped one on stage once. Now the whole city has."),
                 Line(.dex, "You walk like you know where the beat is. Give it here.", .fierce),
             ],
@@ -137,7 +137,7 @@ public enum Story {
                 Line(.dex, "Then bring it down, yeah? I'll keep time till then.", .glad),
             ]),
         Chapter(
-            id: 5, title: "Last Crossing", player: .juno, opponent: .odile, stage: .harbor, skill: .normal, roundsToWin: 2,
+            id: 5, title: "Last Crossing", player: .juno, opponent: .odile, stage: .cove, skill: .normal, roundsToWin: 2,
             before: [
                 Line(.odile, "No crossing without a fare, and no fare without manners.", .fierce),
                 Line(.juno, "The tower's on this side, Captain."),
@@ -152,7 +152,7 @@ public enum Story {
                 Line(.odile, "Get in the boat.", .quiet),
             ]),
         Chapter(
-            id: 6, title: "The Night Shift", player: .rook, opponent: .silas, stage: .station, skill: .normal, roundsToWin: 2,
+            id: 6, title: "The Night Shift", player: .rook, opponent: .silas, stage: .frost, skill: .normal, roundsToWin: 2,
             before: [
                 Line(.silas, "Mr Halloran. Twenty-two years on the tower door.", .glad),
                 Line(.rook, "I don't owe you a thing."),
@@ -167,7 +167,7 @@ public enum Story {
                 Line(.rook, "Then neither of us carries it alone. Go home, Silas.", .quiet),
             ]),
         Chapter(
-            id: 7, title: "Fixed Stars", player: .juno, opponent: .nova, stage: .rooftop, skill: .normal, roundsToWin: 2,
+            id: 7, title: "Fixed Stars", player: .juno, opponent: .nova, stage: .frost, skill: .normal, roundsToWin: 2,
             before: [
                 Line(.nova, "Careful. You're standing under a comet that's been waiting all week."),
                 Line(.juno, "You noticed it first, didn't you? The stars."),
@@ -182,7 +182,7 @@ public enum Story {
                 Line(.nova, "I didn't look away for hours. Then there weren't any hours.", .quiet),
             ]),
         Chapter(
-            id: 8, title: "Nine Districts", player: .juno, opponent: .kato, stage: .market, skill: .normal, roundsToWin: 2,
+            id: 8, title: "Nine Districts", player: .juno, opponent: .kato, stage: .fair, skill: .normal, roundsToWin: 2,
             before: [
                 Line(.kato, "Easy there. Half these wires still think it's a Tuesday.", .glad),
                 Line(.juno, "You're the one who keeps the lamps on."),
@@ -197,7 +197,7 @@ public enum Story {
                 Line(.juno, "I don't know yet. I've got one too.", .quiet),
             ]),
         Chapter(
-            id: 9, title: "Lamps on the Stairs", player: .lumen, opponent: .ash, stage: .station, skill: .normal, roundsToWin: 2,
+            id: 9, title: "Lamps on the Stairs", player: .lumen, opponent: .ash, stage: .garden, skill: .normal, roundsToWin: 2,
             before: [
                 Line(.ash, "Stop right there. You were meant to light those stairs.", .fierce),
                 Line(.lumen, "And you were meant to search the fourth floor."),
@@ -212,7 +212,7 @@ public enum Story {
                 Line(.lumen, "An apology. To him. I have been practising it."),
             ]),
         Chapter(
-            id: 10, title: "Small Print", player: .juno, opponent: .ines, stage: .market, skill: .hard, roundsToWin: 2,
+            id: 10, title: "Small Print", player: .juno, opponent: .ines, stage: .mill, skill: .hard, roundsToWin: 2,
             before: [
                 Line(.ines, "Don't touch that! Or that. Actually, don't stand near me.", .glad),
                 Line(.juno, "You made medicine for someone in the tower."),
@@ -226,7 +226,7 @@ public enum Story {
                 Line(.ines, "...Then what is in that letter?", .quiet),
             ]),
         Chapter(
-            id: 11, title: "Slack Line", player: .pim, opponent: .tobias, stage: .harbor, skill: .hard, roundsToWin: 2,
+            id: 11, title: "Slack Line", player: .pim, opponent: .tobias, stage: .cove, skill: .hard, roundsToWin: 2,
             before: [
                 Line(.tobias, "Sit a while, Pim. Tide's not going anywhere."),
                 Line(.pim, "That's the problem! No wind either. I'm going up there.", .fierce),
@@ -242,7 +242,7 @@ public enum Story {
                 Line(.tobias, "Somebody's working on it.", .glad),
             ]),
         Chapter(
-            id: 12, title: "The Prestige", player: .juno, opponent: .vesper, stage: .rooftop, skill: .hard, roundsToWin: 2,
+            id: 12, title: "The Prestige", player: .juno, opponent: .vesper, stage: .fair, skill: .hard, roundsToWin: 2,
             before: [
                 Line(.vesper, "Ladies and gentlemen! A courier who believes she is nearly there.", .glad),
                 Line(.juno, "I can see the clock from here."),
@@ -257,7 +257,7 @@ public enum Story {
                 Line(.juno, "You could write to her. I deliver.", .glad),
             ]),
         Chapter(
-            id: 13, title: "En Garde", player: .juno, opponent: .ysolde, stage: .bridge, skill: .hard, roundsToWin: 2,
+            id: 13, title: "En Garde", player: .juno, opponent: .ysolde, stage: .garden, skill: .hard, roundsToWin: 2,
             before: [
                 Line(.ysolde, "Halt. I have been asked to let nobody pass."),
                 Line(.juno, "Asked by whom?"),
@@ -271,7 +271,7 @@ public enum Story {
                 Line(.ysolde, "The Keeper. He is afraid of somebody. An old woman with shears."),
             ]),
         Chapter(
-            id: 14, title: "What the Garden Kept", player: .juno, opponent: .wen, stage: .rooftop, skill: .hard,
+            id: 14, title: "What the Garden Kept", player: .juno, opponent: .wen, stage: .garden, skill: .hard,
             roundsToWin: 2,
             before: [
                 Line(.wen, "You're treading on my thyme."),
@@ -289,7 +289,7 @@ public enum Story {
                 Line(.wen, "Go up. I'll come when the bell does.", .quiet),
             ]),
         Chapter(
-            id: 15, title: "One Loose Gear", player: .juno, opponent: .sable, stage: .clockworks, skill: .hard, roundsToWin: 2,
+            id: 15, title: "One Loose Gear", player: .juno, opponent: .sable, stage: .clock, skill: .hard, roundsToWin: 2,
             before: [
                 Line(.sable, "Stop. Nothing in this room is to be breathed on."),
                 Line(.juno, "You're the only one allowed to touch it. You stopped it."),
@@ -304,7 +304,7 @@ public enum Story {
                 Line(.sable, "Because he will not, and I cannot. Be kind to him.", .quiet),
             ]),
         Chapter(
-            id: 16, title: "11:59:57", player: .juno, opponent: .warden, stage: .clockworks, skill: .hard, roundsToWin: 2,
+            id: 16, title: "11:59:57", player: .juno, opponent: .warden, stage: .clock, skill: .hard, roundsToWin: 2,
             before: [
                 Line(.warden, "Courier. You have come a long way to end something."),
                 Line(.juno, "I came to deliver something. I was here that night."),

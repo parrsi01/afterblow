@@ -1,127 +1,161 @@
 import AfterblowEngine
 
-/// Draws fighters. The same request always gives the same pixels, so results can be cached.
-public enum FighterArt {
-    public static let width = 176
-    public static let height = 156
-    /// The pixel in the picture that sits on the fighter's position on the floor.
-    public static let anchorX = 76
-    public static let anchorY = 147
-    /// Nothing is drawn further than this below the floor.
-    static let underfoot = 4
+public enum FaceExpression: String, Sendable, Equatable, CaseIterable {
+    case neutral, fierce, hurt, happy, closed
+}
 
-    /// A sprite facing right.
-    public static func sprite(_ id: FighterID, _ key: PoseKey, variant: Int = 0) -> PixelImage {
-        var image = render(id, key.pose(for: id), action: key.action, scale: 1, width: width, height: height,
-                           origin: V(Double(anchorX), Double(anchorY)), variant: variant)
-        // Cloth and hair rest on the floor rather than hanging through it.
-        image.clear(rowsFrom: anchorY + underfoot)
-        return image
+/// Pictures are this many pixels for each unit the engine measures in.
+public enum ArtScale {
+    public static let density = 1.8
+
+    /// A length in engine units as whole pixels.
+    public static func pixels(_ units: Double) -> Int { Int((units * density).rounded()) }
+}
+
+/// Every drawing of one fighter, in both colour sets.
+public struct FighterSheet: Sendable {
+    public let id: FighterID
+    let file: ArtFile
+    private let first: [PoseKey.Action: Int]
+
+    /// One drawing on a page.
+    public struct Cel: Sendable {
+        /// Top left corner on the page.
+        public let x: Int
+        public let y: Int
+        public let width: Int
+        public let height: Int
+        /// From the point on the floor between the feet to the top left corner, y down.
+        public let left: Int
+        public let top: Int
     }
 
-
-    static func render(
-        _ id: FighterID, _ pose: Pose, action: PoseKey.Action, scale: Double, width: Int, height: Int, origin: V,
-        variant: Int = 0
-    ) -> PixelImage {
-        var look = Cast.look(id)
-        var sheet = Sculpt(width: width, height: height, scale: scale, origin: origin)
-        sheet.variant = variant
-        sheet.kept = [look.skin, look.hairColor, look.eyes, 0xF4F1FF, 0x241A2C]
-        // A fencer's whites stay white under the usual rule, so hers turn black.
-        if id == .ysolde { sheet.swaps = [0xE9E7F2: 0x34304F, 0xD6D3E4: 0x28253E, 0x35304A: 0xC9364F] }
-
-        look.accent = accent(id, variant: variant)
-        var figure = Figure(look: look, pose: pose, art: sheet)
-        if id == .bolt {
-            figure.arm(front: false)
-            figure.leg(front: false)
-            figure.torso()
-            figure.leg(front: true)
-            figure.arm(front: true)
-        } else {
-            figure.drawBody()
+    init(_ id: FighterID) throws {
+        file = try ArtFile(named: id.rawValue)
+        self.id = id
+        var first: [PoseKey.Action: Int] = [:]
+        for action in PoseKey.Action.allCases {
+            guard let entry = file.actions[action.rawValue], entry.count == 2,
+                  entry[1] == PoseKey.count(action, for: id.spec), entry[0] + entry[1] <= file.pictures.count
+            else { throw ArtFile.Problem.damaged(id.rawValue) }
+            first[action] = entry[0]
         }
-        figure.dress(id, held: holdsItem(action))
-        var image = figure.art.render()
-        smear(&image, pose: pose, body: figure.body, look: look, scale: scale, origin: origin)
-        if pose.turned { image = turnAround(image, around: Int(origin.x + figure.body.hip.x * scale)) }
-        return image
+        self.first = first
+    }
+
+    func index(_ key: PoseKey) -> Int {
+        let count = PoseKey.count(key.action, for: id.spec)
+        return (first[key.action] ?? 0) + min(max(0, key.frame), count - 1)
+    }
+
+    /// Where a drawing's top left corner is, from the point on the floor between the feet.
+    public func place(_ key: PoseKey) -> (left: Int, top: Int) {
+        let picture = file.pictures[index(key)]
+        return (picture.x, picture.y)
+    }
+
+    public func image(_ key: PoseKey, variant: Int = 0) -> (image: PixelImage, left: Int, top: Int) {
+        let index = index(key), picture = file.pictures[index]
+        return (file.image(index, set: variant), picture.x, picture.y)
+    }
+
+    /// All drawings on one page, and where each of them is.
+    public func page(variant: Int) -> (page: ArtFile.Page, cels: [PoseKey: Cel]) {
+        let keys = PoseKey.all(for: id.spec)
+        let indices = keys.map(index)
+        let page = file.page(indices, set: variant)
+        var cels: [PoseKey: Cel] = [:]
+        for (slot, key) in keys.enumerated() {
+            let picture = file.pictures[indices[slot]], place = page.places[slot]
+            cels[key] = Cel(x: place.x, y: place.y, width: picture.width, height: picture.height,
+                            left: picture.x, top: picture.y)
+        }
+        return (page, cels)
+    }
+}
+
+/// The fighters' pictures. The same request always gives the same pixels.
+public enum FighterArt {
+    /// A canvas every standing drawing fits on, for menus.
+    public static let width = 320
+    public static let height = 288
+    /// The pixel on it that sits on the fighter's position on the floor.
+    public static let anchorX = 138
+    public static let anchorY = 266
+    /// Portraits are square.
+    public static let portraitSize = 144
+
+    public static func sheet(_ id: FighterID) -> FighterSheet {
+        do { return try FighterSheet(id) } catch { fatalError("The game's pictures of \(id.rawValue) cannot be read: \(error)") }
+    }
+
+    /// Head and shoulders, for menus and dialogue.
+    public static func portrait(_ id: FighterID, expression: FaceExpression = .neutral, variant: Int = 0) -> PixelImage {
+        do {
+            let file = try ArtFile(named: id.rawValue + ".face")
+            guard let entry = file.actions[expression.rawValue] else { throw ArtFile.Problem.missing(expression.rawValue) }
+            let picture = file.pictures[entry[0]]
+            var image = PixelImage(width: portraitSize, height: portraitSize)
+            image.draw(file.image(entry[0], set: variant), x: picture.x, y: picture.y)
+            return image
+        } catch { fatalError("The game's portrait of \(id.rawValue) cannot be read: \(error)") }
     }
 
     /// The colour a fighter's name plate and effects use.
     public static func accent(_ id: FighterID, variant: Int = 0) -> UInt32 {
-        let own = Cast.look(id).accent
-        return variant == 0 ? own : Ramp.alternate(own)
+        let own: UInt32 = switch id {
+        case .juno: 0xFF7A45
+        case .bram: 0xF2D7A0
+        case .sable: 0xC08CFF
+        case .rook: 0x6C9CFF
+        case .mika: 0x58E0BC
+        case .ines: 0x8CE07A
+        case .tobias: 0xF5CE4C
+        case .vesper: 0xE05BF6
+        case .kato: 0xFF9F2E
+        case .nova: 0x8D9BFF
+        case .wen: 0x8FE27A
+        case .dex: 0xFF57B0
+        case .ysolde: 0xE8E2FF
+        case .bolt: 0x62E6FF
+        case .odile: 0x4FC0E0
+        case .pim: 0xFF8C5A
+        case .ash: 0xFF5A36
+        case .silas: 0xE04850
+        case .lumen: 0xFFC65C
+        case .warden: 0xFFC93A
+        }
+        return variant == 0 ? own : alternate(own)
     }
 
-    /// Held things would get in the way while both hands are busy punching.
-    static func holdsItem(_ action: PoseKey.Action) -> Bool {
-        switch action {
-        case .down, .launched, .toss, .grab, .airKick, .sweep: false
-        default: true
+    /// The same colour in the second set, as `Tools/Blender/body.py` works it out.
+    static func alternate(_ color: UInt32) -> UInt32 {
+        let r = Double(color >> 16 & 255) / 255, g = Double(color >> 8 & 255) / 255, b = Double(color & 255) / 255
+        let most = max(r, g, b), least = min(r, g, b), span = most - least
+        var hue = 0.0
+        if span > 0 {
+            if most == r { hue = (g - b) / span } else if most == g { hue = 2 + (b - r) / span } else { hue = 4 + (r - g) / span }
+            hue = (hue / 6 + 1).truncatingRemainder(dividingBy: 1)
         }
+        let saturation = most > 0 ? span / most : 0
+        if saturation >= 0.22 { return hex(hue + 150.0 / 360, saturation * 0.95, most) }
+        if most < 0.85 { return hex(188.0 / 360, saturation + 0.36, most * 1.1 + 0.05) }
+        return color
     }
 
-    /// Mirrors around the body's own centre, for the back half of a spin.
-    private static func turnAround(_ image: PixelImage, around x: Int) -> PixelImage {
-        var result = PixelImage(width: image.width, height: image.height)
-        for row in 0..<image.height {
-            for column in 0..<image.width {
-                let source = 2 * x - column
-                if source >= 0, source < image.width { result[column, row] = image[source, row] }
-            }
+    private static func hex(_ hue: Double, _ saturation: Double, _ value: Double) -> UInt32 {
+        let h = hue.truncatingRemainder(dividingBy: 1) * 6, s = min(1, max(0, saturation)), v = min(1, max(0, value))
+        let sector = Int(h), part = h - Double(sector)
+        let p = v * (1 - s), q = v * (1 - s * part), t = v * (1 - s * (1 - part))
+        let (r, g, b) = switch sector % 6 {
+        case 0: (v, t, p)
+        case 1: (q, v, p)
+        case 2: (p, v, t)
+        case 3: (p, q, v)
+        case 4: (t, p, v)
+        default: (v, p, q)
         }
-        return result
-    }
-
-    /// A few trailing streaks behind a fast fist or foot, the old animator's trick.
-    private static func smear(
-        _ image: inout PixelImage, pose: Pose, body: Skeleton, look: Look, scale: Double, origin: V
-    ) {
-        let tip: V, from: V, radius: Double
-        switch pose.smear {
-        case .none: return
-        case .frontHand: tip = body.handF; from = body.shoulderF; radius = 4.0 * look.hands
-        case .backHand: tip = body.handB; from = body.shoulderB; radius = 4.0 * look.hands
-        case .frontFoot: tip = body.ankleF; from = body.hipF; radius = 4.6 * look.feet
-        }
-        let back = (from - tip).unit
-        let side = back.right
-        let color = Tint(look.accent).mixed(with: Tint(0xFFFFFF), 0.65)
-        for (offset, length) in [(-0.9, 15.0), (0.0, 23.0), (0.9, 13.0)] {
-            let start = tip + side * (radius * offset)
-            var step = 3.0
-            while step < length {
-                let p = start + back * step
-                let x = Int((origin.x + p.x * scale).rounded(.down)), y = Int((origin.y - p.y * scale).rounded(.down))
-                if !image.isOpaque(x, y) {
-                    image.blend(x, y, color.opacity(0.95 - step / length * 0.75))
-                }
-                step += 1.0 / max(1, scale)
-            }
-        }
-    }
-
-    /// Head and shoulders at three times the size, for menus and dialogue.
-    public static func portrait(
-        _ id: FighterID, width: Int = 64, height: Int = 64, expression: FaceExpression = .neutral, variant: Int = 0
-    ) -> PixelImage {
-
-        var pose = PoseKey.stance(PoseKey.style(id))
-        pose.face = expression
-        pose.hip = V(0, 37)
-        pose.lean = min(pose.lean, 6)
-        // Fists tucked behind the body, out of the picture.
-        pose.handF = V(-12, -23)
-        pose.handB = V(-12, -23)
-        let look = Cast.look(id)
-        let body = Skeleton(pose: pose, look: look)
-        let scale = 2.3 * Double(height) / 64 / max(1, look.headSize * look.height * 0.92)
-        let origin = V(Double(width) * 0.48 - (body.head.x + 0.6) * scale, Double(height) * 0.67 + (body.head.y - 0.4) * scale)
-        // `.down` leaves held things out of the frame.
-        return render(id, pose, action: .down, scale: scale, width: width, height: height, origin: origin,
-                      variant: variant)
-
+        func byte(_ x: Double) -> UInt32 { UInt32((x * 255).rounded()) }
+        return byte(r) << 16 | byte(g) << 8 | byte(b)
     }
 }

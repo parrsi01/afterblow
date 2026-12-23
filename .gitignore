@@ -22,5 +22,9 @@ Config/Local.xcconfig
 Tools/.venv/
 __pycache__/
 
-# Art previews
+# Art previews, and pictures the automated tests take
 .preview/
+Screenshots/
+
+# Built by Tools/Blender/kit.py
+Tools/Blender/sculpt.so

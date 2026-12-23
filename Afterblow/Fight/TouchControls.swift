@@ -16,7 +16,6 @@ final class TouchControls: SKNode {
 
     @MainActor
     private struct Pad {
-
         let button: Buttons
         let title: String
         let color: Tint
@@ -80,34 +79,34 @@ final class TouchControls: SKNode {
                 x: (corner.x + pad.offset.x * scale).rounded(), y: (corner.y + pad.offset.y * scale).rounded())
             pad.node.position = pad.center
             pad.label.position = pad.center
-            let text = textures[.text(pad.title, color: Theme.ink, outline: true)]
-            pad.label.texture = text
-            pad.label.size = text.size()
+            pad.label.show(textures[.text(pad.title, size: 2, color: Theme.ink, outline: true)])
             pads[index] = pad
             paint(index, pressed: false)
         }
         let radius = (30 * scale).rounded()
         stickHome = CGPoint(x: max(insets.left, 6) + radius + 12, y: corner.y + radius + 8)
-        let base = textures[.disc(radius: Int(radius), fill: Tint(0x1D1833, alpha: 110), edge: Theme.edge, level: 0)]
-        stickBase.texture = base
-        stickBase.size = base.size()
-        let knob = textures[.disc(radius: Int((13 * scale).rounded()), fill: Tint(0x6C619C, alpha: 220), edge: Theme.ink, level: 0)]
-        stickKnob.texture = knob
-        stickKnob.size = knob.size()
+        stickBase.show(textures[.disc(radius: Int(radius * 2), fill: Tint(0x1D1833, alpha: 110), edge: Theme.edge, level: 0)])
+        stickKnob.show(textures[.disc(radius: Int((26 * scale).rounded()), fill: Tint(0x6C619C, alpha: 220), edge: Theme.ink, level: 0)])
         if stickTouch == nil { restStick() }
     }
 
     private func paint(_ index: Int, pressed: Bool) {
         let pad = pads[index]
         let fill = pressed ? Tint(pad.color.r, pad.color.g, pad.color.b, 190) : Tint(0x1D1833, alpha: 170)
-        let texture = textures[.disc(radius: Int(pad.size), fill: fill, edge: pad.color, level: pad.level)]
-        pad.node.texture = texture
-        pad.node.size = texture.size()
+        pad.node.show(textures[.disc(radius: Int(pad.size * 2), fill: fill, edge: pad.color, level: pad.level)])
     }
 
     private func restStick() {
         stickBase.position = stickHome
         stickKnob.position = stickHome
+    }
+
+    /// The buttons and the stick by name and place, for VoiceOver and the automated tests.
+    var targets: [(name: String, frame: CGRect)] {
+        func square(_ center: CGPoint, _ half: CGFloat) -> CGRect {
+            CGRect(x: center.x - half, y: center.y - half, width: half * 2, height: half * 2)
+        }
+        return [("Stick", square(stickHome, (30 * scale).rounded()))] + pads.map { ($0.title.capitalized, square($0.center, $0.size)) }
     }
 
     // MARK: Touches

@@ -3,38 +3,29 @@ import AfterblowEngine
 import SpriteKit
 import UIKit
 
-extension PixelImage {
-    var cgImage: CGImage {
-        let data = Data(premultipliedBytes) as CFData
-        return CGImage(
-            width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
-            provider: CGDataProvider(data: data)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
-    }
-
-    var uiImage: UIImage { UIImage(cgImage: cgImage, scale: 1, orientation: .up) }
-
-    /// A texture that stays sharp when enlarged.
-    var texture: SKTexture {
-        let texture = SKTexture(cgImage: cgImage)
-        texture.filteringMode = .nearest
-        return texture
-    }
+private func bitmap(_ bytes: [UInt8], width: Int, height: Int) -> CGImage {
+    CGImage(
+        width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+        space: CGColorSpaceCreateDeviceRGB(),
+        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+        provider: CGDataProvider(data: Data(bytes) as CFData)!, decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
 }
 
-extension SKSpriteNode {
-    /// Shows a texture at one game pixel for each of its own, keeping any mirroring or
-    /// enlargement the node already has.
-    func show(_ texture: SKTexture) {
-        let scale = (x: xScale, y: yScale)
-        xScale = 1
-        yScale = 1
-        self.texture = texture
-        size = texture.size()
-        xScale = scale.x
-        yScale = scale.y
-    }
+/// A texture that stays sharp when enlarged.
+private func sharpTexture(_ image: CGImage) -> SKTexture {
+    let texture = SKTexture(cgImage: image)
+    texture.filteringMode = .nearest
+    return texture
+}
+
+extension PixelImage {
+    var cgImage: CGImage { bitmap(premultipliedBytes, width: width, height: height) }
+    var uiImage: UIImage { UIImage(cgImage: cgImage, scale: 1, orientation: .up) }
+    var texture: SKTexture { sharpTexture(cgImage) }
+}
+
+extension ArtFile.Page {
+    var texture: SKTexture { sharpTexture(bitmap(bytes, width: width, height: height)) }
 }
 
 extension Tint {
@@ -43,57 +34,98 @@ extension Tint {
     }
 }
 
-/// Pictures the menus show, drawn once and kept.
+/// Pictures the menus show, made once and kept.
 @MainActor
 enum Pictures {
-    private static let cache = NSCache<NSString, UIImage>()
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 72 << 20
+        return cache
+    }()
+
+    private static func keep(_ image: UIImage, _ key: String) {
+        cache.setObject(image, forKey: key as NSString, cost: Int(image.size.width * image.size.height) * 4)
+    }
 
     private static func cached(_ key: String, _ make: () -> PixelImage) -> UIImage {
         if let found = cache.object(forKey: key as NSString) { return found }
         let image = make().uiImage
-        cache.setObject(image, forKey: key as NSString)
+        keep(image, key)
         return image
     }
 
+    /// Letters with `size` pixels for each of the font's own.
     static func text(
-        _ lines: [String], color: Tint, shadow: Tint?, outline: Tint?, alignment: PixelFont.Alignment
+        _ lines: [String], size: Int, color: Tint, shadow: Tint?, outline: Tint?, alignment: PixelFont.Alignment
     ) -> UIImage {
-        let key = "t|\(lines.joined(separator: "\n"))|\(color.hashValue)|\(shadow?.hashValue ?? 0)|\(outline?.hashValue ?? 0)|\(alignment)"
+        let key = "t|\(lines.joined(separator: "\n"))|\(size)|\(color.hashValue)|\(shadow?.hashValue ?? 0)|\(outline?.hashValue ?? 0)|\(alignment)"
         return cached(key) {
-            PixelFont.render(lines, color: color, shadow: shadow, outline: outline, alignment: alignment)
+            PixelFont.fine(lines, size: size, color: color, shadow: shadow, outline: outline, alignment: alignment)
         }
     }
 
-    static func portrait(_ id: FighterID, expression: FaceExpression = .neutral, variant: Int = 0) -> UIImage {
-        cached("p|\(id.rawValue)|\(expression)|\(variant)") {
-            FighterArt.portrait(id, expression: expression, variant: variant)
-        }
+    // MARK: Fighters
+
+    private static var faces: [String: PixelImage] = [:]
+
+    static func face(_ id: FighterID, _ expression: FaceExpression, variant: Int = 0) -> PixelImage {
+        let key = "\(id.rawValue)|\(expression)|\(variant)"
+        if let found = faces[key] { return found }
+        let face = FighterArt.portrait(id, expression: expression, variant: variant)
+        faces[key] = face
+        return face
     }
 
-    /// The part of a sprite's canvas that a standing fighter occupies.
-    static let spriteCrop = (x: FighterArt.anchorX - 46, y: FighterArt.anchorY - 112, width: 104, height: 116)
-
-    static func sprite(_ id: FighterID, _ key: PoseKey, variant: Int = 0, ghost: Tint? = nil) -> UIImage {
-        cached("s|\(id.rawValue)|\(key.action)|\(key.frame)|\(variant)|\(ghost?.hashValue ?? 0)") {
-            var image = FighterArt.sprite(id, key, variant: variant)
-            if let ghost { image = EffectArt.ghost(of: image, tint: ghost) }
-            let crop = spriteCrop
-            return image.cropped(x: crop.x, y: crop.y, width: crop.width, height: crop.height)
-        }
+    /// A face `size` pixels across.
+    static func portrait(_ id: FighterID, size: Int, expression: FaceExpression = .neutral, variant: Int = 0) -> UIImage {
+        cached("p|\(id.rawValue)|\(size)|\(expression)|\(variant)") { face(id, expression, variant: variant).shrunk(to: size) }
     }
+
+    /// The last few fighters whose drawings a menu has shown.
+    private static var sheets: [FighterSheet] = []
+
+    private static func sheet(_ id: FighterID) -> FighterSheet {
+        if let found = sheets.first(where: { $0.id == id }) { return found }
+        let sheet = FighterArt.sheet(id)
+        sheets = Array(([sheet] + sheets).prefix(4))
+        return sheet
+    }
+
+    /// One drawing, and where its top left corner is from the point between the feet.
+    struct Figure {
+        let image: UIImage
+        let left: Int
+        let top: Int
+    }
+
+    static func figure(_ id: FighterID, _ key: PoseKey, variant: Int = 0, ghost: Tint? = nil) -> Figure {
+        let sheet = sheet(id), place = sheet.place(key)
+        let image = cached("s|\(id.rawValue)|\(key.action)|\(key.frame)|\(variant)|\(ghost?.hashValue ?? 0)") {
+            let drawn = sheet.image(key, variant: variant).image
+            return ghost.map { EffectArt.ghost(of: drawn, tint: $0) } ?? drawn
+        }
+        return Figure(image: image, left: place.left, top: place.top)
+    }
+
+    // MARK: Stages
 
     /// A stage as one picture, for the menus and conversations.
     static func backdrop(_ stage: StageID) -> UIImage {
-        cached(backdropKey(stage)) { StageArt.scene(stage).still() }
+        cached(backdropKey(stage)) { backdropImage(stage) }
+    }
+
+    private nonisolated static func backdropImage(_ stage: StageID) -> PixelImage {
+        // Only the part that is painted all the way across.
+        StageArt.scene(stage).still().cropped(x: 0, y: 72, width: StageArt.width, height: StageArt.bottomRow - 72)
     }
 
     private static func backdropKey(_ stage: StageID) -> String { "b|\(stage.rawValue)" }
 
-    /// Draws the backdrops away from the main thread, so that no screen waits for one.
+    /// Puts the backdrops together away from the main thread, so that no screen waits for one.
     static func warmBackdrops() async {
         for stage in StageID.allCases where cache.object(forKey: backdropKey(stage) as NSString) == nil {
-            let image = await Task.detached(priority: .utility) { StageArt.scene(stage).still() }.value
-            cache.setObject(image.uiImage, forKey: backdropKey(stage) as NSString)
+            let image = await Task.detached(priority: .utility) { backdropImage(stage) }.value
+            keep(image.uiImage, backdropKey(stage))
         }
     }
 }

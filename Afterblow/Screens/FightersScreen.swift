@@ -8,12 +8,14 @@ struct FightersScreen: View {
     @EnvironmentObject private var model: AppModel
     @State private var selected = FighterID.juno
     @State private var secondColors = false
+    /// A move somebody asked to see, and when.
+    @State private var shown: (slot: MoveSlot, since: Date)?
 
     var body: some View {
         GeometryReader { proxy in
             let tile = min(64, max(42, ((proxy.size.height - 92) / 5).rounded(.down)))
             ZStack {
-                Backdrop(stage: .station, dim: 0.7)
+                Backdrop(stage: .frost, dim: 0.7)
                 VStack(alignment: .leading, spacing: 8) {
                     MenuBar(title: "Fighters", back: { model.go(.title, .back) })
                     HStack(alignment: .top, spacing: 12) {
@@ -45,6 +47,7 @@ struct FightersScreen: View {
             model.click()
             selected = id
             secondColors = false
+            shown = nil
         } label: {
             PortraitFrame(fighter: id, scale: tile / 64, selected: selected == id, locked: locked)
         }
@@ -56,7 +59,16 @@ struct FightersScreen: View {
     @ViewBuilder
     private var detail: some View {
         if model.availableFighters.contains(selected) {
-            ScrollView(.vertical, showsIndicators: false) { profile }
+            ScrollViewReader { scroll in
+                ScrollView(.vertical, showsIndicators: false) {
+                    profile { slot in
+                        model.click()
+                        shown = (slot, Date())
+                        // Up to where the fighter is, in case the list was scrolled down.
+                        withAnimation(.easeOut(duration: 0.2)) { scroll.scrollTo("fighter", anchor: .top) }
+                    }
+                }
+            }
         } else {
             VStack(spacing: 10) {
                 PixelText("?", scale: 8, color: Theme.muted)
@@ -67,18 +79,20 @@ struct FightersScreen: View {
         }
     }
 
-    private var profile: some View {
+    private func profile(show: @escaping (MoveSlot) -> Void) -> some View {
         let spec = selected.spec
         let record = model.profile.record(of: selected)
         let owned = model.hasSecondColors(selected)
         let variant = secondColors && owned ? 1 : 0
         return VStack(alignment: .leading, spacing: 7) {
             HStack(alignment: .bottom, spacing: 12) {
-                FighterSpriteView(
-                    fighter: selected, actions: [.idle, .jab, .cross, .finisher, .idle, .heavy, .cast, .victory],
-                    variant: variant, scale: 1.5
-                )
-                .id("\(selected.rawValue)-\(variant)")
+                if let shown {
+                    FighterSpriteView(
+                        routine: Routine(selected, [.stand(6), .move(shown.slot), .stand(50)]), variant: variant, scale: 1.5,
+                        start: shown.since)
+                } else {
+                    FighterSpriteView(routine: .everything(selected), variant: variant, scale: 1.5)
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     PixelText(spec.name, scale: 2, width: 140)
                     PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(selected, variant: variant)),
@@ -89,9 +103,10 @@ struct FightersScreen: View {
                     PixelText("\(record.wins) won of \(record.matches)", scale: 1.5, color: Theme.muted)
                 }
             }
+            .id("fighter")
             PixelText(spec.bio, scale: 1.5, width: detailWidth)
             PixelText("Would change: \(spec.regret)", scale: 1.5, color: Theme.cyan, width: detailWidth)
-            MoveList(fighter: selected, width: detailWidth)
+            MoveList(fighter: selected, width: detailWidth, show: show)
             if owned {
                 ChoiceRow(label: "Colors", choices: [(false, "First"), (true, "Second")], selection: secondColors,
                           labelWidth: 62) { value in

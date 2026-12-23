@@ -13,7 +13,7 @@ SWIFT_TEST = swift test --package-path Packages/AfterblowKit --scratch-path "$(B
 # The reports and pictures below draw or play a lot, so they run optimised.
 FAST = -c release -Xswiftc -enable-testing
 
-.PHONY: help run test test-sim check balance sprites clean
+.PHONY: help run test test-sim test-ui check balance sprites clean
 
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "make %-10s %s\n", $$1, $$2 }' Makefile
@@ -33,6 +33,10 @@ test: ## Rules, data, store, sound and art tests. No simulator, takes seconds
 
 test-sim: ## The same tests on an iPhone simulator, as Product > Test does in Xcode
 	@device=$$(Scripts/simulator.sh "$(DEVICE)") && $(XCODEBUILD) -destination "id=$$device" -quiet test && echo "All tests passed"
+
+test-ui: ## Only the tests that play the game on a simulator. Pictures go to Screenshots/
+	@device=$$(Scripts/simulator.sh "$(DEVICE)") && \
+	$(XCODEBUILD) -destination "id=$$device" -only-testing:AfterblowUITests -quiet test && echo "All tests passed"
 
 check: ## Compile the release build for a real iPhone, without signing it
 	$(XCODEBUILD) -configuration Release -destination 'generic/platform=iOS' -quiet build CODE_SIGNING_ALLOWED=NO

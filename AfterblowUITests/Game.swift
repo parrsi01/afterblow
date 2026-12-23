@@ -1,0 +1,76 @@
+import UIKit
+import XCTest
+
+/// The game as a player's thumbs know it: starts it, presses its buttons, takes pictures.
+///
+/// Every start is with an empty save that is never written to disk, so no test sees what
+/// another one did. Pictures go into the test report. On a simulator they are also written
+/// to `Screenshots/<device>` next to the project, where other tools can look at them.
+@MainActor
+struct Game {
+    let app = XCUIApplication()
+    private let test: XCTestCase
+
+    /// See `AppConfiguration` for the arguments.
+    init(_ test: XCTestCase, _ arguments: String...) {
+        self.test = test
+        app.launchArguments = ["-temporaryProfile"] + arguments
+        app.launch()
+    }
+
+    // MARK: Pressing things
+
+    func button(_ name: String) -> XCUIElement { app.buttons[name].firstMatch }
+
+    /// A button whose label begins like this, for those that say more than their name.
+    func button(startingWith start: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", start)).firstMatch
+    }
+
+    func expect(_ name: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(button(name).waitForExistence(timeout: seconds), "There is no button called \(name)", file: file, line: line)
+    }
+
+    func tap(_ name: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        expect(name, within: seconds, file: file, line: line)
+        button(name).tap()
+    }
+
+    /// Somewhere on the screen, in shares of its width and height.
+    func tapScreen(_ x: CGFloat = 0.5, _ y: CGFloat = 0.5) { point(x, y).tap() }
+
+    private func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+    }
+
+    /// Pushes the stick and holds it there.
+    func push(right: CGFloat = 0, up: CGFloat = 0, for seconds: TimeInterval) {
+        let stick = button("Stick").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let there = stick.withOffset(CGVector(dx: right * 40, dy: -up * 40))
+        stick.press(forDuration: 0.02, thenDragTo: there, withVelocity: .fast, thenHoldForDuration: seconds)
+    }
+
+    func wait(_ seconds: TimeInterval) { _ = XCTWaiter.wait(for: [XCTestExpectation(description: "time passes")], timeout: seconds) }
+
+    // MARK: Pictures
+
+    func photograph(_ name: String) {
+        let shot = app.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        test.add(attachment)
+        #if targetEnvironment(simulator)
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Screenshots", isDirectory: true)
+            .appendingPathComponent(UIDevice.current.name, isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Drawn once more, because a landscape picture may come lying on its side.
+        let image = shot.image
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        let upright = UIGraphicsImageRenderer(size: image.size, format: format).pngData { _ in image.draw(at: .zero) }
+        try? upright.write(to: folder.appendingPathComponent(name + ".png"))
+        #endif
+    }
+}

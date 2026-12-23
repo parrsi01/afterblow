@@ -8,7 +8,7 @@ struct StoryScreen: View {
 
     var body: some View {
         ZStack {
-            Backdrop(stage: .bridge, dim: 0.62)
+            Backdrop(stage: .garden, dim: 0.62)
             VStack(alignment: .leading, spacing: 8) {
                 MenuBar(title: "Story", back: { model.go(.title, .back) }) {
                     CycleRow(
@@ -54,7 +54,7 @@ struct StoryScreen: View {
                         extraCard("Midnight", "How it ended") {
                             model.click(.confirm)
                             model.show(.conversation(Conversation(
-                                lines: Story.epilogue, stage: .clockworks, left: .juno, right: .warden,
+                                lines: Story.epilogue, stage: .clock, left: .juno, right: .warden,
                                 next: .story, title: "Midnight")))
                         }
                     }

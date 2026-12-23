@@ -223,6 +223,7 @@ extension Match {
             victim.vx = hit.push * hit.direction
         }
         victim.crouched = false
+        victim.jolted = hit.heavy || hit.hitstun >= 21
         fighters[side] = victim
         if hit.pulls { pull(side, toward: attacker) }
         if direct {
@@ -231,6 +232,10 @@ extension Match {
         }
         gain(attacker: attacker, victim: side, damage: damage)
         freeze = max(freeze, finished ? 24 : (hit.heavy ? 9 : 6))
+        if hit.isThrow {
+            holder = attacker
+            freeze = Self.holdTicks
+        }
         events.append(.hit(victim: side, x: contact.x, y: contact.y, damage: damage, heavy: hit.heavy, fromEcho: fromEcho, slot: hit.slot))
     }
 
@@ -287,7 +292,7 @@ extension Match {
 
     private mutating func pull(_ victim: Int, toward attacker: Int) {
         let puller = fighters[attacker]
-        let gap = (puller.spec.width + fighters[victim].spec.width) / 2 + 4
+        let gap = (puller.spec.width + fighters[victim].spec.width) / 2 + Arena.elbowRoom + 2
         let side: Double = fighters[victim].x >= puller.x ? 1 : -1
         fighters[victim].x = clampX(puller.x + side * gap, fighters[victim])
     }
@@ -302,8 +307,9 @@ extension Match {
     mutating func arrange(previous: [Double]) {
         var a = fighters[0]
         var b = fighters[1]
-        // Bodies do not pass through each other on the ground.
-        let room = (a.spec.width + b.spec.width) / 2 - 2
+        // Bodies do not pass through each other on the ground, and keep an elbow's width apart,
+        // so that a fist ends on somebody's chin and not behind it.
+        let room = (a.spec.width + b.spec.width) / 2 + Arena.elbowRoom
         let solid: (Fighter) -> Bool = { $0.stance != .down && $0.stance != .defeat }
         if solid(a), solid(b), abs(a.y - b.y) < 36, abs(a.x - b.x) < room {
             let overlap = room - abs(a.x - b.x)

@@ -44,6 +44,13 @@
         "identifier" : "AfterblowSoundTests",
         "name" : "AfterblowSoundTests"
       }
+    },
+    {
+      "target" : {
+        "containerPath" : "container:Afterblow.xcodeproj",
+        "identifier" : "AFB100000000000000000080",
+        "name" : "AfterblowUITests"
+      }
     }
   ],
   "version" : 1

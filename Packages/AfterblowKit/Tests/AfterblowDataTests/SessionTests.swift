@@ -58,7 +58,7 @@ struct PlanTests {
 struct SessionTests {
     private func plan(_ kind: FightKind = .watch, seed: UInt64 = 3) -> FightPlan {
         FightPlan(kind: kind, setup: MatchSetup(first: .juno, second: .bram, roundsToWin: 1, seed: seed),
-                  skill: .hard, stage: .market)
+                  skill: .hard, stage: .mill)
     }
 
     /// Ten minutes of ticks is far longer than any match.
@@ -82,7 +82,7 @@ struct SessionTests {
         var training = FightSession(plan: FightPlan(
             kind: .training,
             setup: MatchSetup(first: .juno, second: .bram, roundSeconds: 0, training: true, seed: 2),
-            skill: .hard, stage: .market))
+            skill: .hard, stage: .mill))
         let health = training.match.fighters[0].health
         for _ in 0..<900 { training.advance([]) }
         #expect(training.match.fighters[0].health == health)

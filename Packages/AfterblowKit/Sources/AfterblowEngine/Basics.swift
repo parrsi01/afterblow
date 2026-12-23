@@ -4,6 +4,8 @@ public enum Arena {
     public static let halfWidth: Double = 232
     /// Fighters cannot drift further apart than the narrowest screen can show.
     public static let maxSeparation: Double = 320
+    /// The least room between two bodies on the ground.
+    static let elbowRoom: Double = 6
     public static let gravity: Double = 0.36
     public static let ticksPerSecond = 60
     public static let startOffset: Double = 62
@@ -121,16 +123,28 @@ public struct Buttons: OptionSet, Sendable, Hashable {
 
 /// Where a fight is set. The simulation treats every stage the same.
 public enum StageID: String, Sendable, CaseIterable, Codable {
-    case rooftop, market, harbor, bridge, station, clockworks
+    case mill, cove, fair, garden, frost, clock
 
     public var title: String {
         switch self {
-        case .rooftop: "Clocktower Rooftop"
-        case .market: "Night Market"
-        case .harbor: "Harbor Cranes"
-        case .bridge: "Lamplit Bridge"
-        case .station: "Winter Station"
-        case .clockworks: "The Clockworks"
+        case .mill: "Miller's Hill"
+        case .cove: "Lantern Cove"
+        case .fair: "Moonrise Fair"
+        case .garden: "Maple Garden"
+        case .frost: "Comet Peak"
+        case .clock: "Heart of the Clock"
         }
+    }
+
+    /// Also reads the names stages had in the first version, so that old settings still load.
+    public init(from decoder: any Decoder) throws {
+        let name = try decoder.singleValueContainer().decode(String.self)
+        let old: [String: StageID] = [
+            "market": .fair, "rooftop": .fair, "harbor": .cove, "bridge": .garden, "station": .frost, "clockworks": .clock,
+        ]
+        guard let found = StageID(rawValue: name) ?? old[name] else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "No stage called \(name)."))
+        }
+        self = found
     }
 }

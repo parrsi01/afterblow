@@ -24,7 +24,6 @@ final class AppModel: ObservableObject {
     let textures = Textures()
     let gameCenter: GameCenter
 
-
     private let profiles: ProfileStore
     private let saver: ProfileSaver
     private var revision = 0
@@ -78,9 +77,9 @@ final class AppModel: ObservableObject {
         async let picturesAreReady: Void = Pictures.warmBackdrops()
         _ = await (soundIsReady, storeIsReady, picturesAreReady)
         #if DEBUG
-        if configuration.startsWatching {
-            var choice = profile.freestyle
-            choice.mode = .watch
+        if configuration.startsWatching || configuration.bout != nil {
+            var choice = configuration.bout ?? profile.freestyle
+            if configuration.startsWatching { choice.mode = .watch }
             fight(freestyle: choice)
         }
         #endif
@@ -123,7 +122,6 @@ final class AppModel: ObservableObject {
             gameCenter.authenticate()
         }
         sound.areEffectsEnabled = profile.settings.sound
-
         sound.isMusicEnabled = profile.settings.music
         haptics.isEnabled = profile.settings.haptics
     }
@@ -148,7 +146,7 @@ final class AppModel: ObservableObject {
         case .fight:
             break
         case .conversation(let talk):
-            sound.music(talk.stage == .clockworks ? .midnight : .tollhaven)
+            sound.music(talk.stage == .clock ? .midnight : .tollhaven)
         case .versus:
             sound.music(nil)
         default:
@@ -181,7 +179,7 @@ final class AppModel: ObservableObject {
     func playPrologue() {
         update { $0.seenPrologue = true }
         show(.conversation(Conversation(
-            lines: Story.prologue, stage: .rooftop, next: .story, title: "Prologue")))
+            lines: Story.prologue, stage: .cove, next: .story, title: "Prologue")))
     }
 
     func open(chapter: Chapter) {
@@ -204,7 +202,7 @@ final class AppModel: ObservableObject {
             show(.story)
         case .epilogue:
             show(.conversation(Conversation(
-                lines: Story.epilogue, stage: .clockworks, left: .juno, right: .warden, next: .title,
+                lines: Story.epilogue, stage: .clock, left: .juno, right: .warden, next: .title,
                 title: "Midnight")))
         case .title:
             show(.title)

@@ -29,76 +29,102 @@ struct PixelText: View {
     }
 
     var body: some View {
-        // Wrapped at the size it will really be drawn, which may be a little over `scale`.
-        let sharp = Sharp.scale(scale, on: displayScale)
-        let lines = width.map { PixelFont.wrap(text, width: max(20, Int($0 / sharp) - 3)) }
+        // Wrapped at the size it will really be drawn, which may be a little off `scale`.
+        let letters = Sharp.letters(scale, on: displayScale)
+        let lines = width.map { PixelFont.wrap(text, width: max(20, Int($0 / letters.unit) - 3)) }
             ?? text.components(separatedBy: "\n")
-        let image = Pictures.text(lines, color: color, shadow: shadow, outline: outline, alignment: alignment)
-        Image(uiImage: image)
-            .interpolation(.none)
-            .resizable()
-            .frame(width: image.size.width * sharp, height: image.size.height * sharp)
-            .accessibilityElement()
-            .accessibilityLabel(Text(text))
+        PixelPicture(image: Pictures.text(
+            lines, size: letters.size, color: color, shadow: shadow, outline: outline, alignment: alignment), label: text)
     }
 }
 
-/// Enlargements that land on whole screen pixels, so that no column comes out wider
-/// than its neighbour.
+/// Sizes that land on whole screen pixels, so that no column comes out wider than its
+/// neighbour. A `scale` is always points for each unit of the game.
 enum Sharp {
-    static func scale(_ scale: CGFloat, on display: CGFloat) -> CGFloat {
-        max(1, (scale * display).rounded()) / display
+    /// Points for each pixel of a picture that has `density` of them to a unit.
+    static func pixel(_ scale: CGFloat, density: CGFloat = 1, on display: CGFloat) -> CGFloat {
+        max(1, (scale * display / density).rounded()) / display
+    }
+
+    /// Letters are drawn at the screen's own resolution: how many pixels each one of the
+    /// font's gets, and how many points that makes.
+    static func letters(_ scale: CGFloat, on display: CGFloat) -> (size: Int, unit: CGFloat) {
+        let size = PixelFont.size(near: Double(scale * display))
+        return (size, CGFloat(size) / display)
     }
 }
 
 /// Any pixel picture, enlarged without blur.
 struct PixelPicture: View {
     let image: UIImage
-    var scale: CGFloat = 2
+    /// Points for each of its pixels; one pixel of the screen if left out.
+    var pixel: CGFloat?
     var flipped = false
+    /// What it says, for VoiceOver. A picture without words is left out there.
+    var label: String?
 
     @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        let sharp = Sharp.scale(scale, on: displayScale)
-        Image(uiImage: image)
+        if let label {
+            picture.accessibilityElement().accessibilityLabel(Text(label))
+        } else {
+            picture.accessibilityHidden(true)
+        }
+    }
+
+    private var picture: some View {
+        let pixel = pixel ?? 1 / displayScale
+        return Image(uiImage: image)
             .interpolation(.none)
             .resizable()
-            .frame(width: image.size.width * sharp, height: image.size.height * sharp)
-
+            .frame(width: image.size.width * pixel, height: image.size.height * pixel)
             .scaleEffect(x: flipped ? -1 : 1, y: 1)
-            .accessibilityHidden(true)
     }
 }
 
-/// A fighter breathing, punching or celebrating on a menu.
+/// A fighter breathing, punching or celebrating on a menu. Long kicks reach past its frame.
 struct FighterSpriteView: View {
-    let fighter: FighterID
-    var actions: [PoseKey.Action] = [.idle]
+    let routine: Routine
     var variant = 0
     var ghost: Tint?
     var scale: CGFloat = 2
     var flipped = false
+    /// When the routine began; a moment long ago keeps several in step.
+    var start = Date(timeIntervalSinceReferenceDate: 0)
+
+    /// Units kept free around a standing fighter.
+    static let room = (width: 84.0, height: 108.0)
+
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
-        TimelineView(.periodic(from: Date(timeIntervalSinceReferenceDate: 0), by: 0.14)) { timeline in
-            let key = key(at: timeline.date)
-            PixelPicture(image: Pictures.sprite(fighter, key, variant: variant, ghost: ghost), scale: scale, flipped: flipped)
+        let pixel = Sharp.pixel(scale, density: ArtScale.density, on: displayScale)
+        let width = Self.room.width * ArtScale.density * pixel, height = Self.room.height * ArtScale.density * pixel
+        TimelineView(.periodic(from: start, by: 1.0 / 30)) { timeline in
+            let figure = Pictures.figure(routine.fighter, pose(at: timeline.date), variant: variant, ghost: ghost)
+            let left = flipped ? -CGFloat(figure.left) - figure.image.size.width : CGFloat(figure.left)
+            Color.clear
+                .frame(width: width, height: height)
+                .overlay(alignment: .topLeading) {
+                    PixelPicture(image: figure.image, pixel: pixel, flipped: flipped)
+                        .fixedSize()
+                        .offset(x: width / 2 + left * pixel, y: height + CGFloat(figure.top) * pixel)
+                }
         }
+        .accessibilityHidden(true)
     }
 
-    /// Plays each action in turn; idle lasts longest.
-    private func key(at date: Date) -> PoseKey {
-        let lengths = actions.map { $0 == .idle ? PoseKey.count($0) * 3 : PoseKey.count($0) + 4 }
-        var step = Int(date.timeIntervalSinceReferenceDate / 0.14) % max(1, lengths.reduce(0, +))
-        for (action, length) in zip(actions, lengths) {
-            if step < length {
-                let count = PoseKey.count(action)
-                return PoseKey(action, action == .idle ? step % count : min(count - 1, step))
-            }
-            step -= length
-        }
-        return PoseKey(.idle)
+    private func pose(at date: Date) -> PoseKey {
+        if model.profile.settings.reducedMotion { return PoseKey(.idle) }
+        return routine.pose(at: Int(max(0, date.timeIntervalSince(start)) * 60))
+    }
+}
+
+extension FighterSpriteView {
+    init(fighter: FighterID, scale: CGFloat = 2, variant: Int = 0, flipped: Bool = false) {
+        self.init(routine: Routine(fighter), variant: variant, scale: scale, flipped: flipped)
     }
 }
 
@@ -107,12 +133,13 @@ struct Backdrop: View {
     let stage: StageID
     var dim = 0.45
 
+    @Environment(\.displayScale) private var displayScale
+
     var body: some View {
         GeometryReader { proxy in
-            Image(uiImage: Pictures.backdrop(stage))
-                .interpolation(.none)
-                .resizable()
-                .aspectRatio(contentMode: .fill)
+            let image = Pictures.backdrop(stage)
+            let fill = max(proxy.size.width / image.size.width, proxy.size.height / image.size.height)
+            PixelPicture(image: image, pixel: max(1, (fill * displayScale).rounded(.up)) / displayScale)
                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottom)
                 .clipped()
                 .overlay(Theme.night.color.opacity(dim))
@@ -125,14 +152,26 @@ struct Backdrop: View {
 /// A fighter's face in a frame of their colour.
 struct PortraitFrame: View {
     let fighter: FighterID
+    /// 1 is 64 points across.
     var scale: CGFloat = 1
     var selected = false
     var locked = false
     var variant = 0
     var expression: FaceExpression = .neutral
 
+    @Environment(\.displayScale) private var displayScale
+
+    /// Screen pixels for each of the picture's, and how many of those there are across.
+    private var measure: (block: CGFloat, size: Int) {
+        let wanted = 64 * scale * displayScale, most = CGFloat(FighterArt.portraitSize)
+        let block = max(displayScale >= 3 ? 2 : 1, (wanted * 0.88 / most).rounded(.up))
+        return (block, Int(min(most, (wanted / block).rounded())))
+    }
+
     var body: some View {
-        PixelPicture(image: Pictures.portrait(fighter, expression: expression, variant: variant), scale: scale)
+        let (block, size) = measure
+        PixelPicture(
+            image: Pictures.portrait(fighter, size: size, expression: expression, variant: variant), pixel: block / displayScale)
             .brightness(locked ? -1 : 0)
             .opacity(locked ? 0.7 : 1)
             .background(Tint(FighterArt.accent(fighter, variant: variant)).color.opacity(locked ? 0.08 : 0.28))
@@ -225,6 +264,7 @@ struct CycleRow<Value: Hashable>: View {
             .buttonStyle(PixelButtonStyle())
             .accessibilityLabel("\(label): \(current)")
             .accessibilityHint("Tap to change")
+            .accessibilityIdentifier(label)
         }
     }
 }
@@ -250,5 +290,6 @@ struct PixelSwitch: View {
         .buttonStyle(PixelButtonStyle())
         .accessibilityLabel(title)
         .accessibilityValue(isOn ? "On" : "Off")
+        .accessibilityIdentifier(title)
     }
 }

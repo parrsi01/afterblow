@@ -17,6 +17,7 @@ struct FightView: UIViewRepresentable {
 
     func updateUIView(_ view: FightSKView, context: Context) {
         view.fightScene.apply(settings)
+        view.describeControls()
         // A menu may have taken the keyboard away. A fight that is over leaves it alone,
         // so that a view on its way out cannot take it from the rematch.
         if !controller.isPaused, controller.outcome == nil, view.window != nil, !view.isFirstResponder {
@@ -36,7 +37,6 @@ final class FightSKView: SKView {
 
     init(controller: FightController, textures: Textures, settings: GameSettings) {
         fightScene = FightScene(controller: controller, textures: textures, settings: settings)
-
         input = controller.input
         onPause = { [weak controller] in controller?.pause() }
         super.init(frame: .zero)
@@ -62,6 +62,21 @@ final class FightSKView: SKView {
         super.layoutSubviews()
         guard bounds.width > 1, bounds.height > 1 else { return }
         fightScene.arrange(in: bounds.size, scale: contentScaleFactor, insets: safeAreaInsets)
+        describeControls()
+    }
+
+    /// The controls are drawn by SpriteKit, so VoiceOver and the automated tests have to be
+    /// told where they are.
+    func describeControls() {
+        guard bounds.width > 1 else { return }
+        isAccessibilityElement = false
+        accessibilityElements = fightScene.targets(in: bounds.size).map { target in
+            let element = UIAccessibilityElement(accessibilityContainer: self)
+            element.accessibilityLabel = target.name
+            element.accessibilityTraits = .button
+            element.accessibilityFrameInContainerSpace = target.frame
+            return element
+        }
     }
 
     override func safeAreaInsetsDidChange() {

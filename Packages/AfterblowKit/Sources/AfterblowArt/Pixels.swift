@@ -51,6 +51,21 @@ public struct PixelImage: Sendable, Equatable {
         pixels = Array(repeating: fill.packed, count: width * height)
     }
 
+    /// `pixels` are R, G, B, A in memory order, not premultiplied.
+    init(width: Int, height: Int, pixels: [UInt32]) {
+        precondition(pixels.count == width * height)
+        self.width = width
+        self.height = height
+        self.pixels = pixels
+    }
+
+    static func premultiplied(_ value: UInt32) -> UInt32 {
+        let alpha = value >> 24
+        guard alpha < 255 else { return value }
+        func part(_ shift: UInt32) -> UInt32 { (((value >> shift & 255) * alpha + 127) / 255) << shift }
+        return part(0) | part(8) | part(16) | alpha << 24
+    }
+
     @inline(__always)
     public func contains(_ x: Int, _ y: Int) -> Bool { x >= 0 && y >= 0 && x < width && y < height }
 
@@ -61,6 +76,11 @@ public struct PixelImage: Sendable, Equatable {
 
     public func isOpaque(_ x: Int, _ y: Int) -> Bool {
         contains(x, y) && pixels[y * width + x] >> 24 > 0
+    }
+
+    /// All four neighbours are visible too.
+    func isSurrounded(_ x: Int, _ y: Int) -> Bool {
+        isOpaque(x - 1, y) && isOpaque(x + 1, y) && isOpaque(x, y - 1) && isOpaque(x, y + 1)
     }
 
     /// Paints over what is there, honouring alpha.
@@ -91,10 +111,27 @@ public struct PixelImage: Sendable, Equatable {
     }
 
     public mutating func draw(_ image: PixelImage, x: Int, y: Int, mirrored: Bool = false) {
+        guard mirrored else { return draw(image, rows: 0..<image.height, x: x, y: y) }
         for row in 0..<image.height {
             for column in 0..<image.width {
                 let value = image.pixels[row * image.width + (mirrored ? image.width - 1 - column : column)]
                 if value >> 24 > 0 { blend(x + column, y + row, Tint(packed: value)) }
+            }
+        }
+    }
+
+    /// Copies some rows of a picture whose top left corner is at (x, y), leaving out what is
+    /// see-through.
+    mutating func draw(_ image: PixelImage, rows: Range<Int>, x: Int, y: Int) {
+        let first = max(0, -x), last = min(image.width, width - x)
+        guard first < last else { return }
+        for row in rows where y + row >= 0 && y + row < height {
+            let from = row * image.width, to = (y + row) * width + x
+            for column in first..<last {
+                let value = image.pixels[from + column]
+                if value >> 24 == 255 { pixels[to + column] = value } else if value >> 24 > 0 {
+                    blend(x + column, y + row, Tint(packed: value))
+                }
             }
         }
     }
@@ -123,7 +160,6 @@ public struct PixelImage: Sendable, Equatable {
     }
 
     /// The smallest rectangle holding every visible pixel.
-
     public var bounds: (x: Int, y: Int, width: Int, height: Int)? {
         var minX = width, minY = height, maxX = -1, maxY = -1
         for y in 0..<height {
@@ -143,6 +179,34 @@ public struct PixelImage: Sendable, Equatable {
         return result
     }
 
+    /// A square picture made smaller, each pixel the average of what it covers.
+    public func shrunk(to size: Int) -> PixelImage {
+        guard size < width, size > 0 else { return self }
+        var result = PixelImage(width: size, height: size)
+        let step = Double(width) / Double(size)
+        for y in 0..<size {
+            for x in 0..<size {
+                var r = 0.0, g = 0.0, b = 0.0, a = 0.0, area = 0.0
+                let x0 = Double(x) * step, x1 = x0 + step, y0 = Double(y) * step, y1 = y0 + step
+                for row in Int(y0)..<min(height, Int(y1.rounded(.up))) {
+                    let tall = min(y1, Double(row + 1)) - max(y0, Double(row))
+                    for column in Int(x0)..<min(width, Int(x1.rounded(.up))) {
+                        let part = (min(x1, Double(column + 1)) - max(x0, Double(column))) * tall
+                        let tint = self[column, row], solid = part * Double(tint.a)
+                        r += Double(tint.r) * solid
+                        g += Double(tint.g) * solid
+                        b += Double(tint.b) * solid
+                        a += solid
+                        area += part
+                    }
+                }
+                guard a > 0, area > 0 else { continue }
+                result[x, y] = Tint(UInt8(r / a), UInt8(g / a), UInt8(b / a), UInt8(min(255, a / area)))
+            }
+        }
+        return result
+    }
+
     /// Every pixel repeated `factor` times each way, for pictures that leave the game.
     public func scaled(by factor: Int) -> PixelImage {
         guard factor > 1 else { return self }
@@ -155,18 +219,78 @@ public struct PixelImage: Sendable, Equatable {
         return result
     }
 
-    /// Premultiplied RGBA bytes, the form image libraries want.
-
-    public var premultipliedBytes: [UInt8] {
-        var bytes = [UInt8](repeating: 0, count: pixels.count * 4)
-        for (index, value) in pixels.enumerated() {
-            let tint = Tint(packed: value)
-            let alpha = Int(tint.a)
-            bytes[index * 4] = UInt8((Int(tint.r) * alpha + 127) / 255)
-            bytes[index * 4 + 1] = UInt8((Int(tint.g) * alpha + 127) / 255)
-            bytes[index * 4 + 2] = UInt8((Int(tint.b) * alpha + 127) / 255)
-            bytes[index * 4 + 3] = tint.a
+    /// Twice the size with diagonal steps smoothed over: each pixel becomes four, and a
+    /// corner takes its neighbours' colour where those two agree (the Scale2x rule).
+    public func smoothed() -> PixelImage {
+        var result = PixelImage(width: width * 2, height: height * 2)
+        func at(_ x: Int, _ y: Int) -> UInt32 { contains(x, y) ? pixels[y * width + x] : 0 }
+        for y in 0..<height {
+            for x in 0..<width {
+                let own = at(x, y), up = at(x, y - 1), down = at(x, y + 1), left = at(x - 1, y), right = at(x + 1, y)
+                let split = up != down && left != right
+                let to = y * 2 * result.width + x * 2
+                result.pixels[to] = split && left == up ? left : own
+                result.pixels[to + 1] = split && up == right ? right : own
+                result.pixels[to + result.width] = split && left == down ? left : own
+                result.pixels[to + result.width + 1] = split && down == right ? right : own
+            }
         }
-        return bytes
+        return result
+    }
+
+    /// Three times the size by the same idea (the Scale3x rule).
+    public func smoothedThreefold() -> PixelImage {
+        var result = PixelImage(width: width * 3, height: height * 3)
+        func at(_ x: Int, _ y: Int) -> UInt32 { contains(x, y) ? pixels[y * width + x] : 0 }
+        for y in 0..<height {
+            for x in 0..<width {
+                let own = at(x, y), up = at(x, y - 1), down = at(x, y + 1), left = at(x - 1, y), right = at(x + 1, y)
+                var nine = [UInt32](repeating: own, count: 9)
+                if up != down && left != right {
+                    let a = at(x - 1, y - 1), c = at(x + 1, y - 1), g = at(x - 1, y + 1), i = at(x + 1, y + 1)
+                    if left == up { nine[0] = left }
+                    if (left == up && own != c) || (up == right && own != a) { nine[1] = up }
+                    if up == right { nine[2] = right }
+                    if (left == up && own != g) || (left == down && own != a) { nine[3] = left }
+                    if (up == right && own != i) || (down == right && own != c) { nine[5] = right }
+                    if left == down { nine[6] = left }
+                    if (left == down && own != i) || (down == right && own != g) { nine[7] = down }
+                    if down == right { nine[8] = right }
+                }
+                for row in 0..<3 {
+                    let to = (y * 3 + row) * result.width + x * 3
+                    for column in 0..<3 { result.pixels[to + column] = nine[row * 3 + column] }
+                }
+            }
+        }
+        return result
+    }
+
+    /// `factor` times the size with rounded corners, for factors made of twos and threes.
+    func rounded(_ factor: Int) -> PixelImage {
+        var image = self, left = factor
+        while left % 2 == 0 {
+            image = image.smoothed()
+            left /= 2
+        }
+        while left % 3 == 0 {
+            image = image.smoothedThreefold()
+            left /= 3
+        }
+        return image
+    }
+
+    /// Premultiplied RGBA bytes, the form image libraries want.
+    public var premultipliedBytes: [UInt8] {
+        [UInt8](unsafeUninitializedCapacity: pixels.count * 4) { output, count in
+            count = pixels.count * 4
+            for (index, value) in pixels.enumerated() {
+                let packed = Self.premultiplied(value)
+                output[index * 4] = UInt8(truncatingIfNeeded: packed)
+                output[index * 4 + 1] = UInt8(truncatingIfNeeded: packed >> 8)
+                output[index * 4 + 2] = UInt8(truncatingIfNeeded: packed >> 16)
+                output[index * 4 + 3] = UInt8(truncatingIfNeeded: packed >> 24)
+            }
+        }
     }
 }

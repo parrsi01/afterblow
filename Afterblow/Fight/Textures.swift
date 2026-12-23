@@ -4,155 +4,243 @@ import AfterblowEngine
 import Foundation
 import SpriteKit
 
-
-/// Every picture one fight needs, drawn the first time it is asked for and then kept.
+/// Every picture one fight needs, made the first time it is asked for and then kept.
+///
+/// The two fighters and the stage come off large pages, one texture each, so that the
+/// graphics chip hardly has to change pictures while it draws.
 @MainActor
 final class Textures {
-    enum Key: Hashable {
-        case sprite(FighterID, PoseKey, variant: Int)
-        case ghost(FighterID, PoseKey, variant: Int, side: Int, phase: Int)
-        case flash(FighterID, PoseKey, variant: Int)
-        case projectile(Visual, frame: Int, width: Int, height: Int, ghost: Int?)
-        case beam(Visual, length: Int, frame: Int, ghost: Int?)
-        case burst(Visual, radius: Int, frame: Int, ghost: Int?)
-        case spark(EffectArt.Spark, frame: Int)
-        case pickup(PickupKind)
-        case portrait(FighterID, variant: Int, size: Int, fierce: Bool)
-        case text(String, color: Tint, outline: Bool)
-        case disc(radius: Int, fill: Tint, edge: Tint, level: Int)
-        case glow(radius: Int, color: Tint)
-        case shadow
+    /// A picture ready to show: which point of it goes to its place, and its size in pixels.
+    struct Cel {
+        let texture: SKTexture
+        let anchor: CGPoint
+        let size: CGSize
     }
 
-    private var cache: [Key: SKTexture] = [:]
-    /// The two fighters' poses as pictures, kept for the ghosts and flashes made from them.
-    private var poses: [Key: PixelImage] = [:]
-    private var scene: (id: StageID, scene: StageArt.Scene)?
+    /// Pieces of the bars and buttons. Lengths are pixels; two of them make one unit of the
+    /// layout in `FightHUD` and `TouchControls`.
+    enum Piece: Hashable {
+        case portrait(FighterID, variant: Int, size: Int, fierce: Bool)
+        case text(String, size: Int, color: Tint, outline: Bool)
+        case disc(radius: Int, fill: Tint, edge: Tint, level: Int)
+        case fill(Tint, height: Int)
+        case frame(width: Int, height: Int, edge: Tint)
+        case glow(radius: Int, color: Tint)
+        case rays(Tint, frame: Int)
+    }
 
-    subscript(key: Key) -> SKTexture {
-        if let found = cache[key] { return found }
-        let texture = picture(for: key).texture
-        cache[key] = texture
+    /// One fighter in one colour set.
+    private struct Cast {
+        let sheet: FighterSheet
+        let cels: [PoseKey: Cel]
+    }
+
+    private struct Role: Hashable {
+        let id: FighterID
+        let variant: Int
+    }
+
+    /// A stage with a texture for each of its pictures.
+    struct Stage {
+        let scene: StageArt.Scene
+        /// By the picture's number in the stage's file.
+        let cels: [Int: Cel]
+    }
+
+    private var cast: [Role: Cast] = [:]
+    private var props: [Prop.Picture: Cel] = [:]
+    private var pieces: [Piece: SKTexture] = [:]
+    private var set: Stage?
+
+    // MARK: Looking things up
+
+    subscript(piece: Piece) -> SKTexture {
+        if let found = pieces[piece] { return found }
+        let texture = Self.draw(piece).texture
+        pieces[piece] = texture
         return texture
     }
 
-    /// The stage of a fight, drawn ahead by `prepare`.
-    func stage(_ id: StageID) -> StageArt.Scene {
-        if let scene, scene.id == id { return scene.scene }
-        let made = StageArt.scene(id)
-        scene = (id, made)
+    subscript(picture: Prop.Picture) -> Cel {
+        if case .sprite(let id, let key, let variant) = picture, let cel = role(id, variant).cels[key] { return cel }
+        if let found = props[picture] { return found }
+        let cel = make(picture)
+        props[picture] = cel
+        return cel
+    }
+
+    private func role(_ id: FighterID, _ variant: Int) -> Cast {
+        let role = Role(id: id, variant: variant)
+        if let found = cast[role] { return found }
+        let sheet = FighterArt.sheet(id)
+        let made = Self.cast(sheet, sheet.page(variant: variant))
+        cast[role] = made
         return made
     }
 
-    private func picture(for key: Key) -> PixelImage {
-        switch key {
-        case .sprite(let id, let pose, let variant):
-            return posed(id, pose, variant)
-        case .ghost(let id, let pose, let variant, let side, let phase):
-            return EffectArt.ghost(of: posed(id, pose, variant), tint: Theme.echo(side: side), phase: phase)
-        case .flash(let id, let pose, let variant):
-            return posed(id, pose, variant).silhouette(Tint(0xFFF8E8))
+    private func make(_ picture: Prop.Picture) -> Cel {
+        switch picture {
+        case .sprite(let id, let key, let variant), .flash(let id, let key, let variant), .trace(let id, let key, let variant),
+             .ghost(let id, let key, let variant, _, _):
+            // Measured from the feet, like the drawing it is made from.
+            let drawn = role(id, variant).sheet.image(key, variant: variant)
+            let image = EffectArt.image(for: picture) { _, _, _ in drawn.image }
+            return Cel(texture: image.texture, anchor: Self.anchor(drawn.left, drawn.top, image.width, image.height),
+                       size: CGSize(width: image.width, height: image.height))
         default:
-            return Self.draw(key)
+            let image = EffectArt.image(for: picture) { _, _, _ in PixelImage(width: 1, height: 1) }
+            let isBeam = if case .beam = picture { true } else { false }
+            return Cel(texture: image.texture, anchor: CGPoint(x: isBeam ? 0 : 0.5, y: 0.5),
+                       size: CGSize(width: image.width, height: image.height))
         }
     }
 
-    private func posed(_ id: FighterID, _ pose: PoseKey, _ variant: Int) -> PixelImage {
-        let key = Key.sprite(id, pose, variant: variant)
-        if let found = poses[key] { return found }
-        let drawn = Self.draw(key)
-        poses[key] = drawn
-        return drawn
+    /// Where the measuring point lies, as a share of the picture. SpriteKit counts upwards.
+    private static func anchor(_ left: Int, _ top: Int, _ width: Int, _ height: Int) -> CGPoint {
+        CGPoint(x: -CGFloat(left) / CGFloat(width), y: CGFloat(height + top) / CGFloat(height))
     }
 
-    /// Draws the stage and the two fighters' poses before the fight starts, away from the
-    /// main thread, and lets go of the fighters who are no longer on screen.
+    private static func cut(_ page: SKTexture, _ width: Int, _ height: Int, x: Int, y: Int, w: Int, h: Int) -> SKTexture {
+        let texture = SKTexture(
+            rect: CGRect(x: CGFloat(x) / CGFloat(width), y: 1 - CGFloat(y + h) / CGFloat(height),
+                         width: CGFloat(w) / CGFloat(width), height: CGFloat(h) / CGFloat(height)), in: page)
+        texture.filteringMode = .nearest
+        return texture
+    }
+
+    private static func cast(_ sheet: FighterSheet, _ made: (page: ArtFile.Page, cels: [PoseKey: FighterSheet.Cel])) -> Cast {
+        let page = made.page.texture
+        return Cast(sheet: sheet, cels: made.cels.mapValues { cel in
+            Cel(texture: cut(page, made.page.width, made.page.height, x: cel.x, y: cel.y, w: cel.width, h: cel.height),
+                anchor: anchor(cel.left, cel.top, cel.width, cel.height), size: CGSize(width: cel.width, height: cel.height))
+        })
+    }
+
+    // MARK: Stages
+
+    /// The stage of a fight, unpacked ahead by `prepare`.
+    func stage(_ id: StageID) -> Stage {
+        if let set, set.scene.id == id { return set }
+        let scene = StageArt.scene(id)
+        let made = Self.stage(scene, Self.pages(of: scene))
+        set = made
+        return made
+    }
+
+    private struct StagePage: Sendable {
+        let pictures: [Int]
+        let page: ArtFile.Page
+    }
+
+    /// A page for each layer, and one for all the pictures of each moving thing.
+    private nonisolated static func pages(of scene: StageArt.Scene) -> [StagePage] {
+        var groups = scene.plan.layers.map { [$0.picture] }
+        groups += scene.plan.actors.map { Array(Set($0.frames + $0.cheers)).sorted() }
+        return groups.map { pictures in
+            let sizes = pictures.map { scene.file.pictures[$0] }
+            let area = sizes.reduce(0) { $0 + ($1.width + 1) * ($1.height + 1) }
+            let widest = (sizes.map(\.width).max() ?? 1) + 2
+            let width = pictures.count == 1 ? widest : min(2048, max(widest, Int((Double(area) * 1.2).squareRoot())))
+            return StagePage(pictures: pictures, page: scene.file.page(pictures, width: width))
+        }
+    }
+
+    private static func stage(_ scene: StageArt.Scene, _ pages: [StagePage]) -> Stage {
+        var cels: [Int: Cel] = [:]
+        for entry in pages {
+            let page = entry.page.texture
+            for (slot, index) in entry.pictures.enumerated() {
+                let picture = scene.file.pictures[index], place = entry.page.places[slot]
+                cels[index] = Cel(
+                    texture: cut(page, entry.page.width, entry.page.height, x: place.x, y: place.y, w: picture.width, h: picture.height),
+                    anchor: CGPoint(x: 0, y: 1), size: CGSize(width: picture.width, height: picture.height))
+            }
+        }
+        return Stage(scene: scene, cels: cels)
+    }
+
+    // MARK: Getting ready
+
+    /// Unpacks the stage and the two fighters before the fight starts, away from the main
+    /// thread, and lets go of whoever is no longer on screen.
     func prepare(_ plan: FightPlan) async {
         let first = plan.setup.first, second = plan.setup.second
-        let fighters = [(first, 0), (second, first == second ? 1 : 0)]
-        cache = cache.filter { key, _ in
-            switch key {
-            case .sprite(let id, _, _), .ghost(let id, _, _, _, _), .flash(let id, _, _): id == first || id == second
+        let roles = [Role(id: first, variant: 0), Role(id: second, variant: first == second ? 1 : 0)]
+        cast = cast.filter { roles.contains($0.key) }
+        props = props.filter { picture, _ in
+            switch picture {
+            case .sprite(let id, _, let variant), .flash(let id, _, let variant), .trace(let id, _, let variant),
+                 .ghost(let id, _, let variant, _, _): roles.contains(Role(id: id, variant: variant))
             default: true
             }
         }
-        let keys = fighters.flatMap { fighter, variant in
-            PoseKey.all.map { Key.sprite(fighter, $0, variant: variant) }
-        }
-        let wanted = Set(keys)
-        poses = poses.filter { wanted.contains($0.key) }
-        let missing = keys.filter { poses[$0] == nil }
+        if set?.scene.id != plan.stage { set = nil }
 
-        let id = plan.stage
-        let kept = scene?.id == id ? scene?.scene : nil
-        let stageWork = Task.detached(priority: .userInitiated) { kept ?? StageArt.scene(id) }
-        // Shared out between the processor's cores: a fighter is a hundred drawings.
-        let spriteWork = Task.detached(priority: .userInitiated) {
-            await withTaskGroup(of: [(Key, PixelImage)].self) { group in
-                let lanes = max(1, min(6, ProcessInfo.processInfo.activeProcessorCount))
-                for lane in 0..<lanes {
-                    group.addTask {
-                        stride(from: lane, to: missing.count, by: lanes).map { (missing[$0], Self.draw(missing[$0])) }
-                    }
-                }
-                var all: [(Key, PixelImage)] = []
-                for await part in group { all += part }
-                return all
-            }
+        let place = plan.stage, needsStage = set == nil
+        let stageWork = Task.detached(priority: .userInitiated) { () -> (StageArt.Scene, [StagePage])? in
+            guard needsStage else { return nil }
+            let scene = StageArt.scene(place)
+            return (scene, Self.pages(of: scene))
         }
-        scene = (id, await stageWork.value)
-        for (key, image) in await spriteWork.value {
-            poses[key] = image
-            if cache[key] == nil { cache[key] = image.texture }
+        let castWork = roles.filter { cast[$0] == nil }.map { role in
+            (role, Task.detached(priority: .userInitiated) {
+                let sheet = FighterArt.sheet(role.id)
+                return (sheet, sheet.page(variant: role.variant))
+            })
         }
+        for (role, work) in castWork {
+            let (sheet, made) = await work.value
+            cast[role] = Self.cast(sheet, made)
+        }
+        if let (scene, pages) = await stageWork.value { set = Self.stage(scene, pages) }
     }
 
-    private nonisolated static func draw(_ key: Key) -> PixelImage {
-        switch key {
-        case .sprite(let id, let pose, let variant):
-            return FighterArt.sprite(id, pose, variant: variant)
-        case .ghost(let id, let pose, let variant, let side, let phase):
-            return EffectArt.ghost(of: FighterArt.sprite(id, pose, variant: variant), tint: Theme.echo(side: side), phase: phase)
-        case .flash(let id, let pose, let variant):
-            return FighterArt.sprite(id, pose, variant: variant).silhouette(Tint(0xFFF8E8))
-        case .projectile(let visual, let frame, let width, let height, let ghost):
-            return haunted(EffectArt.projectile(visual, frame: frame, width: width, height: height), ghost)
-        case .beam(let visual, let length, let frame, let ghost):
-            return haunted(EffectArt.beam(visual, length: length, frame: frame), ghost)
-        case .burst(let visual, let radius, let frame, let ghost):
-            return haunted(EffectArt.burst(visual, radius: radius, frame: frame), ghost)
-        case .spark(let kind, let frame):
-            return EffectArt.spark(kind, frame: frame)
-        case .pickup(let kind):
-            return EffectArt.pickup(kind)
+    // MARK: Bars and buttons
+
+    private static func draw(_ piece: Piece) -> PixelImage {
+        switch piece {
         case .portrait(let id, let variant, let size, let fierce):
-            return FighterArt.portrait(
-                id, width: size, height: size, expression: fierce ? .fierce : .neutral, variant: variant)
-        case .text(let string, let color, let outline):
-            return PixelFont.render(string, color: color, shadow: Theme.shadow, outline: outline ? Theme.night : nil)
+            return Pictures.face(id, fierce ? .fierce : .neutral, variant: variant).shrunk(to: size)
+        case .text(let string, let size, let color, let outline):
+            return PixelFont.fine(string, size: size, color: color, shadow: Theme.shadow, outline: outline ? Theme.night : nil)
         case .disc(let radius, let fill, let edge, let level):
             return disc(radius: radius, fill: fill, edge: edge, level: level)
-        case .glow(let radius, let color):
-            return glow(radius: radius, color: color)
-        case .shadow:
-            var image = PixelImage(width: 36, height: 7)
-            for y in 0..<7 {
-                for x in 0..<36 {
-                    let dx = (Double(x) - 17.5) / 18, dy = (Double(y) - 3) / 3.5
-                    if dx * dx + dy * dy <= 1 { image[x, y] = Tint(0x0A0614, alpha: 110) }
-                }
+        case .fill(let tint, let height):
+            var image = PixelImage(width: 4, height: height)
+            for y in 0..<height {
+                let place = Double(y) / Double(max(1, height - 1))
+                let color = place < 0.18 ? tint.mixed(with: Tint(0xFFFFFF), 0.62)
+                    : place < 0.52 ? tint.mixed(with: Tint(0xFFFFFF), 0.20 * (0.52 - place) / 0.34) : tint.mixed(with: Tint(0x1A0A30), 0.42 * (place - 0.52) / 0.48)
+                for x in 0..<4 { image[x, y] = color }
             }
             return image
+        case .frame(let width, let height, let edge):
+            return frame(width: width, height: height, edge: edge)
+        case .glow(let radius, let color):
+            return glow(radius: radius, color: color)
+        case .rays(let tint, let frame):
+            return EffectArt.rays(tint, frame: frame)
         }
     }
 
-    private nonisolated static func haunted(_ image: PixelImage, _ side: Int?) -> PixelImage {
-        guard let side else { return image }
-        return EffectArt.ghost(of: image, tint: Theme.echo(side: side))
+    /// A dark box with a rounded, bevelled rim.
+    private static func frame(width: Int, height: Int, edge: Tint) -> PixelImage {
+        var image = PixelImage(width: width, height: height)
+        for y in 0..<height {
+            for x in 0..<width {
+                let near = min(x, width - 1 - x), high = min(y, height - 1 - y)
+                if near + high < 2 { continue }
+                let rim = min(near, high)
+                if rim == 0 || near + high == 2 { image[x, y] = Tint(0x0A0618) } else if rim < 3 || near + high < 6 {
+                    image[x, y] = y < height / 2 ? edge.mixed(with: Tint(0xFFFFFF), 0.35) : edge.mixed(with: Tint(0x140A28), 0.35)
+                } else { image[x, y] = Tint(0x160E2C, alpha: 235) }
+            }
+        }
+        return image
     }
 
-    /// A round button: a ring, a see-through middle and a fill that rises with `level` of 16.
-    private nonisolated static func disc(radius: Int, fill: Tint, edge: Tint, level: Int) -> PixelImage {
+    /// A round button: a bright ring, a glassy middle and a fill that rises with `level` of 16.
+    private static func disc(radius: Int, fill: Tint, edge: Tint, level: Int) -> PixelImage {
         let size = radius * 2 + 1
         var image = PixelImage(width: size, height: size)
         let surface = size - size * level / 16
@@ -161,19 +249,23 @@ final class Textures {
                 let dx = Double(x - radius), dy = Double(y - radius)
                 let distance = (dx * dx + dy * dy).squareRoot()
                 guard distance <= Double(radius) + 0.3 else { continue }
-                if distance > Double(radius) - 1.7 {
-                    image[x, y] = edge
-                } else if level > 0, y >= surface {
-                    image[x, y] = Tint(edge.r, edge.g, edge.b, 150)
+                let share = Double(y) / Double(size)
+                if distance > Double(radius) - 1.2 {
+                    image[x, y] = Tint(0x0A0618, alpha: 220)
+                } else if distance > Double(radius) - 4.4 {
+                    image[x, y] = edge.mixed(with: share < 0.5 ? Tint(0xFFFFFF) : Tint(0x140A28), abs(0.5 - share) * 0.9)
                 } else {
-                    image[x, y] = fill
+                    var color = level > 0 && y >= surface
+                        ? edge.mixed(with: Tint(0xFFFFFF), y < surface + 2 ? 0.6 : 0.12 * (1 - share)) : fill.mixed(with: Tint(0xFFFFFF), max(0, 0.22 - share * 0.5))
+                    color.a = level > 0 && y >= surface ? 178 : fill.a
+                    image[x, y] = color
                 }
             }
         }
         return image
     }
 
-    private nonisolated static func glow(radius: Int, color: Tint) -> PixelImage {
+    private static func glow(radius: Int, color: Tint) -> PixelImage {
         let size = radius * 2 + 1
         var image = PixelImage(width: size, height: size)
         for y in 0..<size {
@@ -181,9 +273,7 @@ final class Textures {
                 let dx = Double(x - radius), dy = Double(y - radius)
                 let near = 1 - (dx * dx + dy * dy).squareRoot() / Double(max(1, radius))
                 guard near > 0 else { continue }
-                // Stepped, so the light keeps the look of the rest.
-                let step = (near * 5).rounded(.up) / 5
-                image[x, y] = Tint(color.r, color.g, color.b, UInt8(step * step * 120))
+                image[x, y] = Tint(color.r, color.g, color.b, UInt8(near * near * 92))
             }
         }
         return image

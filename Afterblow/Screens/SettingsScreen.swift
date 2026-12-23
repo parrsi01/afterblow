@@ -10,7 +10,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         ZStack {
-            Backdrop(stage: .clockworks, dim: 0.72)
+            Backdrop(stage: .clock, dim: 0.72)
             VStack(alignment: .leading, spacing: 8) {
                 MenuBar(title: "Settings", back: { model.go(.title, .back) })
                 GeometryReader { proxy in

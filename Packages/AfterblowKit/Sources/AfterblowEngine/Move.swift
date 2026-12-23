@@ -13,10 +13,9 @@ public enum Guard: Sendable, Equatable {
 /// What to draw for a projectile, a trap or a burst.
 public enum Visual: String, Sendable, CaseIterable {
     case none
-    case parcel, flask, gas, gear, card, wire, meteor, satellite, soundRing
-    case piston, kite, lantern, coin, spring, thorns, net, wave, vines, water
-    case hook, chain, anchor, flame, clockHand, blast
-    case lightBeam, goldBeam, cyanBeam, spark, leaf, dough
+    case parcel, dough, flask, gas, gear, wire, card, spark, meteor, thorns, leaf, soundRing
+    case piston, chain, water, kite, coin, lantern, clockHand, hook, net, wave, vines
+    case flame, blast, lightBeam, goldBeam, cyanBeam
 }
 
 /// One attack: its timing, its reach and what it does. The behaviour is chosen by `kind`.
