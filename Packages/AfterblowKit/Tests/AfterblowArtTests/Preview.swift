@@ -6,10 +6,10 @@ import AfterblowEngine
 // Pictures to look at. Each runs only when `AFTERBLOW_PREVIEW=<folder>` is set and writes raw
 // pixels there, which `Tools/topng.py` turns into PNG files.
 
-private let settings = ProcessInfo.processInfo.environment
-private let folder = settings["AFTERBLOW_PREVIEW"].map { URL(fileURLWithPath: $0, isDirectory: true) }
+let settings = ProcessInfo.processInfo.environment
+let folder = settings["AFTERBLOW_PREVIEW"].map { URL(fileURLWithPath: $0, isDirectory: true) }
 
-private func save(_ image: PixelImage, _ name: String) throws {
+func save(_ image: PixelImage, _ name: String) throws {
     let folder = try #require(folder)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     var data = Data("\(image.width) \(image.height)\n".utf8)
@@ -18,12 +18,12 @@ private func save(_ image: PixelImage, _ name: String) throws {
 }
 
 /// `WHO=juno,bram` picks fighters, `WHERE=mill,fair` stages.
-private func chosen<Value: RawRepresentable & CaseIterable>(_ name: String, _ fallback: [Value]) -> [Value] where Value.RawValue == String {
+func chosen<Value: RawRepresentable & CaseIterable>(_ name: String, _ fallback: [Value]) -> [Value] where Value.RawValue == String {
     settings[name].map { $0.split(separator: ",").compactMap { Value(rawValue: String($0)) } } ?? fallback
 }
 
 /// `LOOKS=ink:ember,second:rose` dresses both sides.
-private func looks(_ first: FighterID, _ second: FighterID) -> [Look] {
+func looks(_ first: FighterID, _ second: FighterID) -> [Look] {
     let own = settings["LOOKS"]?.split(separator: ",").map { word in
         let parts = word.split(separator: ":").map(String.init)
         return Look(colors: ColorSet(rawValue: parts[0]) ?? .first, echo: parts.count > 1 ? EchoStyle(rawValue: parts[1]) ?? .tide : .tide)
@@ -176,70 +176,4 @@ private func liveliness(_ fight: Fight) -> Int {
         }
     }
     return score
-}
-
-/// A stretch of one fight as raw RGB frames, for `ffmpeg -f rawvideo`. `AFTERBLOW_FILM` is the
-/// file or pipe, `WHO` the two fighters, `WHERE` the stage, `FROM` and `TICKS` the stretch.
-@Test(.enabled(if: settings["AFTERBLOW_FILM"] != nil))
-func filmAFight() throws {
-    let who: [FighterID] = chosen("WHO", [.juno, .bram]), stages: [StageID] = chosen("WHERE", [.mill])
-    func number(_ name: String, _ fallback: Int) -> Int { settings[name].flatMap(Int.init) ?? fallback }
-    var painter = Painter(stage: stages[0], height: 394)
-    var fight = Fight(who[0], who[1], seed: UInt64(number("SEED", 3)), weather: painter.weather)
-    let from = number("FROM", 0), every = number("EVERY", 1)
-    let film = try FileHandle(forWritingTo: URL(fileURLWithPath: settings["AFTERBLOW_FILM"]!))
-    for tick in 0..<(from + number("TICKS", 600)) {
-        fight.step()
-        guard tick >= from, tick % every == 0 else { continue }
-        let frame = painter.paint(fight.director, fight.match)
-        var bytes = [UInt8](repeating: 0, count: frame.pixels.count * 3)
-        for (index, value) in frame.pixels.enumerated() {
-            bytes[index * 3] = UInt8(truncatingIfNeeded: value)
-            bytes[index * 3 + 1] = UInt8(truncatingIfNeeded: value >> 8)
-            bytes[index * 3 + 2] = UInt8(truncatingIfNeeded: value >> 16)
-        }
-        film.write(Data(bytes))
-    }
-    try film.close()
-}
-
-/// Prints when things happen in the fight `filmAFight` would show, to find a good stretch.
-@Test(.enabled(if: settings["AFTERBLOW_SCOUT"] != nil))
-func scoutAFight() {
-    let who: [FighterID] = chosen("WHO", [.juno, .bram])
-    for seed in 1...(settings["AFTERBLOW_SCOUT"].flatMap(UInt64.init) ?? 6) {
-        var fight = Fight(who[0], who[1], seed: seed, weather: .clear)
-        var line = "seed \(seed):", tick = 0
-        while fight.match.phase != .matchOver, tick < 12000 {
-            fight.step()
-            tick += 1
-            for event in fight.match.events {
-                switch event {
-                case .surge(let side, let name): line += " \(tick) surge \(side) \(name)"
-                case .echo(let side): line += " \(tick) echo \(side)"
-                case .knockedOut(let side): line += " \(tick) KO \(side)"
-                default: break
-                }
-            }
-        }
-        print(line)
-    }
-}
-
-/// Two computers against each other, with their director.
-private struct Fight {
-    var match: Match
-    var director: Director
-    var pilots: [Pilot]
-
-    init(_ first: FighterID, _ second: FighterID, seed: UInt64, weather: StageArt.Weather) {
-        match = Match(setup: MatchSetup(first: first, second: second, seed: seed))
-        director = Director(looks: looks(first, second), weather: weather)
-        pilots = [Pilot(skill: .hard, seed: seed), Pilot(skill: .hard, seed: seed &+ 99)]
-    }
-
-    mutating func step() {
-        match.step([pilots[0].input(side: 0, match: match), pilots[1].input(side: 1, match: match)])
-        director.advance(match, view: (852, 393))
-    }
 }

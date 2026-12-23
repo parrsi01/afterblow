@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import AfterblowSound
 
@@ -24,4 +25,18 @@ struct SoundTests {
         let steps = zip(samples, samples.dropFirst()).map { abs($1 - $0) }
         #expect(abs(samples[0] - samples[samples.count - 1]) <= (steps.max() ?? 0))
     }
+}
+
+private let folder = ProcessInfo.processInfo.environment["AFTERBLOW_SOUNDS"]
+
+/// Every effect and track as raw samples, 32-bit floats, for `Tools/film.py` and for listening.
+@Test(.enabled(if: folder != nil))
+func writeSounds() throws {
+    let folder = URL(fileURLWithPath: folder!, isDirectory: true)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    func write(_ samples: [Float], _ name: String) throws {
+        try samples.withUnsafeBytes { try Data($0).write(to: folder.appendingPathComponent("\(name).f32")) }
+    }
+    for effect in SoundEffect.allCases { try write(Synth.effect(effect), effect.rawValue) }
+    for track in Track.allCases { try write(Synth.music(track), "music-\(track.rawValue)") }
 }

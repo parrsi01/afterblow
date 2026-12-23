@@ -1,48 +1,102 @@
 # Afterblow
 
-A pixel-art fighting game for iPhone. In Tollhaven the great clock stopped three seconds
-before midnight, and everyone's last three seconds now replay beside them. Fighters can
-send that echo back into the fight.
+A pixel-art fighting game for iPhone with one new idea: your last three seconds can hit back.
 
-Swift, SwiftUI and SpriteKit. No third-party code, no server, no ads, no purchases
-switched on.
+![Juno calls her echo: a ghost repeats her last three seconds while she keeps fighting](docs/images/echo.gif)
 
-## The idea: the echo
+The game remembers everything you did in the last three seconds. Tap **ECHO** and a ghost
+does it again, blows included, while you keep fighting. Set a trap, step aside, and let your
+past arrive from the other side.
 
-The game remembers your last three seconds. Once the cyan bar is full, tap **ECHO**: a
-ghost repeats exactly what you just did, hits included, while you keep fighting. Set a
-trap, move, and have your past arrive from the other side. A faint outline shows where
-the echo would start, and the button blinks when it would connect.
+Swift 6, SwiftUI, SpriteKit and StoreKit 2. No third-party code, no server, no ads. Runs on
+iOS 15 and later. In development, not on the App Store yet.
 
-## What is in it
+![The 20 fighters](docs/images/fighters.png)
 
-- **20 fighters**, each with their own health, speed, two specials, a surge move and a
-  second colour set. The twentieth, the Warden, joins after the story.
-- **Moves:** a three-hit light combo, heavy and sweep, air attacks, throw, guard, two
-  specials, a surge (full red bar) and the echo.
-- **Power-ups** that drop into the arena: Mend, Overdrive, Quicksilver, Bulwark, Double
-  Echo and Surge Spark.
-- **Story:** prologue, 16 chapters and an epilogue. Chapter 1 teaches the controls.
-- **Freestyle:** fight the computer, watch two computer players, or train. Choose both
-  fighters, stage, skill, rounds, clock and power-ups.
-- **Daily Bout:** one fight a day, the same pairing and dice for everyone, with a score
-  and a picture to share.
-- **Six stages** rendered from 3D scenes: Miller's Hill, Lantern Cove, Moonrise Fair,
-  Maple Garden, Comet Peak and the Heart of the Clock. Layers slide at their own speed,
-  the floor is seen in depth, crowds cheer the big hits, and mills, wheels and gears turn.
-- **About 190 drawings a fighter,** each with their own way of punching, kicking, throwing
-  and celebrating. Blows wind up, land on their strongest drawing and settle; the hardest
-  ones freeze, shake and darken the picture. Reduced motion holds all of that still.
-- Synthesised music and effects, haptics, button size and opacity, and progress saved
-  on the device with a backup.
+## What is interesting in the code
 
-Everything is original. Fighters, stages and objects are 3D models built by the Python
-scripts in `Tools/Blender`, rendered in Blender and turned into pixel art; lettering,
-effects, music and sound are made by the game's own code.
+**The fight is deterministic.** [`Match`](Packages/AfterblowKit/Sources/AfterblowEngine/Match.swift)
+moves in steps of a sixtieth of a second, brings its own dice and never asks the clock. The
+same start and the same buttons give the same fight, on every device. The echo, the daily
+fight that is equal for everybody, the balance reports and the picture above depend on it.
 
-## Controls
+**The echo is a recording that can still hurt.** Each fighter keeps a ring of 180 snapshots:
+position, pose, the box a blow covers and whatever was thrown. Calling the echo plays them
+against the fight as it is now, so an old punch lands only if somebody walks into it.
 
-| Action | Touch | Keyboard (Mac) |
+**Rules, pictures and screens do not know each other.** The engine has no Foundation, let
+alone UIKit. A [`Director`](Packages/AfterblowKit/Sources/AfterblowArt/Director.swift) watches
+the fight and lists what to show; SpriteKit only puts that list on screen. That is why whole
+fights can be painted, filmed and tested on a Linux machine without a phone.
+
+**The computer plays by the player's rules.** It presses the same buttons and sees the same
+state. 2,280 matches of everybody against everybody take under a minute and show who is too
+strong: now 19 fighters win between 46% and 52%, and the boss 64%, as he should.
+
+**3D models become pixel art.** Fighters and stages are modelled by Python scripts in Blender,
+rendered in about 3,800 poses and turned into pixel drawings with outlines and a small
+palette. Eight color sets are computed from two palettes in a fraction of a millisecond, so
+new clothes cost no download.
+
+![The same model as a 3D render and as a pixel drawing](docs/images/model-to-pixels.png)
+
+**Purchases that can be tested.** StoreKit 2 sits behind a small protocol with a pretend store
+next to it. Ownership is read from the store and never saved, and the tests go through
+pending, cancelled, offline, refunded and unverified purchases. Everything sold is something
+to wear; nothing sold changes a fight.
+
+**Sound without sound files.** Every effect and all three pieces of music are computed from
+simple waves when the game starts.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    Input[Touch, keyboard] --> Session
+    Pilot[Computer player] --> Session
+    subgraph Kit[AfterblowKit, plain Swift]
+        Session[FightSession<br>story, daily, night] --> Match[Match<br>60 steps a second]
+        Match --> Director[Director<br>what to show]
+        Art[(Rendered art)] --> Director
+        Store[Store<br>StoreKit 2 or pretend] --> Wardrobe
+        Wardrobe --> Session
+        Profile[(Profile<br>on the device)] --> Session
+    end
+    Director --> Scene[FightScene<br>SpriteKit]
+    Match -- events --> Sound[Sound, haptics]
+```
+
+| Folder | Holds | Lines |
+|---|---|---|
+| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 5,700 |
+| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 7,800 |
+| `Packages/AfterblowKit/Tests/` | 108 tests, and tools that film and draw fights | 2,100 |
+| `AfterblowUITests/` | 14 tests that play the game on a simulator and take pictures | 450 |
+| `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 8,500 |
+| `Config/`, `docs/` | Build settings, StoreKit test file; purchases and store page | |
+
+## What is in the game
+
+- **20 fighters** with their own speed, reach, two specials and a surge move
+- **Story** with 16 chapters, **Freestyle** with your own rules, and training
+- **The Long Night:** one bar of health against everybody, with a gift after every win
+- **Daily Bout:** the same fight for everyone, one new each day
+- **Six stages** that move, six power-ups, eight color sets and eight kinds of echo
+
+![The six stages](docs/images/stages.png)
+
+## Run it
+
+You need Xcode 27 or later and an iPhone simulator (Xcode > Settings > Components).
+
+1. Open `Afterblow.xcodeproj`.
+2. Choose an iPhone and press Run. From a terminal: `make run`.
+
+For your own iPhone, copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and enter
+your bundle identifier and team. Without a simulator the game also runs on a Mac: add
+`AFTERBLOW_MAC_PREVIEW = YES` to that file and choose My Mac (Mac Catalyst).
+
+| Action | Touch | Keyboard |
 |---|---|---|
 | Walk, jump, crouch | Stick under the left thumb | Arrows or WASD |
 | Light, heavy | LIGHT, HEAVY | J, K |
@@ -52,68 +106,18 @@ effects, music and sound are made by the game's own code.
 | Echo, surge | ECHO, SURGE | U, I |
 | Pause | Button under the clock | Esc or P |
 
-## Run it
-
-Needs Xcode 27 or later. Runs on iOS 15.0 and up, in landscape.
-
-**iPhone simulator**
-
-1. Open `Afterblow.xcodeproj`.
-2. If no iPhone simulator is listed, get one: the run destination menu, or
-   Xcode > Settings > Components (about 8 GB).
-3. Choose an iPhone and press Run.
-
-From a terminal: `make run`, or `make run DEVICE="iPhone 17"`.
-
-**On a Mac without a simulator**
-
-Put `AFTERBLOW_MAC_PREVIEW = YES` in `Config/Local.xcconfig`, choose
-**My Mac (Mac Catalyst)** and press Run. The game opens in an iPhone-sized window and
-plays from the keyboard.
-
-**On your iPhone**
-
-Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`, set
-`AFTERBLOW_BUNDLE_ID` and `DEVELOPMENT_TEAM`, choose the phone and press Run.
-
 ## Test it
 
-`make test` runs the rules, data, store, sound and art tests without a simulator.
-
-In Xcode, choose an iPhone simulator and press Product > Test (Cmd-U). That runs the same
-tests and then plays the game: `AfterblowUITests` opens every menu, sets up a match,
-starts the story, fights a whole bout with the on-screen buttons and puts every fighter
-and stage on screen. It takes about seven minutes. The pictures it takes are in the test report and in
-`Screenshots/`. `make test-ui` runs only that part.
-
-## Debug switches
-
-Launch arguments, all off in the shared scheme (debug builds only):
-
-| Argument | Does |
+| Command | Runs |
 |---|---|
-| `-unlockAll` | Opens every chapter and the Warden |
-| `-temporaryProfile` | Starts empty and saves nothing |
-| `-bout juno,bram,mill` | Opens straight into one short round: two fighters and a stage |
-| `-watch` | Opens straight into two computer players fighting; also with `-bout` |
-| `-mockStore succeeds` | A pretend store: `pending`, `cancelled`, `offline`, `notAllowed`, `unverified` |
-| `-window 667x375` | Size of the Mac preview window |
-| `-olderSystem` | Takes the iOS 15 fallbacks |
+| `make test` | Rules, data, store, sound and art, in seconds and without a simulator. Also on Linux |
+| `make test-ui` | The tests that play the game: every menu, whole fights, buying in Xcode's test store |
+| `make balance` | Everybody against everybody, played by the computer |
 
-## Folders
+In Xcode, Product > Test does the first two. [`HANDOFF.md`](HANDOFF.md) says what was last run
+and what is still open; [`AGENTS.md`](AGENTS.md) has the rules for changing things.
 
-```
-Afterblow/            the app: screens, fight rendering, controls, services
-AfterblowUITests/     tests that play the game on a simulator
-Packages/AfterblowKit/
-  AfterblowEngine     the fight itself: rules, fighters, echo, computer player
-  AfterblowArt        the rendered pictures, which one to show when, effects, lettering
-  AfterblowData       story, lessons, daily bout, settings, saving
-  AfterblowStore      StoreKit 2 behind a backend that can be faked
-  AfterblowSound      synthesised effects and music
-Config/               build settings, Info.plist, StoreKit test file
-Tools/Blender/        models, poses and scenes, and the way from there to pixel art
-Scripts/, Tools/      simulator picker and picture helper
-```
+## Rights
 
-`AGENTS.md` has the rules for changing things, `HANDOFF.md` the current state.
+The source is here to be read. Code, art, music and story are not under an open-source
+license: please ask before you use them.
