@@ -334,7 +334,8 @@ final class GameTests: XCTestCase {
 
         let stick = game.place(of: "Stick"), light = game.place(of: "Light"), heavy = game.place(of: "Heavy")
         let special = game.place(of: "Special"), echo = game.place(of: "Echo"), surge = game.place(of: "Surge")
-        let deadline = Date().addingTimeInterval(110)
+        // The longest fight there can be: three rounds of a minute, and the words between them.
+        let deadline = Date().addingTimeInterval(210)
         var round = 0
         while !game.button("Rematch").exists, Date() < deadline {
             game.push(stick, right: 1, for: 0.35)

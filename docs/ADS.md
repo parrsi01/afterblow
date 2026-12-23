@@ -48,6 +48,7 @@ The owner decides this, and only the owner can open the account.
    Hand it to `AdModel` in `AppConfiguration.makeAds()`. Use Google's test ad units while working
    on it; tapping on real ads of one's own can close the account.
 5. **Tell people.** The App Privacy answers and `docs/APP_STORE.md` (ads, data collected),
-   `PRIVACY.md`, and `app-ads.txt` with the line from AdMob on the website named in the store.
-   If ads are to use the device's advertising identifier, Apple wants the tracking question too.
+   `PRIVACY.md` and the same page in `Website/`, and `app-ads.txt` with the line from AdMob at the
+   root of the website named in the store. If ads are to use the device's advertising identifier,
+   Apple wants the tracking question too.
 6. **Try it** with test ads on a real iPhone: with consent, without, offline, closed early.
