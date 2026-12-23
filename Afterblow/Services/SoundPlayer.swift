@@ -25,6 +25,7 @@ final class SoundPlayer {
     private var playing: Track?
     private var isReady = false
     private var isActive = false
+    private var attempts = 0
     private var observers: [any NSObjectProtocol] = []
 
     // MARK: Lifecycle
@@ -61,24 +62,39 @@ final class SoundPlayer {
         guard isReady, !engine.isRunning else { return }
         configureSession()
         // A host with no audio output reports an empty format, and starting then raises
-        // an exception that Swift cannot catch.
+        // an exception that Swift cannot catch. Some only need a moment after launch.
         let output = engine.outputNode.outputFormat(forBus: 0)
-        guard output.channelCount > 0, output.sampleRate > 0 else { return }
+        guard output.channelCount > 0, output.sampleRate > 0 else { return tryAgainSoon() }
+        // The output may have had another shape, or none, when the engine was put together.
+        engine.connect(engine.mainMixerNode, to: engine.outputNode, format: nil)
         engine.prepare()
         do {
             try engine.start()
         } catch {
-            // No sound is not a reason to stop the game. The next activation tries again.
-            return
+            // No sound is not a reason to stop the game.
+            return tryAgainSoon()
         }
+        attempts = 0
         voices.forEach { $0.play() }
         playing = nil
         updateMusic()
     }
 
+    private func tryAgainSoon() {
+        guard attempts < 6 else { return }
+        attempts += 1
+        let wait = 0.4 * Double(attempts)
+        Task { [weak self] in
+            await Task.pause(wait)
+            guard let self, self.isActive else { return }
+            self.activate()
+        }
+    }
+
     /// Call when the app leaves the foreground. A stopped engine uses no power.
     func deactivate() {
         isActive = false
+        attempts = 0
         guard isReady else { return }
         musicPlayer.stop()
         playing = nil

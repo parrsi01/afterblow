@@ -114,9 +114,12 @@ enum Pictures {
         cached(backdropKey(stage)) { backdropImage(stage) }
     }
 
+    /// Only the part that is painted all the way across.
+    nonisolated static let backdropSize = CGSize(width: StageArt.width, height: StageArt.bottomRow - 72)
+
     private nonisolated static func backdropImage(_ stage: StageID) -> PixelImage {
-        // Only the part that is painted all the way across.
-        StageArt.scene(stage).still().cropped(x: 0, y: 72, width: StageArt.width, height: StageArt.bottomRow - 72)
+        StageArt.scene(stage).still().cropped(
+            x: 0, y: 72, width: Int(backdropSize.width), height: Int(backdropSize.height))
     }
 
     private static func backdropKey(_ stage: StageID) -> String { "b|\(stage.rawValue)" }

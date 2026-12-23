@@ -67,6 +67,7 @@ private func play(
             }
         }
     }
+    // Being hit while crouching and losing on the clock are too rare to count on.
     for action in PoseKey.Action.allCases where action != .hurtLow && action != .defeat {
         #expect(seen.contains(action), "\(action)")
     }

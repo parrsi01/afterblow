@@ -19,33 +19,13 @@ final class FightScene: SKScene {
 
     /// Everything that shakes: the stage and what is on it.
     private let world = SKNode()
+    private let scenery: StageNode
     private let hud: FightHUD
     private let controls: TouchControls
 
     /// Where the floor is, in pixels above the bottom edge.
     private var floorY: CGFloat = 67
 
-    private struct Scenery {
-        let node: SKSpriteNode
-        /// Left edge and top edge in the stage's own pixels.
-        let left: CGFloat
-        let top: CGFloat
-        let depth: CGFloat
-    }
-
-    private struct Moving {
-        let node: SKSpriteNode
-        let actor: StageArt.Plan.Actor
-    }
-
-    private struct Glow {
-        let node: SKSpriteNode
-        let light: StageArt.Plan.Light
-    }
-
-    private var scenery: [Scenery] = []
-    private var actors: [Moving] = []
-    private var lights: [Glow] = []
     /// Nodes for the director's props, used again every frame.
     private var pool: [SKSpriteNode] = []
     private let dusk = SKSpriteNode(color: UIColor(red: 0.04, green: 0.01, blue: 0.10, alpha: 1), size: .zero)
@@ -61,16 +41,17 @@ final class FightScene: SKScene {
         self.textures = textures
         self.settings = settings
         stage = textures.stage(controller.plan.stage)
+        scenery = StageNode(stage, textures: textures)
         director = Director(setup: controller.plan.setup, weather: stage.scene.plan.weather)
         hud = FightHUD(textures: textures, controller: controller)
         controls = TouchControls(textures: textures, controller: controller)
         super.init(size: CGSize(width: 852, height: 393))
         scaleMode = .aspectFill
         anchorPoint = .zero
-        backgroundColor = Theme.night.uiColor
-
+        // Shows where the view is taller than the stage.
+        backgroundColor = scenery.sky
         addChild(world)
-        buildStage()
+        world.addChild(scenery)
         dusk.zPosition = 8
         rays.zPosition = 9
         glare.zPosition = 38
@@ -96,7 +77,7 @@ final class FightScene: SKScene {
         self.settings = settings
         director.reducedMotion = settings.reducedMotion
         hud.reducedMotion = settings.reducedMotion
-        flickerLights()
+        scenery.flicker(!settings.reducedMotion)
         controls.configure(scale: CGFloat(settings.controlSize.scale), opacity: CGFloat(settings.controlOpacity))
         layout()
     }
@@ -144,80 +125,6 @@ final class FightScene: SKScene {
             cover.position = CGPoint(x: size.width / 2, y: size.height / 2)
         }
         render()
-    }
-
-    // MARK: The stage
-
-    private func buildStage() {
-        let plan = stage.scene.plan
-        // Shows where the view is taller than the stage.
-        backgroundColor = stage.scene.file.image(plan.layers[0].picture)[0, 0].uiColor
-        // Scenery lies between 0 and 7, well under everything that fights.
-        let orders = (plan.layers.map(\.order) + plan.actors.map(\.order)).sorted()
-        func place(_ order: Double) -> CGFloat {
-            CGFloat(orders.firstIndex(of: order) ?? 0) / CGFloat(max(1, orders.count)) * 7
-        }
-
-        for layer in plan.layers {
-            guard let cel = stage.cels[layer.picture] else { continue }
-            let picture = stage.scene.file.pictures[layer.picture]
-            let z = layer.over ? 35 : place(layer.order)
-            if layer.floor {
-                buildFloor(cel, picture, z: z)
-            } else {
-                add(cel.texture, size: cel.size, left: picture.x, top: picture.y, depth: layer.depth, z: z)
-            }
-        }
-        for actor in plan.actors {
-            let node = SKSpriteNode()
-            node.anchorPoint = CGPoint(x: 0, y: 1)
-            node.zPosition = place(actor.order) + 0.002
-            world.addChild(node)
-            actors.append(Moving(node: node, actor: actor))
-        }
-        for light in plan.lights {
-            let node = SKSpriteNode(texture: textures[.glow(radius: ArtScale.pixels(Double(light.radius)), color: Tint(light.color))])
-            node.blendMode = .add
-            node.zPosition = 7.5
-            world.addChild(node)
-            lights.append(Glow(node: node, light: light))
-        }
-    }
-
-    private func add(_ texture: SKTexture, size: CGSize, left: Int, top: Int, depth: Double, z: CGFloat) {
-        let node = SKSpriteNode(texture: texture, size: size)
-        node.anchorPoint = CGPoint(x: 0, y: 1)
-        node.zPosition = z
-        world.addChild(node)
-        scenery.append(Scenery(node: node, left: CGFloat(left), top: CGFloat(top), depth: CGFloat(depth)))
-    }
-
-    /// The floor is seen in perspective, so each of its rows slides at a speed of its own.
-    private func buildFloor(_ cel: Textures.Cel, _ picture: ArtFile.Picture, z: CGFloat) {
-        for row in stride(from: 0, to: picture.height, by: StageArt.strip) {
-            let tall = min(StageArt.strip, picture.height - row)
-            let part = SKTexture(
-                rect: CGRect(x: 0, y: 1 - CGFloat(row + tall) / CGFloat(picture.height), width: 1,
-                             height: CGFloat(tall) / CGFloat(picture.height)), in: cel.texture)
-            part.filteringMode = .nearest
-            add(part, size: CGSize(width: picture.width, height: tall), left: picture.x, top: picture.y + row,
-                depth: StageArt.depth(row: picture.y + row), z: z)
-        }
-    }
-
-    private func flickerLights() {
-        for (index, glow) in lights.enumerated() {
-            if settings.reducedMotion {
-                glow.node.removeAction(forKey: "flicker")
-                glow.node.alpha = 1
-            } else if glow.node.action(forKey: "flicker") == nil {
-                let flicker = SKAction.sequence([
-                    .fadeAlpha(to: 0.55, duration: 0.5 + Double(index % 5) * 0.13),
-                    .fadeAlpha(to: 1, duration: 0.35 + Double(index % 7) * 0.09),
-                ])
-                glow.node.run(.repeatForever(flicker), withKey: "flicker")
-            }
-        }
     }
 
     // MARK: Time
@@ -273,32 +180,10 @@ final class FightScene: SKScene {
     }
 
     private func placeStage() {
-        // A stage row in scene pixels, and the column of the stage's left edge at depth 0.
-        let top = floorY + CGFloat(StageArt.floorRow), left = ((size.width - CGFloat(StageArt.width)) / 2).rounded()
-        let camera = CGFloat(director.camera * ArtScale.density)
-        for piece in scenery {
-            piece.node.position = CGPoint(x: left + piece.left - (camera * piece.depth).rounded(), y: top - piece.top)
-        }
         // With motion reduced, the stage holds still.
-        let tick = settings.reducedMotion ? 0 : director.stageTick
-        for moving in actors {
-            let index = moving.actor.picture(tick: tick, cheering: director.isCheering)
-            guard let cel = stage.cels[index] else { continue }
-            let picture = stage.scene.file.pictures[index]
-            if moving.node.texture !== cel.texture {
-                moving.node.texture = cel.texture
-                moving.node.size = cel.size
-            }
-            let offset = moving.actor.offset(tick: tick, left: picture.x, width: picture.width)
-            moving.node.position = CGPoint(
-                x: left + CGFloat(picture.x) + (CGFloat(offset.x) - camera * CGFloat(moving.actor.depth)).rounded(),
-                y: top - CGFloat(picture.y) + CGFloat(offset.y).rounded())
-        }
-        for glow in lights {
-            glow.node.position = CGPoint(
-                x: left + CGFloat(glow.light.x) * CGFloat(ArtScale.density) - camera * CGFloat(glow.light.depth),
-                y: top - CGFloat(glow.light.y) * CGFloat(ArtScale.density))
-        }
+        scenery.arrange(
+            camera: director.camera, tick: settings.reducedMotion ? 0 : director.stageTick, cheering: director.isCheering,
+            width: size.width, floor: floorY)
     }
 
     private func placeProps(_ match: Match) {

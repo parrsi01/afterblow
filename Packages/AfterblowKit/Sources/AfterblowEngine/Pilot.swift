@@ -265,7 +265,7 @@ public struct Pilot: Sendable {
         case .jumpIn: press([.up, toward], then: 14)
         case .jumpAttack:
             press([.up, toward], then: 13)
-            press(.heavy, then: 12)
+            press(dice.chance(0.35) ? .light : .heavy, then: 12)
         case .chain:
             press(.light, then: 7)
             if dice.chance(skill.combos) {

@@ -129,7 +129,7 @@ public struct Director: Sendable {
         watchArcs(match)
 
         isCheering = cheering > 0 && !reducedMotion
-        pace = slow > 0 && !reducedMotion ? 0.35 : 1
+        pace = slow > 0 && !reducedMotion ? 0.4 : 1
         if match.freeze == 0 || surging > 0 { follow(match) }
         aim(match, view)
 
@@ -198,7 +198,7 @@ public struct Director: Sendable {
         case .knockedOut:
             jolt(12)
             glow(Tint(0xFFFFFF), 0.6)
-            slow = 75
+            slow = 48
             cheer(240)
         case .fight: cheer(45)
         case .roundEnd, .matchEnd: cheer(240)

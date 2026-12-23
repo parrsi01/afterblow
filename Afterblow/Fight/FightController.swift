@@ -20,8 +20,6 @@ final class FightController: ObservableObject {
     private weak var model: AppModel?
     /// Ticks since the match ended, to let the winner take a bow.
     private var endTicks = 0
-    /// Ticks of slow motion left after a knockout.
-    private var slowTicks = 0
 
     init(plan: FightPlan, teaching: Bool, model: AppModel) {
         self.plan = plan
@@ -36,10 +34,6 @@ final class FightController: ObservableObject {
     /// One sixtieth of a second. Returns what happened, for the scene to show.
     func tick() -> [FightEvent] {
         guard !isPaused else { return [] }
-        if slowTicks > 0 {
-            slowTicks -= 1
-            if slowTicks % 3 != 0 { return [] }
-        }
         let events = session.advance(input.take())
         react(to: events)
 
@@ -127,7 +121,6 @@ final class FightController: ObservableObject {
             case .knockedOut:
                 sound.play(.knockout)
                 feel(.heavy)
-                slowTicks = 60
             case .timeUp: sound.play(.bell)
             case .echoEnded, .roundEnd, .matchEnd: break
             }

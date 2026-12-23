@@ -10,7 +10,10 @@ For Claude Code, Codex and people. Read `HANDOFF.md` for the current state.
   `Config/Local.xcconfig`) before you say a screen works.
 - `make balance` after changing a fighter, damage or the computer player
   (`SEEDS=3 SKILL=2`). Look for win rates far from 50% and for timeouts.
-- `make sprites WHO=juno,bram` after changing art, then look at the pictures.
+- `make sprites WHO=juno,bram` after changing art or effects, then look at the pictures:
+  whole fight scenes, painted by the code that decides what the app shows.
+- `make test-ui` after changing a screen or a control. Look at `Screenshots/` too: the
+  tests notice a missing button, not an ugly one.
 - Say what you ran. Do not report a build or a test you did not see succeed.
 
 ## Where things go
@@ -19,9 +22,10 @@ For Claude Code, Codex and people. Read `HANDOFF.md` for the current state.
 |---|---|
 | Rules, damage, echo, power-ups, computer player | `AfterblowEngine` |
 | A fighter's numbers and moves | `AfterblowEngine/Roster.swift` |
-| How a fighter looks or moves | `AfterblowArt` (`Cast`, `Look`, `Poses`) |
-| Shading and colour ramps | `AfterblowArt` (`Sculpt`, `Ramp`) |
-| A stage's layers and what moves on it | `AfterblowArt` (`Stages`, `Scenery`) |
+| Which drawing shows when, and for how long | `AfterblowArt/Animation.swift` |
+| Shaking, flashes, after-images, camera, weather | `AfterblowArt/Director.swift` |
+| Sparks, beams, bursts, echoes | `AfterblowArt/Effects.swift` |
+| How a fighter looks or moves, stages, objects, the icon | `Tools/Blender` (its README) |
 | Story lines and chapters, lessons, daily, unlocks, saving | `AfterblowData` |
 | Anything with UIKit, SwiftUI or SpriteKit | the app target |
 
@@ -33,13 +37,14 @@ New files in `Afterblow/` join the build by themselves. Build settings live in
 1. **Deterministic fights.** `Match.step` is one sixtieth of a second. The same setup and
    the same buttons give the same fight. The engine uses its own `Dice`, never the
    system's randomness or a clock. The daily bout and the echo depend on it.
-2. **Renderers only read.** `FightScene`, the HUD and the sounds react to `Match` and its
-   `events`; they never change the fight.
-3. **No Foundation in `AfterblowArt`.** It draws plain pixel buffers; the app turns them
-   into images (`Design/Images.swift`). Hot loops stay simple.
-4. **Whole pixels.** The fight scene is measured in game pixels, each a whole number of
-   screen pixels. Keep positions rounded and use `SKSpriteNode.show(_:)` when changing a
-   texture, so that scaled nodes keep their size.
+2. **Renderers only read.** The `Director` watches `Match` and its `events` and lists what
+   to show (`Prop`); `FightScene` puts that on nodes. Neither changes the fight.
+3. **The files and the table agree.** `PoseKey.parts` says how many drawings each kind of
+   move has, and `Tools/Blender/acts.py` renders exactly those. Change both, or the tests
+   fail.
+4. **Whole pixels.** Art has 1.8 pixels to a unit of the engine (`ArtScale`), and each
+   shows as a whole number of screen pixels. Bars and buttons are laid out in units of two
+   art pixels. Keep positions rounded.
 5. **Words use `PixelText`.** It only has the characters in `PixelFont`; a new character
    needs a glyph.
 6. **Saved data stays readable.** New fields in `PlayerProfile` or `GameSettings` need a
@@ -62,8 +67,12 @@ the `Layout` protocol.
   its tests disappear from the test plan.
 - SwiftUI type names can clash with ours (`Expression` did); prefer specific names.
 - Never build into this folder.
-- `AfterblowArt` is compiled with `-O` even in Debug (`Package.swift`): unoptimised, the
-  drawing takes seconds. The unsafe flag is allowed because the package is local.
+- `AfterblowArt` is compiled with `-O` even in Debug (`Package.swift`): unoptimised,
+  unpacking the pictures takes seconds. The unsafe flag is allowed because the package is
+  local.
+- SpriteKit's buttons are invisible to VoiceOver and to the UI tests unless
+  `FightSKView.describeControls` lists them.
+- In Swift `>>` binds tighter than `*`. Write `a * b / 256`, or add brackets.
 
 ## Ask the owner first
 

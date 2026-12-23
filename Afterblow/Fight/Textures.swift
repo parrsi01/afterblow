@@ -32,6 +32,7 @@ final class Textures {
     /// One fighter in one colour set.
     private struct Cast {
         let sheet: FighterSheet
+        let page: SKTexture
         let cels: [PoseKey: Cel]
     }
 
@@ -43,6 +44,7 @@ final class Textures {
     /// A stage with a texture for each of its pictures.
     struct Stage {
         let scene: StageArt.Scene
+        let pages: [SKTexture]
         /// By the picture's number in the stage's file.
         let cels: [Int: Cel]
     }
@@ -110,7 +112,7 @@ final class Textures {
 
     private static func cast(_ sheet: FighterSheet, _ made: (page: ArtFile.Page, cels: [PoseKey: FighterSheet.Cel])) -> Cast {
         let page = made.page.texture
-        return Cast(sheet: sheet, cels: made.cels.mapValues { cel in
+        return Cast(sheet: sheet, page: page, cels: made.cels.mapValues { cel in
             Cel(texture: cut(page, made.page.width, made.page.height, x: cel.x, y: cel.y, w: cel.width, h: cel.height),
                 anchor: anchor(cel.left, cel.top, cel.width, cel.height), size: CGSize(width: cel.width, height: cel.height))
         })
@@ -146,9 +148,10 @@ final class Textures {
     }
 
     private static func stage(_ scene: StageArt.Scene, _ pages: [StagePage]) -> Stage {
-        var cels: [Int: Cel] = [:]
+        var cels: [Int: Cel] = [:], textures: [SKTexture] = []
         for entry in pages {
             let page = entry.page.texture
+            textures.append(page)
             for (slot, index) in entry.pictures.enumerated() {
                 let picture = scene.file.pictures[index], place = entry.page.places[slot]
                 cels[index] = Cel(
@@ -156,7 +159,18 @@ final class Textures {
                     anchor: CGPoint(x: 0, y: 1), size: CGSize(width: picture.width, height: picture.height))
             }
         }
-        return Stage(scene: scene, cels: cels)
+        return Stage(scene: scene, pages: textures, cels: cels)
+    }
+
+    /// A stage without a fight, for the menus.
+    static func loadStage(_ id: StageID) async -> Stage {
+        let (scene, pages) = await Task.detached(priority: .utility) { () -> (StageArt.Scene, [StagePage]) in
+            let scene = StageArt.scene(id)
+            return (scene, Self.pages(of: scene))
+        }.value
+        let made = stage(scene, pages)
+        await load(made.pages)
+        return made
     }
 
     // MARK: Getting ready
@@ -193,6 +207,34 @@ final class Textures {
             cast[role] = Self.cast(sheet, made)
         }
         if let (scene, pages) = await stageWork.value { set = Self.stage(scene, pages) }
+        // Over to the graphics chip now, and not in the first second of the fight.
+        await Self.load((set?.pages ?? []) + cast.values.map(\.page))
+        await drawAhead(plan)
+    }
+
+    /// Sparks and the two fighters' own bursts take a moment to draw. While the names are on
+    /// screen nobody notices.
+    private func drawAhead(_ plan: FightPlan) async {
+        for kind in EffectArt.Spark.allCases {
+            for frame in 0..<kind.frames { _ = self[.spark(kind, frame: frame)] }
+            await Task.yield()
+        }
+        for id in [plan.setup.first, plan.setup.second] {
+            for slot in [MoveSlot.special, .downSpecial, .superMove] {
+                let move = id.spec.move(for: slot)
+                guard move.kind == .burst else { continue }
+                for frame in 0..<EffectArt.burstFrames {
+                    _ = self[.burst(move.visual, radius: ArtScale.pixels(move.reach), frame: frame, echo: nil)]
+                    await Task.yield()
+                }
+            }
+        }
+    }
+
+    private static func load(_ pages: [SKTexture]) async {
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            SKTexture.preload(pages) { done.resume() }
+        }
     }
 
     // MARK: Bars and buttons

@@ -6,8 +6,13 @@ import SpriteKit
 extension SKSpriteNode {
     /// Shows a piece at its natural size: two of its pixels to one unit of the layout.
     func show(_ texture: SKTexture) {
+        // A sprite's size includes its scale, so it is only set right at a scale of one.
+        let scale = (x: xScale, y: yScale)
+        setScale(1)
         self.texture = texture
         size = CGSize(width: texture.size().width / 2, height: texture.size().height / 2)
+        xScale = scale.x
+        yScale = scale.y
     }
 }
 

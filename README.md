@@ -27,12 +27,18 @@ the echo would start, and the button blinks when it would connect.
   fighters, stage, skill, rounds, clock and power-ups.
 - **Daily Bout:** one fight a day, the same pairing and dice for everyone, with a score
   and a picture to share.
-- **Six stages** in a bright retro style, with floors seen in depth, crowds that cheer
-  the big hits, and birds, steam and turning gears. Reduced motion holds them still.
+- **Six stages** rendered from 3D scenes: Miller's Hill, Lantern Cove, Moonrise Fair,
+  Maple Garden, Comet Peak and the Heart of the Clock. Layers slide at their own speed,
+  the floor is seen in depth, crowds cheer the big hits, and mills, wheels and gears turn.
+- **About 190 drawings a fighter,** each with their own way of punching, kicking, throwing
+  and celebrating. Blows wind up, land on their strongest drawing and settle; the hardest
+  ones freeze, shake and darken the picture. Reduced motion holds all of that still.
 - Synthesised music and effects, haptics, button size and opacity, and progress saved
   on the device with a backup.
 
-All art, lettering, music and sound are made by code in this repository.
+Everything is original. Fighters, stages and objects are 3D models built by the Python
+scripts in `Tools/Blender`, rendered in Blender and turned into pixel art; lettering,
+effects, music and sound are made by the game's own code.
 
 ## Controls
 
@@ -72,8 +78,13 @@ Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`, set
 
 ## Test it
 
-`make test` runs the rules, data, store, sound and art tests without a simulator. In
-Xcode, Product > Test runs the same tests through `Afterblow.xctestplan`.
+`make test` runs the rules, data, store, sound and art tests without a simulator.
+
+In Xcode, choose an iPhone simulator and press Product > Test (Cmd-U). That runs the same
+tests and then plays the game: `AfterblowUITests` opens every menu, starts the story,
+fights a whole match with the on-screen buttons and puts every fighter and stage on
+screen. It takes about six minutes. The pictures it takes are in the test report and in
+`Screenshots/`. `make test-ui` runs only that part.
 
 ## Debug switches
 
@@ -83,7 +94,8 @@ Launch arguments, all off in the shared scheme (debug builds only):
 |---|---|
 | `-unlockAll` | Opens every chapter and the Warden |
 | `-temporaryProfile` | Starts empty and saves nothing |
-| `-watch` | Opens straight into two computer players fighting |
+| `-bout juno,bram,mill` | Opens straight into one short round: two fighters and a stage |
+| `-watch` | Opens straight into two computer players fighting; also with `-bout` |
 | `-mockStore succeeds` | A pretend store: `pending`, `cancelled`, `offline`, `notAllowed`, `unverified` |
 | `-window 667x375` | Size of the Mac preview window |
 | `-olderSystem` | Takes the iOS 15 fallbacks |
@@ -92,13 +104,15 @@ Launch arguments, all off in the shared scheme (debug builds only):
 
 ```
 Afterblow/            the app: screens, fight rendering, controls, services
+AfterblowUITests/     tests that play the game on a simulator
 Packages/AfterblowKit/
   AfterblowEngine     the fight itself: rules, fighters, echo, computer player
-  AfterblowArt        pixel art and lettering, drawn by code
+  AfterblowArt        the rendered pictures, which one to show when, effects, lettering
   AfterblowData       story, lessons, daily bout, settings, saving
   AfterblowStore      StoreKit 2 behind a backend that can be faked
   AfterblowSound      synthesised effects and music
 Config/               build settings, Info.plist, StoreKit test file
+Tools/Blender/        models, poses and scenes, and the way from there to pixel art
 Scripts/, Tools/      simulator picker and picture helper
 ```
 

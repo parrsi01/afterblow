@@ -11,7 +11,7 @@ struct TitleScreen: View {
             let compact = proxy.size.height < 350
             let narrow = proxy.size.width < 620
             ZStack(alignment: .bottom) {
-                Backdrop(stage: .fair, dim: 0.3)
+                LiveBackdrop(stage: .fair, dim: 0.22)
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: compact ? 4 : 7) {
                         Logo(scale: compact ? 4 : 5)

@@ -18,7 +18,7 @@ struct DialogueScreen: View {
             let textWidth = boxWidth - (line.speaker == nil ? 40 : 110)
             let compact = proxy.size.height < 350
             ZStack {
-                Backdrop(stage: conversation.stage, dim: 0.3)
+                LiveBackdrop(stage: conversation.stage, dim: 0.22)
                 people(scale: compact ? 1.5 : 2)
                     .padding(.bottom, compact ? 86 : 104)
                     .frame(maxHeight: .infinity, alignment: .bottom)

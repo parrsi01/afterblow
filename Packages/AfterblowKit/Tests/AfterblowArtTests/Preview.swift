@@ -161,6 +161,29 @@ func filmAFight() throws {
     try film.close()
 }
 
+/// Prints when things happen in the fight `filmAFight` would show, to find a good stretch.
+@Test(.enabled(if: settings["AFTERBLOW_SCOUT"] != nil))
+func scoutAFight() {
+    let who: [FighterID] = chosen("WHO", [.juno, .bram])
+    for seed in 1...(settings["AFTERBLOW_SCOUT"].flatMap(UInt64.init) ?? 6) {
+        var fight = Fight(who[0], who[1], seed: seed, weather: .clear)
+        var line = "seed \(seed):", tick = 0
+        while fight.match.phase != .matchOver, tick < 12000 {
+            fight.step()
+            tick += 1
+            for event in fight.match.events {
+                switch event {
+                case .surge(let side, let name): line += " \(tick) surge \(side) \(name)"
+                case .echo(let side): line += " \(tick) echo \(side)"
+                case .knockedOut(let side): line += " \(tick) KO \(side)"
+                default: break
+                }
+            }
+        }
+        print(line)
+    }
+}
+
 /// Two computers against each other, with their director.
 private struct Fight {
     var match: Match
