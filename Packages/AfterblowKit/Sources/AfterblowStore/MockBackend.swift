@@ -1,4 +1,4 @@
-/// A store that behaves as told. Used by tests, previews and the developer menu.
+/// A store that behaves as told. Used by tests and by debug builds started with `-mockStore`.
 public actor MockBackend: StoreBackend {
     public enum Scenario: String, Sendable, CaseIterable {
         case succeeds, pending, cancelled, offline, notAllowed, unverified
@@ -7,7 +7,7 @@ public actor MockBackend: StoreBackend {
     private var scenario: Scenario
     private var owned: Set<ProductID>
     private var awaitingApproval: Set<ProductID> = []
-    private var continuations: [AsyncStream<Void>.Continuation] = []
+    private var continuations: [AsyncStream<StoreEvent>.Continuation] = []
     public private(set) var purchaseCalls = 0
 
     public init(scenario: Scenario = .succeeds, owned: Set<ProductID> = []) {
@@ -15,14 +15,8 @@ public actor MockBackend: StoreBackend {
         self.owned = owned
     }
 
-    public static let catalog = [
-        StoreProduct(
-            id: .premium,
-            name: "Afterblow Premium",
-            summary: "Every fighter's second colours, now.",
-            price: "$4.99"
-        )
-    ]
+    /// The prices suggested in `docs/IN_APP_PURCHASES.md`, as an American would see them.
+    public static let catalog = ProductID.allCases.map { StoreProduct(id: $0, price: $0 == .premium ? "$4.99" : "$1.99") }
 
     public func setScenario(_ scenario: Scenario) {
         self.scenario = scenario
@@ -55,26 +49,40 @@ public actor MockBackend: StoreBackend {
         if scenario == .offline { throw .offline }
     }
 
-    public func changes() async -> AsyncStream<Void> {
-        let (stream, continuation) = AsyncStream.makeStream(of: Void.self)
+    public func events() async -> AsyncStream<StoreEvent> {
+        let (stream, continuation) = AsyncStream.makeStream(of: StoreEvent.self)
         continuations.append(continuation)
         return stream
+    }
+
+    public nonisolated var takesCodes: Bool { true }
+
+    /// Every code is good for the ink colours.
+    public func redeemCode() async throws(StoreError) {
+        if scenario == .offline { throw .offline }
+        owned.insert(.ink)
+        announce(.ownershipChanged)
     }
 
     /// Someone approved the waiting purchases.
     public func approvePending() {
         owned.formUnion(awaitingApproval)
         awaitingApproval = []
-        announce()
+        announce(.ownershipChanged)
     }
 
     /// The App Store refunded a purchase.
     public func refund(_ id: ProductID) {
         owned.remove(id)
-        announce()
+        announce(.ownershipChanged)
     }
 
-    private func announce() {
-        for continuation in continuations { continuation.yield() }
+    /// Somebody tapped a product on the App Store page.
+    public func request(_ id: ProductID) {
+        announce(.purchaseRequested(id))
+    }
+
+    private func announce(_ event: StoreEvent) {
+        for continuation in continuations { continuation.yield(event) }
     }
 }

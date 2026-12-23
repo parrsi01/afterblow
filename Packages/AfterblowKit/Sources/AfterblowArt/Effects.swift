@@ -308,25 +308,82 @@ public enum EffectArt {
 
     // MARK: Echoes
 
-    /// An echo is the same drawing seen through a bad screen: shades of one colour, every
-    /// fourth line fainter, a bright line round the edges. It has to stand out against snow
-    /// as well as against the night.
-    public static func ghost(of image: PixelImage, tint: Tint, phase: Int = 0) -> PixelImage {
+    /// An echo is the same drawing seen through a bad screen. It has to stand out against
+    /// snow as well as against the night, so there is always a bright line round the edges.
+    /// `phase` counts up while the echo is moving.
+    public static func ghost(of image: PixelImage, style: EchoStyle, phase: Int = 0) -> PixelImage {
         var result = PixelImage(width: image.width, height: image.height)
-        let deep = tint.mixed(with: Tint(0x1A1060), 0.72)
+        let tint = style.tint, deep = tint.mixed(with: Tint(0x1A1060), 0.72)
+        let white = Tint(0xFFFFFF)
         for y in 0..<image.height {
             let faint = (y + phase) % 4 == 0
-            for x in 0..<image.width where image.isOpaque(x, y) {
-                let source = image[x, y]
+            // How far down the figure, for what burns or shines from one end to the other.
+            let down = Double(y) / Double(max(1, image.height - 1))
+            let slip = style == .static ? tear(y, phase) : 0
+            for x in 0..<image.width where image.isOpaque(x - slip, y) {
+                let source = image[x - slip, y]
                 let light = (Double(source.r) * 0.3 + Double(source.g) * 0.55 + Double(source.b) * 0.15) / 255
-                let edge = !image.isOpaque(x - 1, y) || !image.isOpaque(x + 1, y) || !image.isOpaque(x, y - 1) || !image.isOpaque(x, y + 1)
-                var color = edge ? tint.mixed(with: Tint(0xFFFFFF), 0.7)
-                    : light < 0.5 ? deep.mixed(with: tint, light * 2) : tint.mixed(with: Tint(0xFFFFFF), (light - 0.5) * 1.5)
-                color.a = edge ? 240 : faint ? 70 : 168
+                let edge = !image.isOpaque(x - slip - 1, y) || !image.isOpaque(x - slip + 1, y)
+                    || !image.isOpaque(x - slip, y - 1) || !image.isOpaque(x - slip, y + 1)
+                var color: Tint
+                switch style {
+                case .tide, .clockwork, .meadow, .rose:
+                    // Shades of one colour, every fourth line fainter.
+                    color = edge ? tint.mixed(with: white, 0.7)
+                        : light < 0.5 ? deep.mixed(with: tint, light * 2) : tint.mixed(with: white, (light - 0.5) * 1.5)
+                    color.a = edge ? 240 : faint ? 70 : 168
+                case .ember:
+                    // Flames that lick upwards.
+                    let lick = Double(speck(x / 3, y / 5 + phase, 7)) / 255 * 0.34 - 0.17
+                    let heat = min(1, max(0, down * 0.62 + light * 0.52 - 0.06 + lick * 0.8))
+                    color = heat < 0.45 ? Tint(0xB0200E).mixed(with: Tint(0xFF6A14), heat / 0.45)
+                        : Tint(0xFF6A14).mixed(with: Tint(0xFFE678), (heat - 0.45) / 0.55)
+                    if edge { color = color.mixed(with: Tint(0xFFF3B0), 0.7) }
+                    color.a = edge ? 245 : 196
+                case .prism:
+                    // All the colours there are, sliding down.
+                    color = rainbow(down * 1.1 + Double(x) * 0.0025 - Double(phase) * 0.125)
+                    color = edge ? color.mixed(with: white, 0.72)
+                        : light < 0.5 ? color.mixed(with: Tint(0x20104A), 0.62 - light * 1.2) : color.mixed(with: white, (light - 0.5) * 1.1)
+                    color.a = edge ? 245 : faint ? 120 : 186
+                case .static:
+                    // A channel nobody broadcasts on.
+                    let noise = speck(x / 2, y, phase)
+                    let grey = UInt8(min(255, Double(noise) * 0.55 + light * 130 + 20))
+                    color = edge ? white : Tint(grey, grey, UInt8(min(255, Int(grey) + 12)))
+                    color.a = edge ? 235 : 176
+                case .void:
+                    // A hole in the shape of somebody, with a few stars in it.
+                    let star = speck(x, y, 3) > 252
+                    let twinkle = speck(x, y, phase) > 90
+                    color = edge ? tint.mixed(with: white, 0.35)
+                        : star && twinkle ? Tint(0xF4ECFF) : Tint(0x0A0418).mixed(with: Tint(0x3A1A78), light * 0.8)
+                    color.a = edge ? 255 : 226
+                }
                 result[x, y] = color
             }
         }
         return result
+    }
+
+    /// A number from 0 to 255 that is always the same for the same place.
+    private static func speck(_ x: Int, _ y: Int, _ seed: Int) -> Int {
+        var h = UInt32(truncatingIfNeeded: x &* 374_761_393 &+ y &* 668_265_263 &+ seed &* 1_274_126_177)
+        h = (h ^ h >> 13) &* 1_274_126_177
+        return Int((h ^ h >> 16) & 255)
+    }
+
+    /// How far a line of a bad picture has slipped sideways.
+    private static func tear(_ y: Int, _ phase: Int) -> Int {
+        let band = speck(y / 7, phase, 11)
+        return band > 226 ? 5 : band > 196 ? -4 : band > 150 ? 1 : 0
+    }
+
+    /// The colour at a place on the wheel, once round being 1.
+    static func rainbow(_ place: Double) -> Tint {
+        let turn = place - place.rounded(.down)
+        func part(_ offset: Double) -> UInt8 { UInt8(150 + 105 * cosine((turn + offset) * 2 * Double.pi)) }
+        return Tint(part(0), part(-1.0 / 3), part(1.0 / 3))
     }
 
     // MARK: Drawing helpers
@@ -425,23 +482,42 @@ public enum EffectArt {
     }
 }
 
+extension EchoStyle {
+    /// The colour of its bar, its button and the light when it starts.
+    public var tint: Tint {
+        switch self {
+        case .tide: Tint(0x7FE8FF)
+        case .clockwork: Tint(0xFFD65C)
+        case .meadow: Tint(0xA2F07C)
+        case .ember: Tint(0xFF8A3A)
+        case .prism: Tint(0xD9B4FF)
+        case .static: Tint(0xDDE4F0)
+        case .void: Tint(0xA070FF)
+        case .rose: Tint(0xFF8AD8)
+        }
+    }
+
+    /// How many pictures it goes through while it moves.
+    public var phases: Int { self == .prism ? 8 : 4 }
+}
+
 // MARK: Drawing props
 
 extension EffectArt {
     /// What a prop shows, unless it is a plain drawing of a fighter. `drawing` supplies those.
     public static func image(
-        for picture: Prop.Picture, drawing: (FighterID, PoseKey, Int) -> PixelImage
+        for picture: Prop.Picture, drawing: (FighterID, PoseKey, ColorSet) -> PixelImage
     ) -> PixelImage {
-        func haunted(_ image: PixelImage, _ echo: Int?) -> PixelImage {
-            echo.map { ghost(of: image, tint: Director.echoTint($0)) } ?? image
+        func haunted(_ image: PixelImage, _ echo: EchoStyle?) -> PixelImage {
+            echo.map { ghost(of: image, style: $0) } ?? image
         }
         switch picture {
-        case .sprite(let id, let key, let variant): return drawing(id, key, variant)
-        case .flash(let id, let key, let variant): return drawing(id, key, variant).silhouette(Tint(0xFFFAF0))
-        case .trace(let id, let key, let variant):
-            return drawing(id, key, variant).silhouette(Tint(FighterArt.accent(id, variant: variant)))
-        case .ghost(let id, let key, let variant, let side, let phase):
-            return ghost(of: drawing(id, key, variant), tint: Director.echoTint(side), phase: phase)
+        case .sprite(let id, let key, let colors): return drawing(id, key, colors)
+        case .flash(let id, let key, let colors): return drawing(id, key, colors).silhouette(Tint(0xFFFAF0))
+        case .trace(let id, let key, let colors):
+            return drawing(id, key, colors).silhouette(Tint(FighterArt.accent(id, colors: colors)))
+        case .ghost(let id, let key, let colors, let style, let phase):
+            return ghost(of: drawing(id, key, colors), style: style, phase: phase)
         case .projectile(let visual, let frame, let echo): return haunted(projectile(visual, frame: frame), echo)
         case .beam(let visual, let length, let frame, let echo): return haunted(beam(visual, length: length, frame: frame), echo)
         case .burst(let visual, let radius, let frame, let echo): return haunted(burst(visual, radius: radius, frame: frame), echo)

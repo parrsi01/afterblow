@@ -12,7 +12,12 @@ public enum ArtScale {
     public static func pixels(_ units: Double) -> Int { Int((units * density).rounded()) }
 }
 
-/// Every drawing of one fighter, in both colour sets.
+extension ColorSet {
+    /// Its place among the palettes of a dyed file.
+    var index: Int { Self.allCases.firstIndex(of: self)! }
+}
+
+/// Every drawing of one fighter, in all colour sets.
 public struct FighterSheet: Sendable {
     public let id: FighterID
     let file: ArtFile
@@ -31,7 +36,7 @@ public struct FighterSheet: Sendable {
     }
 
     init(_ id: FighterID) throws {
-        file = try ArtFile(named: id.rawValue)
+        file = try ArtFile(named: id.rawValue).dyed(for: id)
         self.id = id
         var first: [PoseKey.Action: Int] = [:]
         for action in PoseKey.Action.allCases {
@@ -54,16 +59,16 @@ public struct FighterSheet: Sendable {
         return (picture.x, picture.y)
     }
 
-    public func image(_ key: PoseKey, variant: Int = 0) -> (image: PixelImage, left: Int, top: Int) {
+    public func image(_ key: PoseKey, colors: ColorSet = .first) -> (image: PixelImage, left: Int, top: Int) {
         let index = index(key), picture = file.pictures[index]
-        return (file.image(index, set: variant), picture.x, picture.y)
+        return (file.image(index, set: colors.index), picture.x, picture.y)
     }
 
     /// All drawings on one page, and where each of them is.
-    public func page(variant: Int) -> (page: ArtFile.Page, cels: [PoseKey: Cel]) {
+    public func page(colors: ColorSet) -> (page: ArtFile.Page, cels: [PoseKey: Cel]) {
         let keys = PoseKey.all(for: id.spec)
         let indices = keys.map(index)
-        let page = file.page(indices, set: variant)
+        let page = file.page(indices, set: colors.index)
         var cels: [PoseKey: Cel] = [:]
         for (slot, key) in keys.enumerated() {
             let picture = file.pictures[indices[slot]], place = page.places[slot]
@@ -90,20 +95,33 @@ public enum FighterArt {
     }
 
     /// Head and shoulders, for menus and dialogue.
-    public static func portrait(_ id: FighterID, expression: FaceExpression = .neutral, variant: Int = 0) -> PixelImage {
+    public static func portrait(_ id: FighterID, expression: FaceExpression = .neutral, colors: ColorSet = .first) -> PixelImage {
         do {
-            let file = try ArtFile(named: id.rawValue + ".face")
+            let file = try ArtFile(named: id.rawValue + ".face").dyed(for: id)
             guard let entry = file.actions[expression.rawValue] else { throw ArtFile.Problem.missing(expression.rawValue) }
             let picture = file.pictures[entry[0]]
             var image = PixelImage(width: portraitSize, height: portraitSize)
-            image.draw(file.image(entry[0], set: variant), x: picture.x, y: picture.y)
+            image.draw(file.image(entry[0], set: colors.index), x: picture.x, y: picture.y)
             return image
         } catch { fatalError("The game's portrait of \(id.rawValue) cannot be read: \(error)") }
     }
 
     /// The colour a fighter's name plate and effects use.
-    public static func accent(_ id: FighterID, variant: Int = 0) -> UInt32 {
-        let own: UInt32 = switch id {
+    public static func accent(_ id: FighterID, colors: ColorSet = .first) -> UInt32 {
+        switch colors {
+        case .first: accent(id)
+        case .second: alternate(accent(id))
+        case .frozen: 0xA8E0FF
+        case .gold: 0xFFD24A
+        case .midnight: 0xFFCF5C
+        case .ink: 0xF2414A
+        case .candy: 0xFF8CBC
+        case .phosphor: 0x7CF486
+        }
+    }
+
+    private static func accent(_ id: FighterID) -> UInt32 {
+        switch id {
         case .juno: 0xFF7A45
         case .bram: 0xF2D7A0
         case .sable: 0xC08CFF
@@ -125,7 +143,6 @@ public enum FighterArt {
         case .lumen: 0xFFC65C
         case .warden: 0xFFC93A
         }
-        return variant == 0 ? own : alternate(own)
     }
 
     /// The same colour in the second set, as `Tools/Blender/body.py` works it out.

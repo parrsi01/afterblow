@@ -136,7 +136,7 @@ def bram(f, held):
     f.mustache(0x231817)
     h = f.rig.head
     q = lambda *r: np.array(r) * h.s
-    linen = fixed(0xFFFBF0, rough=0.85)
+    linen = cloth(0xFFFBF0, rough=0.85)
     c = f.clay(0.4)
     c.drum(h.at(-0.8, 0, 4.6), h.at(-1.0, 0, 9.4), 7.95 * h.s, 8.2 * h.s, linen, round=0.5)
     f.m.clay(c)
@@ -902,7 +902,7 @@ CAST = {
                         hair="bob", hair_color=0x2F78DC, lips=0xC04A48, top=0xFFF0D2, sleeve_color=0xFF6A1F, leg_color=0x2F5FD0,
                         shoes=0xF8F8FF, sole=0xE02A42, gloves=0xF8F8FF, accent=0xFF7A45)),
     "bram": (bram, Look(height=82 / 78, bulk=1.36, shoulders=1.34, belly=0.95, head=1.10, hands=1.30, feet=1.22, skin=0xA06838, eyes=0x3A2418,
-                        hair="under", hair_color=0x231817, top=0xFFFBF0, sleeves="rolled", leg_color=0xB0562E, shoes=0x6E4422, accent=0xF2D7A0)),
+                        hair="under", hair_color=0x231817, top=0xFFFBF0, whites=0x9A3450, sleeves="rolled", leg_color=0xB0562E, shoes=0x6E4422, accent=0xF2D7A0)),
     "sable": (sable, Look(height=1.0, bulk=1.02, shoulders=1.04, slim=True, head=1.14, hands=1.22, feet=1.16, skin=0xF8D0B8, eyes=0x7A3AC0,
                           hair="bun", hair_color=0xE8E6FA, lips=0xA83A6A, top=0xF6E8FF, sleeve_color=0x8748C8, leg_color=0x3E3470,
                           shoes=0x7A4628, boots=True, gloves=0xD07A34, accent=0xC08CFF)),
@@ -911,7 +911,7 @@ CAST = {
     "mika": (mika, Look(height=70 / 78, bulk=1.02, shoulders=1.02, slim=True, head=1.22, hands=1.26, feet=1.34, skin=0xF8C8A0, eyes=0x1E7A64, eye_size=1.08,
                         hair=None, hair_color=0x2C2258, top=0x16D4A0, legs="baggy", leg_color=0x6A4AD0, shoes=0xF8384A, sole=0xFFFFFF, accent=0x58E0BC)),
     "ines": (ines, Look(height=74 / 78, bulk=1.02, shoulders=1.02, slim=True, head=1.16, hands=1.24, feet=1.16, skin=0xF6BE98, eyes=0x2A7A3A,
-                        hair="curls", hair_color=0xF05A22, lips=0xC04A48, top=0x10A8B0, sleeve_color=0xFAFAFF, leg_color=0x4A3A92, shoes=0x4A2E6A,
+                        hair="curls", hair_color=0xF05A22, lips=0xC04A48, top=0x10A8B0, sleeve_color=0xFAFAFF, whites=0x35A08E, leg_color=0x4A3A92, shoes=0x4A2E6A,
                         gloves=0x55D648, accent=0x8CE07A)),
     "tobias": (tobias, Look(height=82 / 78, bulk=1.24, shoulders=1.18, belly=0.35, head=1.10, hands=1.28, feet=1.24, skin=0xE8A880, eyes=0x2E6A9A,
                             hair="under", hair_color=0xF0EEF8, top=0xFFC414, leg_color=0x244A92, shoes=0x1F9A54, boots=True, accent=0xF5CE4C)),
@@ -927,7 +927,7 @@ CAST = {
     "dex": (dex, Look(height=1.0, bulk=1.08, shoulders=1.14, head=1.12, hands=1.26, feet=1.2, skin=0xD89668, eyes=0x3A6A2A,
                       hair="mohawk", hair_color=0xFF2E9C, top=0x2E2844, sleeves="bare", leg_color=0x2E62C0, shoes=0x2E2234, boots=True, gloves=0xFF2E9C, accent=0xFF57B0)),
     "ysolde": (ysolde, Look(height=80 / 78, bulk=1.0, shoulders=1.04, slim=True, head=1.12, hands=1.2, feet=1.14, skin=0xFAD2B0, eyes=0x2A6AB0,
-                            hair="braid", hair_color=0xFFCB3A, lips=0xC04A58, top=0xF6F4FF, leg_color=0xE4E0F6, shoes=0x35243E, boots=True, gloves=0xD02E48, accent=0xE8E2FF)),
+                            hair="braid", hair_color=0xFFCB3A, lips=0xC04A58, top=0xF6F4FF, whites=0x3E3A8A, leg_color=0xE4E0F6, shoes=0x35243E, boots=True, gloves=0xD02E48, accent=0xE8E2FF)),
     "bolt": (None, Look(height=1.0, bulk=1.16, shoulders=1.24, head=1.14, hands=1.42, feet=1.24, skin=0xA8B8DC, hair=None, top=0x8496C4, leg_color=0x546096, accent=0x62E6FF)),
     "odile": (odile, Look(height=84 / 78, bulk=1.1, shoulders=1.16, slim=True, head=1.10, hands=1.26, feet=1.18, skin=0xB06A3C, eyes=0x3A2418,
                           hair="braid", hat=4.8, hair_color=0x3A2430, lips=0x9A3040, top=0x1E3C80, leg_color=0x2E2E50, shoes=0x2A1E30, boots=True, gloves=0xF8F6FF, accent=0x4FC0E0)),
@@ -948,6 +948,7 @@ ORDER = list(CAST)
 def build(who, pose, detail=1.0):
     """A finished figure, ready to become a Blender object."""
     dress, look = CAST[who]
+    dressing["whites"] = look.whites
     f = Figure(look, pose, detail)
     held = pose.get("held", True)
     if who == "bolt":

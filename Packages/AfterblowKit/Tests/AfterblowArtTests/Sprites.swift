@@ -28,20 +28,57 @@ func portraitsShowEveryMood(_ id: FighterID) {
         #expect(face.width == FighterArt.portraitSize && face.bounds != nil)
         #expect(mood == .neutral || face != calm, "\(id.rawValue) \(mood)")
     }
-    #expect(FighterArt.portrait(id, variant: 1) != calm)
+    #expect(Set(ColorSet.allCases.map { FighterArt.portrait(id, colors: $0).pixels }).count == ColorSet.allCases.count)
 }
 
-@Test func theTwoColourSetsDiffer() throws {
-    let sheet = try FighterSheet(.juno)
-    let own = sheet.image(PoseKey(.idle)), other = sheet.image(PoseKey(.idle), variant: 1)
-    #expect(own.image != other.image)
-    #expect(own.image.bounds?.width == other.image.bounds?.width)
+/// A new set is something to see on everybody, and only the clothes change where it says so.
+@Test(arguments: FighterID.allCases)
+func everyColourSetShowsOnEveryFighter(_ id: FighterID) throws {
+    let sheet = try FighterSheet(id), own = sheet.image(PoseKey(.idle)).image
+    let solid = own.pixels.filter { $0 >> 24 == 255 }.count
+    func changed(_ set: ColorSet) -> Int {
+        let other = sheet.image(PoseKey(.idle), colors: set).image
+        #expect(own.bounds?.width == other.bounds?.width && own.bounds?.height == other.bounds?.height)
+        return zip(own.pixels, other.pixels).filter { pair in
+            let a = Tint(packed: pair.0), b = Tint(packed: pair.1)
+            return abs(Int(a.r) - Int(b.r)) + abs(Int(a.g) - Int(b.g)) + abs(Int(a.b) - Int(b.b)) > 40
+        }.count
+    }
+    for set in ColorSet.allCases where set != .first {
+        #expect(changed(set) * 100 > solid * 24, "\(id.rawValue) looks the same in \(set.rawValue)")
+    }
+    // Skin, hair, metal and wood keep their colours in these.
+    for set in [ColorSet.second, .candy] {
+        #expect(changed(set) * 100 < solid * 92, "\(id.rawValue) loses their face in \(set.rawValue)")
+    }
+}
+
+@Test func echoesOfEveryStyleStandOut() throws {
+    let drawn = try FighterSheet(.bram).image(PoseKey(.heavy, 5)).image
+    var seen: Set<[UInt32]> = []
+    for style in EchoStyle.allCases {
+        let ghost = EffectArt.ghost(of: drawn, style: style)
+        seen.insert(ghost.pixels)
+        // The line round the edges is brighter than what it surrounds.
+        var edge = (sum: 0, count: 0), body = (sum: 0, count: 0)
+        for y in 0..<ghost.height {
+            for x in 0..<ghost.width where ghost.isOpaque(x, y) {
+                let tint = ghost[x, y], light = Int(tint.r) + Int(tint.g) + Int(tint.b)
+                let isEdge = !ghost.isOpaque(x - 1, y) || !ghost.isOpaque(x + 1, y) || !ghost.isOpaque(x, y - 1) || !ghost.isOpaque(x, y + 1)
+                if isEdge { edge = (edge.sum + light, edge.count + 1) } else { body = (body.sum + light, body.count + 1) }
+            }
+        }
+        #expect(edge.count > 0 && body.count > 0 && edge.sum / edge.count > body.sum / body.count + 40, "\(style.rawValue)")
+        #expect(EffectArt.ghost(of: drawn, style: style, phase: 1) != ghost, "\(style.rawValue) does not move")
+    }
+    #expect(seen.count == EchoStyle.allCases.count)
+    #expect(!EchoStyle.wearable.contains(.rose))
 }
 
 /// The page for the graphics chip holds the same pixels as the single drawings.
 @Test func aPageHoldsEveryDrawing() throws {
     let sheet = try FighterSheet(.dex)
-    let (page, cels) = sheet.page(variant: 0)
+    let (page, cels) = sheet.page(colors: .first)
     #expect(page.width <= 2048 && page.height <= 4096)
     for key in [PoseKey(.idle, 3), PoseKey(.heavy, 6), PoseKey(.launched, 4), PoseKey(.superMove, 5)] {
         let cel = try #require(cels[key]), single = sheet.image(key).image

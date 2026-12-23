@@ -21,12 +21,16 @@ public final class StoreModel {
     public enum Activity: Sendable, Equatable {
         case purchasing(ProductID)
         case restoring
+        case redeeming
     }
 
     /// Something to tell the player once.
     public enum Notice: Sendable, Equatable {
         case purchased(ProductID)
         case pending(ProductID)
+        /// Something arrived without a purchase here: approved by a parent, bought with a
+        /// code or on another device.
+        case arrived(Set<ProductID>)
         case restored
         case nothingToRestore
         case failed(StoreError)
@@ -35,7 +39,11 @@ public final class StoreModel {
     public private(set) var availability: Availability { willSet { announceChange() } }
     public private(set) var activity: Activity? { willSet { announceChange() } }
     public private(set) var entitlements = Entitlements() { willSet { announceChange() } }
+    /// Bought, but somebody else has to say yes first.
+    public private(set) var waiting: Set<ProductID> = [] { willSet { announceChange() } }
     public var notice: Notice? { willSet { announceChange() } }
+    /// Somebody wants this product and is on the way from the App Store page to the shop.
+    public var requested: ProductID? { willSet { announceChange() } }
 
     private let backend: (any StoreBackend)?
     private var listener: Task<Void, Never>?
@@ -47,13 +55,24 @@ public final class StoreModel {
 
     public var isEnabled: Bool { availability != .disabled }
 
+    public var takesCodes: Bool { backend?.takesCodes ?? false }
+
+    /// What the App Store asks for a product, once it has answered.
+    public func price(of id: ProductID) -> String? {
+        guard case .ready(let products) = availability else { return nil }
+        return products.first { $0.id == id }?.price
+    }
+
     /// Loads what is owned, then what is on sale, and keeps listening for changes.
     public func start() async {
         guard let backend, listener == nil else { return }
-        let changes = await backend.changes()
+        let events = await backend.events()
         listener = Task { [weak self] in
-            for await _ in changes {
-                await self?.refreshEntitlements()
+            for await event in events {
+                switch event {
+                case .ownershipChanged: await self?.ownershipChanged()
+                case .purchaseRequested(let id): self?.requested = id
+                }
             }
         }
         await refreshEntitlements()
@@ -74,6 +93,7 @@ public final class StoreModel {
     public func purchase(_ id: ProductID) async {
         guard let backend, activity == nil, entitlements.canBuy(id) else { return }
         activity = .purchasing(id)
+        notice = nil
         defer { activity = nil }
         do {
             switch try await backend.purchase(id) {
@@ -81,6 +101,7 @@ public final class StoreModel {
                 await refreshEntitlements()
                 notice = .purchased(id)
             case .pending:
+                waiting.insert(id)
                 notice = .pending(id)
             case .cancelled:
                 break
@@ -93,6 +114,7 @@ public final class StoreModel {
     public func restore() async {
         guard let backend, activity == nil else { return }
         activity = .restoring
+        notice = nil
         defer { activity = nil }
         do {
             try await backend.restore()
@@ -103,11 +125,35 @@ public final class StoreModel {
         }
     }
 
+    /// Lets the player type in a code. What it was good for arrives by itself.
+    public func redeemCode() async {
+        guard let backend, activity == nil else { return }
+        activity = .redeeming
+        notice = nil
+        defer { activity = nil }
+        do {
+            try await backend.redeemCode()
+        } catch {
+            notice = .failed(error)
+        }
+    }
+
     /// Reads ownership from the source every time instead of adding to a local copy, so
     /// refunds take things away as reliably as purchases grant them.
     public func refreshEntitlements() async {
         guard let backend else { return }
-        entitlements = Entitlements(products: await backend.ownedProducts())
+        let owned = await backend.ownedProducts()
+        if owned != entitlements.products { entitlements = Entitlements(products: owned) }
+        if !waiting.isDisjoint(with: owned) { waiting.subtract(owned) }
+    }
+
+    private func ownershipChanged() async {
+        let before = entitlements.products
+        await refreshEntitlements()
+        let new = entitlements.products.subtracting(before)
+        // A purchase made here says so itself.
+        if case .purchasing = activity { return }
+        if !new.isEmpty { notice = .arrived(new) }
     }
 
     /// Stops listening. The model can be thrown away afterwards.

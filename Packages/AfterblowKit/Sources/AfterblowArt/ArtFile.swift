@@ -1,3 +1,4 @@
+import AfterblowEngine
 import Foundation
 #if canImport(Compression)
 import Compression
@@ -6,7 +7,7 @@ import Compression
 /// A file of pictures rendered in Blender and packed by `Tools/Blender/pack.py`.
 ///
 /// Pictures are stored as numbers in a palette. Fighters have two palettes for the same
-/// numbers, one per colour set.
+/// numbers, one for each of the colour sets that were rendered; `Dye` makes the others.
 public struct ArtFile: Sendable {
     public struct Picture: Sendable {
         public let width: Int
@@ -34,7 +35,7 @@ public struct ArtFile: Sendable {
     let actions: [String: [Int]]
     let stage: StageArt.Plan?
     /// By palette, colour set and number: R, G, B, A in memory order, not premultiplied.
-    private let palettes: [[[UInt32]]]
+    private var palettes: [[[UInt32]]]
     private let body: [UInt8]
     private let start: Int
 
@@ -69,6 +70,15 @@ public struct ArtFile: Sendable {
         stage = header.stage
         self.body = body
         start = 4 + length
+    }
+
+    /// The same pictures of a fighter in every colour set, in the order of `ColorSet.allCases`.
+    func dyed(for id: FighterID) -> ArtFile {
+        var file = self
+        file.palettes = palettes.map { sets in
+            sets.count < 2 ? sets : Dye.palettes(first: sets[0], second: sets[1], for: id)
+        }
+        return file
     }
 
     private static func number(_ bytes: [UInt8], at index: Int) -> Int {

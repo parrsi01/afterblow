@@ -3,16 +3,16 @@ import AfterblowEngine
 /// One picture and where it goes.
 public struct Prop: Sendable, Equatable {
     public enum Picture: Sendable, Hashable {
-        case sprite(FighterID, PoseKey, variant: Int)
+        case sprite(FighterID, PoseKey, ColorSet)
         /// White, for the instant a blow lands.
-        case flash(FighterID, PoseKey, variant: Int)
+        case flash(FighterID, PoseKey, ColorSet)
         /// One flat colour, left behind by something fast.
-        case trace(FighterID, PoseKey, variant: Int)
-        case ghost(FighterID, PoseKey, variant: Int, side: Int, phase: Int)
-        /// `echo` is the side whose echo let it go.
-        case projectile(Visual, frame: Int, echo: Int?)
-        case beam(Visual, length: Int, frame: Int, echo: Int?)
-        case burst(Visual, radius: Int, frame: Int, echo: Int?)
+        case trace(FighterID, PoseKey, ColorSet)
+        case ghost(FighterID, PoseKey, ColorSet, EchoStyle, phase: Int)
+        /// `echo` is set if an echo let it go.
+        case projectile(Visual, frame: Int, echo: EchoStyle?)
+        case beam(Visual, length: Int, frame: Int, echo: EchoStyle?)
+        case burst(Visual, radius: Int, frame: Int, echo: EchoStyle?)
         case spark(EffectArt.Spark, frame: Int)
         case pickup(PickupKind, frame: Int)
         case shadow(width: Int)
@@ -84,7 +84,8 @@ public struct Director: Sendable {
         var shape: Int
     }
 
-    private let variants: [Int]
+    /// What each side wears.
+    public let looks: [Look]
     private var sparks: [Burst] = []
     /// Ticks of white left per side, ticks since a blow landed on it, ticks of landing squash.
     private var flash = [0, 0], landing = [0, 0]
@@ -97,16 +98,12 @@ public struct Director: Sendable {
     private var dice: Dice
     private var hasCamera = false
 
-    public init(setup: MatchSetup, weather: StageArt.Weather) {
+    public init(looks: [Look], weather: StageArt.Weather) {
+        precondition(looks.count == 2)
         self.weather = weather
-        variants = [0, setup.first == setup.second ? 1 : 0]
+        self.looks = looks
         dice = Dice(seed: 77)
     }
-
-    public func variant(_ side: Int) -> Int { variants[side] }
-
-    /// What echoes glow with: cyan for the left fighter, pink for the right one.
-    public static func echoTint(_ side: Int) -> Tint { side == 0 ? Tint(0x7FE8FF) : Tint(0xFF8AD8) }
 
     // MARK: Time
 
@@ -175,7 +172,7 @@ public struct Director: Sendable {
         case .echo(let side):
             let at = chest(side)
             spark(.echo, at.0, at.1)
-            glow(Self.echoTint(side), 0.24)
+            glow(looks[side].echo.tint, 0.24)
         case .jump(let side): spark(.dust, match.fighters[side].x, 12)
         case .land(let side):
             landing[side] = 5
@@ -370,14 +367,14 @@ public struct Director: Sendable {
                 let trace = traces[side][traces[side].count - 1 - age]
                 guard trace.shown, abs(trace.x - x) + abs(trace.y - y) > 3 || trace.key != key else { continue }
                 props.append(Prop(
-                    picture: .trace(spec.id, trace.key, variant: variants[side]), x: pixels(trace.x), y: pixels(trace.y),
+                    picture: .trace(spec.id, trace.key, looks[side].colors), x: pixels(trace.x), y: pixels(trace.y),
                     mirrored: trace.facing < 0, alpha: alpha, z: 9 - Double(age) * 0.1))
             }
             let white = flash[side] > 2 || (flash[side] > 0 && !now.jolted)
             // Whoever is attacking is drawn in front, except a victim held overhead.
             let front = hold.map { $0.side != side } ?? (now.stance == .attacking)
             props.append(Prop(
-                picture: white ? .flash(spec.id, key, variant: variants[side]) : .sprite(spec.id, key, variant: variants[side]),
+                picture: white ? .flash(spec.id, key, looks[side].colors) : .sprite(spec.id, key, looks[side].colors),
                 x: column, y: pixels(y), mirrored: fighter.facing < 0, z: front ? 21 : 20 + Double(side) * 0.1))
 
             if now.stance == .attacking, let slot = now.slot {
@@ -389,16 +386,16 @@ public struct Director: Sendable {
             // A faint outline where the player's echo would begin.
             let spec = match.fighters[0].spec
             props.append(Prop(
-                picture: .ghost(spec.id, PoseKey.of(spec, start), variant: variants[0], side: 0, phase: stageTick / 8 % 4),
+                picture: .ghost(spec.id, PoseKey.of(spec, start), looks[0].colors, looks[0].echo, phase: stageTick / 8 % looks[0].echo.phases),
                 x: pixels(start.x), y: pixels(start.y), mirrored: start.facing < 0, alpha: 0.28, z: 2))
         }
         for echo in match.echoes {
-            let spec = match.fighters[echo.owner].spec, now = echo.pose
+            let spec = match.fighters[echo.owner].spec, now = echo.pose, look = looks[echo.owner]
             props.append(Prop(
-                picture: .ghost(spec.id, PoseKey.of(spec, now), variant: variants[echo.owner], side: echo.owner, phase: stageTick / 4 % 4),
+                picture: .ghost(spec.id, PoseKey.of(spec, now), look.colors, look.echo, phase: stageTick / 4 % look.echo.phases),
                 x: pixels(now.x), y: pixels(now.y), mirrored: now.facing < 0, z: 10))
             if now.stance == .attacking, let slot = now.slot {
-                lasting(&props, spec.move(for: slot), now, width: spec.width, echo: echo.owner, riposte: now.riposte)
+                lasting(&props, spec.move(for: slot), now, width: spec.width, echo: look.echo, riposte: now.riposte)
             }
         }
 
@@ -406,7 +403,7 @@ public struct Director: Sendable {
             // Things still waiting to fall are not there yet.
             if shot.flight == .drop, shot.age == 0, shot.y > 150 { continue }
             props.append(Prop(
-                picture: .projectile(shot.visual, frame: shot.age / 4 % EffectArt.projectileFrames, echo: shot.fromEcho ? shot.owner : nil),
+                picture: .projectile(shot.visual, frame: shot.age / 4 % EffectArt.projectileFrames, echo: shot.fromEcho ? looks[shot.owner].echo : nil),
                 x: pixels(shot.x), y: pixels(shot.y + shot.height / 2), mirrored: shot.vx < 0,
                 alpha: shot.isArmed || shot.flight != .trap ? 1 : 0.55, z: 24))
         }
@@ -431,7 +428,7 @@ public struct Director: Sendable {
 
     /// Beams and shockwaves last as long as the move that makes them, live or echoed.
     private func lasting(
-        _ props: inout [Prop], _ move: Move, _ now: Snapshot, width: Double, echo: Int?, riposte: Bool
+        _ props: inout [Prop], _ move: Move, _ now: Snapshot, width: Double, echo: EchoStyle?, riposte: Bool
     ) {
         guard !riposte, move.isActive(at: now.time) else { return }
         if move.kind == .beam {

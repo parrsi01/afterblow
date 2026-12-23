@@ -48,9 +48,11 @@ struct ProfileTests {
     @Test func resettingKeepsSettings() {
         var profile = PlayerProfile()
         profile.settings.music = false
+        profile.wardrobe[.mika] = .ink
         profile.add(MatchRecord(fighter: .mika, won: true, chapter: 2))
         profile.resetProgress()
         #expect(!profile.settings.music && profile.matches == 0 && profile.completedChapters.isEmpty)
+        #expect(profile.wardrobe[.mika] == .ink)
     }
 }
 
@@ -72,13 +74,92 @@ struct UnlockTests {
         profile.completedChapters = Set(1...Unlocks.finalChapter)
         #expect(Unlocks.isAvailable(.warden, in: profile))
     }
+}
 
-    @Test func secondColoursTakeThreeWinsOrPremium() {
+@Suite("Wardrobe")
+struct WardrobeTests {
+    private let nothing = Costumes()
+
+    @Test func whatIsPickedIsWornAndSaved() throws {
         var profile = PlayerProfile()
-        #expect(!Unlocks.hasSecondColors(.dex, in: profile, premium: false))
-        #expect(Unlocks.hasSecondColors(.dex, in: profile, premium: true))
-        for _ in 0..<3 { profile.add(MatchRecord(fighter: .dex, won: true)) }
-        #expect(Unlocks.hasSecondColors(.dex, in: profile, premium: false))
+        profile.wardrobe[.juno] = .candy
+        profile.wardrobe[.bram] = .second
+        profile.wardrobe.echoStyle = .void
+        let copy = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
+        #expect(copy == profile && copy.wardrobe[.juno] == .candy && copy.wardrobe[.mika] == .first)
+        let bought = Costumes(colors: [.candy], echoes: [.void])
+        #expect(Unlocks.look(of: .juno, in: copy, bought: bought) == Look(colors: .candy, echo: .void))
+        // Not earned yet, so not worn.
+        #expect(Unlocks.look(of: .bram, in: copy, bought: bought) == Look(colors: .first, echo: .void))
+    }
+
+    @Test func aRefundUndressesEverybodyUntilItIsBoughtAgain() {
+        var profile = PlayerProfile()
+        profile.wardrobe[.juno] = .ink
+        profile.wardrobe.echoStyle = .prism
+        #expect(Unlocks.look(of: .juno, in: profile, bought: nothing) == Look())
+        #expect(Unlocks.look(of: .juno, in: profile, bought: Costumes(colors: [.ink], echoes: [.prism])) == Look(colors: .ink, echo: .prism))
+    }
+
+    @Test func colorsAreEarnedByWinningAndByTheStory() {
+        var profile = PlayerProfile()
+        for _ in 0..<2 { profile.add(MatchRecord(fighter: .dex, won: true)) }
+        #expect(!Unlocks.owns(.second, for: .dex, in: profile, bought: nothing))
+        #expect(Unlocks.owns(.second, for: .dex, in: profile, bought: Costumes(colors: [.second])))
+        #expect(Unlocks.progress(ColorSet.gold.origin, as: .dex, in: profile) == (2, 25))
+        profile.add(MatchRecord(fighter: .dex, won: true))
+        #expect(Unlocks.owns(.second, for: .dex, in: profile, bought: nothing))
+        #expect(!Unlocks.owns(.second, for: .juno, in: profile, bought: nothing))
+        #expect(!Unlocks.owns(.frozen, for: .juno, in: profile, bought: nothing))
+        profile.completedChapters = Set(1...Unlocks.finalChapter)
+        #expect(FighterID.allCases.allSatisfy { Unlocks.owns(.frozen, for: $0, in: profile, bought: nothing) })
+        for _ in 0..<22 { profile.add(MatchRecord(fighter: .dex, won: true)) }
+        #expect(Unlocks.owns(.gold, for: .dex, in: profile, bought: nothing))
+        #expect(!Unlocks.owns(.midnight, for: .dex, in: profile, bought: nothing))
+    }
+
+    @Test func echoesAreEarnedByUsingThemAndByComingBack() {
+        var profile = PlayerProfile()
+        #expect(Unlocks.owns(.tide, in: profile, bought: nothing) && !Unlocks.owns(.clockwork, in: profile, bought: nothing))
+        profile.add(MatchRecord(fighter: .juno, won: false, echoHits: 100))
+        #expect(Unlocks.owns(.clockwork, in: profile, bought: nothing))
+        for day in 1...7 {
+            #expect(!Unlocks.owns(.meadow, in: profile, bought: nothing))
+            _ = profile.record(daily: "2027-01-0\(day)", score: 10)
+        }
+        #expect(Unlocks.owns(.meadow, in: profile, bought: nothing))
+        #expect(!Unlocks.owns(.ember, in: profile, bought: nothing))
+    }
+
+    @Test func thePlayerHearsAboutWhatIsNew() {
+        var before = PlayerProfile()
+        before.add(MatchRecord(fighter: .wen, won: true))
+        before.add(MatchRecord(fighter: .wen, won: true, echoHits: 98))
+        var after = before
+        after.add(MatchRecord(fighter: .wen, won: true, echoHits: 3))
+        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: nothing) == ["Second colors for \(FighterID.wen.spec.short)", "Clockwork echo"])
+        #expect(Unlocks.news(for: .wen, from: after, to: after, bought: nothing).isEmpty)
+        // What was bought is no news.
+        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Costumes(colors: [.second])) == ["Clockwork echo"])
+    }
+
+    @Test func twinsNeverLookTheSameAndTheRivalsEchoIsAlwaysRose() {
+        let plan = FightPlan(kind: .freestyle, setup: MatchSetup(first: .juno, second: .juno, seed: 1), skill: .normal, stage: .mill)
+        for colors in ColorSet.allCases {
+            let looks = plan.wearing(Look(colors: colors, echo: .void)).looks
+            #expect(looks[0] == Look(colors: colors, echo: .void))
+            #expect(looks[1].colors != colors && looks[1].echo == .rose)
+        }
+        #expect(plan.looks[0] == Look() && plan.looks[1].colors == .second)
+    }
+
+    /// A save from a version that knows more than this one.
+    @Test func unknownThingsInTheWardrobeAreLeftAlone() throws {
+        let data = Data(#"{"version":1,"wardrobe":{"colors":{"juno":"plaid","rook":"gold"},"echo":"glitter"}}"#.utf8)
+        let profile = try JSONDecoder().decode(PlayerProfile.self, from: data)
+        #expect(profile.wardrobe[.juno] == .first && profile.wardrobe[.rook] == .gold && profile.wardrobe.echoStyle == .tide)
+        let saved = String(decoding: try JSONEncoder().encode(profile), as: UTF8.self)
+        #expect(saved.contains("plaid") && saved.contains("glitter"))
     }
 }
 

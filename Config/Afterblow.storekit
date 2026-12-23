@@ -18,13 +18,88 @@
       "internalID" : "AF7EA001",
       "localizations" : [
         {
-          "description" : "Second colors for every fighter.",
+          "description" : "Every color set and echo in the shop.",
           "displayName" : "Afterblow Premium",
           "locale" : "en_US"
         }
       ],
       "productID" : "afterblow.premium",
       "referenceName" : "Premium",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "AF7EA002",
+      "localizations" : [
+        {
+          "description" : "Navy and gold for all 20 fighters.",
+          "displayName" : "Midnight Colors",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.colors.midnight",
+      "referenceName" : "Midnight Colors",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "AF7EA003",
+      "localizations" : [
+        {
+          "description" : "Black, white and red for all 20 fighters.",
+          "displayName" : "Ink Colors",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.colors.ink",
+      "referenceName" : "Ink Colors",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "AF7EA004",
+      "localizations" : [
+        {
+          "description" : "Pink and mint for all 20 fighters.",
+          "displayName" : "Candy Colors",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.colors.candy",
+      "referenceName" : "Candy Colors",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "AF7EA005",
+      "localizations" : [
+        {
+          "description" : "An old green screen, for all 20 fighters.",
+          "displayName" : "Phosphor Colors",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.colors.phosphor",
+      "referenceName" : "Phosphor Colors",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "AF7EA006",
+      "localizations" : [
+        {
+          "description" : "Ember, Prism, Static and Void echoes.",
+          "displayName" : "Echo Styles",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.echoes",
+      "referenceName" : "Echo Styles",
       "type" : "NonConsumable"
     }
   ],

@@ -22,20 +22,46 @@ private func chosen<Value: RawRepresentable & CaseIterable>(_ name: String, _ fa
     settings[name].map { $0.split(separator: ",").compactMap { Value(rawValue: String($0)) } } ?? fallback
 }
 
+/// `LOOKS=ink:ember,second:rose` dresses both sides.
+private func looks(_ first: FighterID, _ second: FighterID) -> [Look] {
+    let own = settings["LOOKS"]?.split(separator: ",").map { word in
+        let parts = word.split(separator: ":").map(String.init)
+        return Look(colors: ColorSet(rawValue: parts[0]) ?? .first, echo: parts.count > 1 ? EchoStyle(rawValue: parts[1]) ?? .tide : .tide)
+    }
+    if let own, own.count == 2 { return own }
+    return [Look(), .rival(of: Look(), isTwin: first == second)]
+}
+
 @Test(.enabled(if: folder != nil))
 func previewLineup() throws {
-    var lineup = PixelImage(width: 10 * 150, height: 4 * 212, fill: Tint(0x3A3550))
-    var faces = PixelImage(width: 10 * 148, height: 2 * 148, fill: Tint(0x2B2740))
-    for (index, id) in FighterID.allCases.enumerated() {
+    let sets: [ColorSet] = chosen("COLORS", Array(ColorSet.allCases))
+    var lineup = PixelImage(width: 20 * 124, height: sets.count * 200, fill: Tint(0x3A3550))
+    var faces = PixelImage(width: 20 * 100, height: sets.count * 100, fill: Tint(0x2B2740))
+    for (column, id) in FighterID.allCases.enumerated() {
         let sheet = FighterArt.sheet(id)
-        for variant in 0..<2 {
-            let drawn = sheet.image(PoseKey(.idle), variant: variant)
-            lineup.draw(drawn.image, x: (index % 10) * 150 + 75 + drawn.left, y: (index / 10 * 2 + variant) * 212 + 200 + drawn.top)
+        for (row, set) in sets.enumerated() {
+            let drawn = sheet.image(PoseKey(.idle), colors: set)
+            lineup.draw(drawn.image, x: column * 124 + 60 + drawn.left, y: row * 200 + 190 + drawn.top)
+            faces.draw(FighterArt.portrait(id, colors: set).shrunk(to: 96), x: column * 100 + 2, y: row * 100 + 2)
         }
-        faces.draw(FighterArt.portrait(id), x: (index % 10) * 148 + 2, y: (index / 10) * 148 + 2)
     }
     try save(lineup, "lineup")
     try save(faces, "portraits")
+}
+
+/// Echoes of every style, in a few of their pictures.
+@Test(.enabled(if: folder != nil))
+func previewEchoes() throws {
+    let who: [FighterID] = chosen("WHO", [.juno, .ash]), sheets = who.map(FighterArt.sheet)
+    var sheet = PixelImage(width: 8 * 190, height: EchoStyle.allCases.count * 190, fill: Tint(0x5A6A8A))
+    for (row, style) in EchoStyle.allCases.enumerated() {
+        for column in 0..<8 {
+            let key = [PoseKey(.idle), PoseKey(.jab, 3), PoseKey(.heavy, 5), PoseKey(.special, 3)][column % 4]
+            let drawn = sheets[column / 4 % sheets.count].image(key)
+            sheet.draw(EffectArt.ghost(of: drawn.image, style: style, phase: column % 4), x: column * 190 + 90 + drawn.left, y: row * 190 + 182 + drawn.top)
+        }
+    }
+    try save(sheet, "echoes")
 }
 
 @Test(.enabled(if: folder != nil))
@@ -45,7 +71,7 @@ func previewStages() throws {
     for (index, id) in stages.enumerated() {
         var painter = Painter(stage: id)
         var match = Match(setup: MatchSetup(first: .juno, second: .bram, seed: 3))
-        var director = Director(setup: match.setup, weather: painter.weather)
+        var director = Director(looks: looks(.juno, .bram), weather: painter.weather)
         for _ in 0..<160 {
             match.step([[], []])
             director.advance(match, view: (852, 393))
@@ -96,6 +122,22 @@ func previewFont() throws {
         y += image.height + 4
     }
     try save(sheet, "font")
+}
+
+/// How long it takes to get things ready. On a phone the unpacking is several times faster.
+@Test(.enabled(if: folder != nil))
+func timeTheWardrobe() throws {
+    let clock = ContinuousClock()
+    let file = try ArtFile(named: "ash")
+    let dye = clock.measure { for _ in 0..<20 { _ = file.dyed(for: .ash) } }
+    let load = try clock.measure { for _ in 0..<3 { _ = try ArtFile(named: "ash") } }
+    let sheet = FighterArt.sheet(.ash), drawn = sheet.image(PoseKey(.heavy, 5)).image
+    let page = clock.measure { for _ in 0..<3 { _ = sheet.page(colors: .ink) } }
+    print("unpack \(load / 3), dye \(dye / 20), page \(page / 3)")
+    for style in EchoStyle.allCases {
+        let ghost = clock.measure { for phase in 0..<20 { _ = EffectArt.ghost(of: drawn, style: style, phase: phase) } }
+        print("\(style) \(ghost / 20) for \(drawn.width)x\(drawn.height)")
+    }
 }
 
 /// The liveliest moment of a few fights between two computers.
@@ -192,7 +234,7 @@ private struct Fight {
 
     init(_ first: FighterID, _ second: FighterID, seed: UInt64, weather: StageArt.Weather) {
         match = Match(setup: MatchSetup(first: first, second: second, seed: seed))
-        director = Director(setup: match.setup, weather: weather)
+        director = Director(looks: looks(first, second), weather: weather)
         pilots = [Pilot(skill: .hard, seed: seed), Pilot(skill: .hard, seed: seed &+ 99)]
     }
 

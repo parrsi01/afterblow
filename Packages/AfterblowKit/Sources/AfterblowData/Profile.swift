@@ -49,6 +49,7 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     public var bestCombo = 0
     /// Best score of each daily bout played, by day.
     public var daily: [String: Int] = [:]
+    public var wardrobe = Wardrobe()
 
     public init() {}
 
@@ -68,6 +69,7 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         surges = values.value(.surges, or: 0)
         bestCombo = values.value(.bestCombo, or: 0)
         daily = values.value(.daily, or: [:])
+        wardrobe = values.value(.wardrobe, or: Wardrobe())
     }
 
     public func record(of fighter: FighterID) -> FighterRecord {
@@ -99,20 +101,17 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
 
     public var bestDaily: Int { daily.values.max() ?? 0 }
 
-    /// Progress goes; settings stay.
-
+    /// Progress goes; settings stay, and so does what was picked to wear: bought things are
+    /// still there, and earned ones come back once they are earned again.
     public mutating func resetProgress() {
-        let kept = settings
+        let kept = (settings, wardrobe)
         self = PlayerProfile()
-        settings = kept
+        (settings, wardrobe) = kept
     }
 }
 
 /// What has to be earned.
 public enum Unlocks {
-    /// Wins with a fighter before their second colours are yours.
-    public static let winsForSecondColors = 3
-
     public static var finalChapter: Int { Story.chapters.count }
 
     public static func isStoryFinished(_ profile: PlayerProfile) -> Bool {
@@ -131,9 +130,5 @@ public enum Unlocks {
     /// The chapter the story button leads to.
     public static func nextChapter(in profile: PlayerProfile) -> Int {
         Story.chapters.first { !profile.completedChapters.contains($0.id) }?.id ?? finalChapter
-    }
-
-    public static func hasSecondColors(_ fighter: FighterID, in profile: PlayerProfile, premium: Bool) -> Bool {
-        premium || profile.record(of: fighter).wins >= winsForSecondColors
     }
 }

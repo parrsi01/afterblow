@@ -27,8 +27,9 @@ let package = Package(
             swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
         // Story, player profile and saving.
         .target(name: "AfterblowData", dependencies: ["AfterblowEngine"]),
-        // Entitlements and the store behind them: disabled, mock or StoreKit 2.
-        .target(name: "AfterblowStore"),
+        // What is sold, what the player owns, and the store behind it: none, a pretend one or
+        // StoreKit 2.
+        .target(name: "AfterblowStore", dependencies: ["AfterblowEngine"]),
         // Effects and music computed from simple waves. Millions of samples, so optimised
         // in debug builds too.
         .target(name: "AfterblowSound", swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),

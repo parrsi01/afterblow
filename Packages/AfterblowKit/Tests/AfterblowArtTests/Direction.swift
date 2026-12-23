@@ -10,7 +10,7 @@ private func play(
     _ check: (Director, Match) -> Void
 ) {
     var match = Match(setup: MatchSetup(first: first, second: second, seed: seed))
-    var director = Director(setup: match.setup, weather: .snow)
+    var director = Director(looks: [Look(), Look(echo: .rose)], weather: .snow)
     director.reducedMotion = reducedMotion
     var pilots = [Pilot(skill: .hard, seed: seed), Pilot(skill: .hard, seed: seed &+ 5)]
     for _ in 0..<ticks {
@@ -72,6 +72,30 @@ private func play(
         #expect(seen.contains(action), "\(action)")
     }
     #expect(traces > 0 && held > 0 && dark > 0 && slow > 0 && close > 0)
+}
+
+/// Both sides are drawn in what they wear, their echoes too.
+@Test func fightersWearTheirLooks() {
+    let looks = [Look(colors: .ink, echo: .ember), Look(colors: .second, echo: .rose)]
+    var match = Match(setup: MatchSetup(first: .juno, second: .juno, seed: 8))
+    var director = Director(looks: looks, weather: .clear)
+    var pilots = [Pilot(skill: .hard, seed: 8), Pilot(skill: .hard, seed: 9)]
+    var worn: Set<ColorSet> = [], echoes: Set<EchoStyle> = []
+    for _ in 0..<6000 {
+        match.step([pilots[0].input(side: 0, match: match), pilots[1].input(side: 1, match: match)])
+        director.advance(match, view: view)
+        for prop in director.props(match) {
+            switch prop.picture {
+            case .sprite(_, _, let colors): worn.insert(colors)
+            case .ghost(_, _, let colors, let style, let phase):
+                echoes.insert(style)
+                #expect(Look(colors: colors, echo: style) == looks[style == .rose ? 1 : 0])
+                #expect(phase >= 0 && phase < style.phases)
+            default: break
+            }
+        }
+    }
+    #expect(worn == [.ink, .second] && echoes == [.ember, .rose])
 }
 
 @Test func everybodyShowsOffAndIsBackOnGuardForTheBell() {

@@ -19,14 +19,15 @@ def hexed(h, s, v):
     return int(round(r * 255)) << 16 | int(round(g * 255)) << 8 | int(round(b * 255))
 
 
-def alternate(color):
-    """Cloth in the second colour set: hues move round the wheel, dark greys turn teal."""
+def alternate(color, whites=None):
+    """Cloth in the second colour set: hues move round the wheel, dark greys turn teal.
+    White stays white, unless there is another colour for it."""
     h, s, v = hsv(color)
     if s >= 0.22:
         return hexed(h + 150 / 360, s * 0.95, v)
     if v < 0.85:
         return hexed(188 / 360, s + 0.36, v * 1.1 + 0.05)
-    return color
+    return color if whites is None else whites
 
 
 def darker(color, by=0.7):
@@ -34,8 +35,12 @@ def darker(color, by=0.7):
     return hexed(h, s * 1.08, v * by)
 
 
+# The second colour of white cloth on whoever is being built, see `Look.whites`.
+dressing = {"whites": None}
+
+
 def cloth(color, alt=None, rough=0.82):
-    return Mat(color, alternate(color) if alt is None else alt, rough=rough, spec=0.2)
+    return Mat(color, alternate(color, dressing["whites"]) if alt is None else alt, rough=rough, spec=0.2)
 
 
 def leather(color, alt=None):
@@ -76,6 +81,7 @@ class Look:
     sleeve_color = None
     legs = "trousers"     # trousers, baggy, shorts
     leg_color = 0x34344A
+    whites = None         # for those who wear mostly white: its colour in the second set
     shoes = 0x2A2430
     boots = False
     sole = 0x1E1628

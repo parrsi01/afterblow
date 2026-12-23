@@ -16,12 +16,22 @@ public struct FightPlan: Sendable, Equatable {
     public var setup: MatchSetup
     public var skill: Skill
     public var stage: StageID
+    /// What the two sides wear. It changes nothing about the fight.
+    public private(set) var looks: [Look]
 
     public init(kind: FightKind, setup: MatchSetup, skill: Skill, stage: StageID) {
         self.kind = kind
         self.setup = setup
         self.skill = skill
         self.stage = stage
+        looks = [Look(), .rival(of: Look(), isTwin: setup.first == setup.second)]
+    }
+
+    /// The same fight with the player's side dressed like this.
+    public func wearing(_ look: Look) -> FightPlan {
+        var plan = self
+        plan.looks = [look, .rival(of: look, isTwin: setup.first == setup.second)]
+        return plan
     }
 
     public static func story(_ chapter: Chapter, difficulty: StoryDifficulty, seed: UInt64) -> FightPlan {

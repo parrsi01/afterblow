@@ -31,9 +31,9 @@ struct Painter {
         if let found = kept[picture] { return found }
         var made: (image: PixelImage, left: Int, top: Int)
         switch picture {
-        case .sprite(let id, let key, let variant), .flash(let id, let key, let variant), .trace(let id, let key, let variant),
-             .ghost(let id, let key, let variant, _, _):
-            made = sheet(id).image(key, variant: variant)
+        case .sprite(let id, let key, let colors), .flash(let id, let key, let colors), .trace(let id, let key, let colors),
+             .ghost(let id, let key, let colors, _, _):
+            made = sheet(id).image(key, colors: colors)
             let drawn = made.image
             made.image = EffectArt.image(for: picture) { _, _, _ in drawn }
         default:
@@ -58,7 +58,7 @@ struct Painter {
         let middle = width / 2 - ArtScale.pixels(director.camera) + shake.x, ground = height - floor - shake.y
         if let rays = director.rays {
             let fighter = match.fighters[rays.side]
-            let image = EffectArt.rays(Tint(FighterArt.accent(fighter.spec.id, variant: director.variant(rays.side))), frame: rays.frame).scaled(by: 2)
+            let image = EffectArt.rays(Tint(FighterArt.accent(fighter.spec.id, colors: director.looks[rays.side].colors)), frame: rays.frame).scaled(by: 2)
             draw(image, on: &frame, x: middle + ArtScale.pixels(fighter.x) - image.width / 2,
                  y: ground - ArtScale.pixels(fighter.y + 48) - image.height / 2, alpha: 0.8)
         }
@@ -80,7 +80,7 @@ struct Painter {
         if director.glare.alpha > 0 {
             frame.fill(x: 0, y: 0, width: width, height: height, director.glare.tint.opacity(director.glare.alpha))
         }
-        if bars { drawBars(&frame, match) }
+        if bars { drawBars(&frame, match, director.looks) }
         return frame
     }
 
@@ -115,16 +115,16 @@ struct Painter {
 
     // MARK: Bars
 
-    private mutating func drawBars(_ frame: inout PixelImage, _ match: Match) {
+    private mutating func drawBars(_ frame: inout PixelImage, _ match: Match, _ looks: [Look]) {
         let edge = Tint(0x6C619C), night = Tint(0x160E2C)
         for (side, fighter) in match.fighters.enumerated() {
-            let id = fighter.spec.id, variant = side == 1 && match.setup.first == match.setup.second ? 1 : 0
-            if faces.count <= side { faces.append(FighterArt.portrait(id, variant: variant).shrunk(to: 60)) }
+            let id = fighter.spec.id, look = looks[side]
+            if faces.count <= side { faces.append(FighterArt.portrait(id, colors: look.colors).shrunk(to: 60)) }
             func box(_ x: Int, _ y: Int, _ w: Int, _ h: Int, _ tint: Tint) {
                 let from = side == 0 ? x : width - x - w
                 frame.fill(x: from, y: y, width: w, height: h, tint)
             }
-            box(46, 10, 68, 68, Tint(FighterArt.accent(id, variant: variant)))
+            box(46, 10, 68, 68, Tint(FighterArt.accent(id, colors: look.colors)))
             box(49, 13, 62, 62, night)
             frame.draw(faces[side], x: side == 0 ? 50 : width - 110, y: 14, mirrored: side == 1)
             let long = 252, share = max(0, fighter.health / fighter.maxHealth)
@@ -136,7 +136,7 @@ struct Painter {
             box(121, 42, Int(1.4 * fighter.surge), 8, Tint(0xFF5A76))
             box(270, 39, 86, 14, edge)
             box(273, 42, 80, 8, night)
-            box(273, 42, Int(0.8 * min(100, fighter.charge)), 8, Tint(0x7FE8FF))
+            box(273, 42, Int(0.8 * min(100, fighter.charge)), 8, look.echo.tint)
             let name = PixelFont.fine(fighter.spec.short, color: Tint(0xF4F1FF), shadow: Tint(0x0A0814))
             frame.draw(name, x: side == 0 ? 120 : width - 120 - name.width, y: 56)
         }
