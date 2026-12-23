@@ -6,7 +6,7 @@ State on 23 December 2026, version 0.1.0 (1). Read `AGENTS.md` before changing t
 
 Everything listed in `README.md` exists in code. Latest pass:
 
-- **In-app purchases.** Six one-time products (`docs/IN_APP_PURCHASES.md`): four color sets,
+- **In-app purchases.** Six one-time products at $0.99 (`docs/IN_APP_PURCHASES.md`): four color sets,
   the echo styles, and Premium with everything. A shop with a fitting room, a wardrobe for
   every fighter, restore, codes, and purchases started in the App Store. On in debug builds,
   off in release builds until the products exist in App Store Connect.
@@ -20,6 +20,7 @@ Everything listed in `README.md` exists in code. Latest pass:
 - **Questions** ("Give up", "Erase progress") go through `AppModel.question`: SwiftUI showed
   no second alert below the one of the root view, so those two buttons used to do nothing.
 - **Website:** `Website/`, plain HTML and CSS, everything on it painted by the game.
+  `Website/publish.sh` puts it on a server with nginx; only the owner can log in there.
 - **Films:** `Film.swift` paints fights in any size, scripts buttons and finds good moments.
 
 ## Checked
@@ -55,8 +56,9 @@ Everything listed in `README.md` exists in code. Latest pass:
 
 | Needed | For |
 |---|---|
-| Apple developer team and bundle identifier | Running on an iPhone, TestFlight |
-| App Store Connect: agreements, the six products | `AFTERBLOW_PURCHASES_Release = YES` |
+| Apple's agreements, on developer.apple.com and in App Store Connect. Both sites stay locked while a new version waits | Everything below |
+| Team and bundle identifier in `Config/Local.xcconfig` | Running on an iPhone, TestFlight |
+| App Store Connect: the app, the Paid Apps Agreement, the six products | `AFTERBLOW_PURCHASES_Release = YES` |
 | Game Center capability and leaderboard `afterblow.daily` | Turning it on |
 | A trademark check of the name | Anything public |
 
