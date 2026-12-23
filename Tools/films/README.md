@@ -32,7 +32,7 @@ The tools print a pair of fighters, a seed and a tick (60 to a second). Run them
 | `fight` | `who` (left, right), `where` (mill, cove, fair, garden, frost, clock), `seed`, `from` (first tick), `ticks`. Also `keys`: a list of buttons to press, such as `0 95 3 down+special` (side, tick, how long, buttons) or `1 still` |
 | `shots` | `from` and `to` in ticks after the first, `speed` (1 if missing), or `hold`: seconds that the last picture stays |
 | `words` | Start, end (seconds of the video), text, and a color: white, cyan, gold, red, violet. `/` starts a new line |
-| `end` | The line above the name of the game at the end. `call` replaces "Coming to iPhone", `card` its 2.2 seconds |
+| `end` | The line above the name of the game at the end. `call` replaces "Coming 2027/on iPhone", `card` its 2.2 seconds |
 | `music` | `afterblow`, `midnight` and the other tracks in `AfterblowSound` |
 
 ## What makes a good one
