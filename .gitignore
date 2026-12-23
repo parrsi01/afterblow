@@ -28,3 +28,8 @@ Screenshots/
 
 # Built by Tools/Blender/kit.py
 Tools/Blender/sculpt.so
+
+# How to reach the web server, and what is posted before it is posted
+.private-deployment/
+Marketing/
+*.command

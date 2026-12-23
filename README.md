@@ -72,6 +72,7 @@ flowchart TD
 | `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 7,800 |
 | `Packages/AfterblowKit/Tests/` | 108 tests, and tools that film and draw fights | 2,100 |
 | `AfterblowUITests/` | 15 tests that play the game on a simulator and take pictures | 450 |
+| `Website/` | The game's website: HTML, CSS, and the scripts that publish it | 560 |
 | `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 8,500 |
 | `Config/`, `docs/` | Build settings, StoreKit test file; purchases and store page | |
 
