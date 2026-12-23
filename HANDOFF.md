@@ -25,16 +25,11 @@ Latest pass:
 | What | Result |
 |---|---|
 | Package tests, Swift 6.1 on Linux | 97 run, all pass (8 of them are on-demand tools and skip) |
+| The same tests in Xcode 27 on the iPhone 18 Pro simulator, 23 December 01:37 | No failure; before the last changes to lettering, health values and menus |
+| `AfterblowUITests` on that simulator, iOS 27.3, 23 December 02:35 | 8 of 8 pass, 7 minutes 15 seconds |
+| Every screen and ten bouts, from the pictures those tests take | Looked at one by one, no known flaw left |
 | App and UI tests compiled against Apple's SDK, Debug and Release | No errors, no warnings |
-| Xcode 27, iPhone 18 Pro simulator, iOS 27.3: build and run | Built, played, reviewed on screen |
-| Same simulator, `AfterblowUITests`, 23 December 01:51 | 6 of 7 pass. See below |
-| Computer against computer, 1140 matches on Hard | Everyone wins 36 to 61%, the Warden 68%. Rounds 31 s, no timeouts |
-
-The seventh UI test looked for a sentence that iOS listed as a picture instead of as text.
-`PixelPicture` now marks words as text. The Mac's screen locked before the next run, so
-**run Product > Test once more** to confirm it, along with the changes made after 01:51:
-the windows with both fighters in Freestyle, Daily Bout and Fighters, outlined names in
-the fight, upright pictures from the tests, final renders.
+| Computer against computer, 1140 matches on Hard | Everyone wins 41 to 56%, the Warden 67%. Rounds 32 s, no timeouts |
 
 ## Not checked yet
 
@@ -44,12 +39,12 @@ the fight, upright pictures from the tests, final renders.
   `narrow`) and were last seen in the Mac preview before this pass.
 - Nobody has judged the sound.
 - iOS 15 and 16: use `-olderSystem` on a current system; an old iPhone is the real test.
-- Three fighters got a little more health after the balance run (Ash, Ysolde, Mika).
+- No `make` target has been run on a Mac; the tests above were started in Xcode.
 
 ## Next priorities
 
-1. Run all tests again (above), then on a small and on the largest iPhone simulator, and
-   look through `Screenshots/`.
+1. Choose a small iPhone and the largest one in Xcode, run the tests on each and look
+   through `Screenshots/`.
 2. Play it on a real iPhone.
 3. Balance with human hands; the Warden is meant to be strong, the others are not.
 4. Sound: per-fighter hits and voices, and a listen on phone speakers.
