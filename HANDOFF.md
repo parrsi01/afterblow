@@ -33,6 +33,7 @@ Everything listed in `README.md` exists in code. Latest pass:
 | Computer against computer, 2,280 matches on Hard | 46 to 52%, the Warden 64%. Rounds 32 s, no timeouts |
 | Long Night played by the computer | Median wins: Easy 3, Normal 5, Hard 8, Master 9 |
 | `AfterblowUITests` on the iPhone 18 Pro simulator, 23 December 12:38 | 15 of 15 pass (15 minutes) |
+| The shop and test-store tests again at $0.99, 23 December 12:59 | Both pass |
 | Buying in Xcode's test store | Buy, still owned after a restart, refund takes it back: pass |
 | All pictures of that run | Looked at; every screen fits from 667 x 375 to 832 x 419 points |
 
