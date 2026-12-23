@@ -295,7 +295,14 @@ struct ShopScreen: View {
         } else if !store.entitlements.canBuy(product) {
             PixelText("You have everything in it.", scale: 1.5, color: Theme.leaf, width: 160, alignment: .center)
         } else if let price = store.price(of: product) {
-            buy(price)
+            VStack(spacing: 4) {
+                buy(price)
+                if model.hasBorrowed(product) {
+                    borrowed
+                } else if model.canBorrow(product) {
+                    borrow
+                }
+            }
         } else if store.availability == .loading {
             PixelText("Asking the App Store…", scale: 1.5, color: Theme.muted, width: 160, alignment: .center)
         } else {
@@ -329,6 +336,43 @@ struct ShopScreen: View {
         .disabled(store.activity != nil)
         .accessibilityLabel(isBuying ? "Buying" : "Buy \(product.name) for \(price)")
         .accessibilityIdentifier("Buy")
+    }
+
+    // MARK: For a day
+
+    private var borrow: some View {
+        Button {
+            Task { await model.borrow(product) }
+        } label: {
+            VStack(spacing: 2) {
+                PixelText("Wear it today", scale: 1.5)
+                PixelText("Watch an ad", scale: 1, color: Theme.gold)
+            }
+            .frame(width: 168, height: 32)
+        }
+        .buttonStyle(PixelButtonStyle())
+        .accessibilityLabel("Watch an ad to wear \(product.name) today")
+        .accessibilityIdentifier("Borrow")
+    }
+
+    /// Theirs until midnight, and put on like anything else.
+    private var borrowed: some View {
+        let set = sets.first
+        let isOn = set.map { model.look(of: fighter).colors == $0 } ?? (model.profile.wardrobe.echoStyle == echo)
+        return Button {
+            model.click(.confirm)
+            if let set { model.wear(set, on: [fighter]) } else { model.wear(echo) }
+        } label: {
+            VStack(spacing: 2) {
+                PixelText(isOn ? "Yours until midnight" : set == nil ? "Use \(echo.title)" : "Wear on \(fighter.spec.short)", scale: 1.5)
+                if !isOn { PixelText("Yours until midnight", scale: 1, color: Theme.leaf) }
+            }
+            .frame(width: 168, height: 32)
+        }
+        .buttonStyle(PixelButtonStyle())
+        .disabled(isOn)
+        .accessibilityLabel(isOn ? "Yours until midnight" : set == nil ? "Use \(echo.title)" : "Wear on \(fighter.spec.short)")
+        .accessibilityIdentifier("Wear for today")
     }
 
     /// What is theirs can be put on right here.

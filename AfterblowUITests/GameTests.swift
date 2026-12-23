@@ -196,6 +196,37 @@ final class GameTests: XCTestCase {
         game.expect(text: "Purchases are switched off on this device.")
     }
 
+    /// One thing a day can be worn for watching an ad. No other ad is ever offered in the shop.
+    @MainActor
+    func testTheShopLendsOneThingADay() {
+        let game = Game(self, "-mockAds", "watched")
+        game.tap("Shop")
+        game.expect("Buy")
+        XCTAssertFalse(game.button("Borrow").exists, "Premium is not for a day")
+        game.tap("Ink Colors")
+        game.expect("Borrow")
+        game.photograph("Shop - for a day")
+        game.tap("Borrow")
+        game.expect("Wear for today")
+        XCTAssertEqual(game.button("Wear for today").label, "Wear on Juno")
+        game.tap("Wear for today")
+        game.wait(0.5)
+        XCTAssertEqual(game.button("Wear for today").label, "Yours until midnight")
+        XCTAssertEqual(game.button("Buy").label, "Buy Ink Colors for $0.99", "It can still be bought")
+        game.photograph("Shop - borrowed")
+        game.tap("Candy Colors")
+        game.wait(1)
+        XCTAssertFalse(game.button("Borrow").exists, "One thing a day")
+        game.app.terminate()
+
+        // Without an ad network there is nothing to see of all this.
+        let plain = Game(self)
+        plain.tap("Shop")
+        plain.tap("Ink Colors")
+        plain.expect("Buy")
+        XCTAssertFalse(plain.button("Borrow").exists)
+    }
+
     /// Apple's own purchase code against Xcode's test store: the prices, a purchase, what is
     /// left of it after a new start, and a refund. No money and no Apple Account involved.
     @MainActor
@@ -346,6 +377,25 @@ final class GameTests: XCTestCase {
         game.photograph("Long Night - giving up")
         game.answer("Give up")
         game.expect("Into the night")
+    }
+
+    /// Losing without lifting a thumb: the bout can be fought once more for an ad, but only once.
+    @MainActor
+    func testTheLastBoutOfANightCanBeFoughtOnceMore() {
+        let game = Game(self, "-night", "juno,9", "-mockAds", "watched")
+        let again = "Watch an ad: once more"
+        game.tap("Long Night")
+        game.tap("Gift")
+        game.tap("Fight!")
+        game.expect("Pause", within: 25)
+        game.expect(again, within: 120)
+        game.expect("New night")
+        game.photograph("Long Night - once more")
+        game.tap(again)
+        game.expect("Pause", within: 25)
+        game.expect("New night", within: 120)
+        XCTAssertFalse(game.button(again).exists, "Once a night")
+        game.photograph("Long Night - over")
     }
 
     @MainActor

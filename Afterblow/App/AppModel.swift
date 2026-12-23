@@ -37,6 +37,7 @@ final class AppModel: ObservableObject {
 
     let configuration: AppConfiguration
     let store: StoreModel
+    let ads: AdModel
     let sound = SoundPlayer()
     let haptics = Haptics()
     /// Fight graphics, kept between a fight and its rematch.
@@ -71,6 +72,7 @@ final class AppModel: ObservableObject {
         #endif
         self.profile = profile
         store = configuration.makeStore()
+        ads = configuration.makeAds()
         gameCenter = GameCenter(isAvailable: configuration.isGameCenterEnabled)
         switch loaded {
         case .fresh, .loaded: break
@@ -84,6 +86,9 @@ final class AppModel: ObservableObject {
                 // It announces them just before they happen.
                 Task { [weak self] in self?.followRequest() }
             }
+            .store(in: &subscriptions)
+        ads.objectWillChange
+            .sink { [weak self] in self?.objectWillChange.send() }
             .store(in: &subscriptions)
         applySettings()
     }
@@ -114,12 +119,15 @@ final class AppModel: ObservableObject {
         async let soundIsReady: Void = sound.prepare()
         async let storeIsReady: Void = store.start()
         async let picturesAreReady: Void = Pictures.warmBackdrops()
-        _ = await (soundIsReady, storeIsReady, picturesAreReady)
+        async let adIsReady: Void = ads.prepare()
+        _ = await (soundIsReady, storeIsReady, picturesAreReady, adIsReady)
     }
 
     func didBecomeActive() {
         sound.activate()
         Task { await store.refreshEntitlements() }
+        // There may be one now, or a connection.
+        Task { await ads.prepare() }
     }
 
     func didEnterBackground() {
@@ -172,8 +180,11 @@ final class AppModel: ObservableObject {
 
     // MARK: What to wear
 
-    /// What the shop has given the player.
-    var bought: Costumes { store.entitlements.costumes }
+    /// What the shop has given the player, and what they have borrowed from it for today.
+    var bought: Costumes {
+        let owned = store.entitlements.costumes
+        return profile.borrowed(on: Self.dayKey(Date())).map(owned.union) ?? owned
+    }
 
     func owns(_ colors: ColorSet, for fighter: FighterID) -> Bool {
         Unlocks.owns(colors, for: fighter, in: profile, bought: bought)
@@ -212,6 +223,45 @@ final class AppModel: ObservableObject {
         store.requested = nil
         show(.shop(product, back: screen))
         Task { await store.purchase(product) }
+    }
+
+    // MARK: Ads
+
+    /// Plays the ad that is ready. Returns whether the player gets what it was for.
+    private func watchAd() async -> Bool {
+        // The ad has its own sound.
+        sound.deactivate()
+        let earned = await ads.watch()
+        sound.activate()
+        Task { await ads.prepare() }
+        return earned
+    }
+
+    /// Whether this is what the player has borrowed for today.
+    func hasBorrowed(_ product: ProductID) -> Bool {
+        !store.entitlements.has(product) && profile.borrowed(on: Self.dayKey(Date())) == product.contents
+    }
+
+    /// One thing a day can be worn without buying it. Premium is not for a day.
+    func canBorrow(_ product: ProductID) -> Bool {
+        ads.canOffer && product != .premium && !store.entitlements.has(product) && profile.borrowed(on: Self.dayKey(Date())) == nil
+    }
+
+    func borrow(_ product: ProductID) async {
+        click()
+        guard canBorrow(product), await watchAd() else { return }
+        update { $0.borrow(product.contents, on: Self.dayKey(Date())) }
+        haptics.play(.success)
+    }
+
+    /// Whether the bout that ended the Long Night can be fought once more.
+    var canTryNightAgain: Bool { ads.canOffer && profile.canTryNightAgain }
+
+    func tryNightAgain() async {
+        click()
+        guard canTryNightAgain, await watchAd() else { return }
+        update { $0.tryNightAgain() }
+        fightNight()
     }
 
     // MARK: Moving around
@@ -321,7 +371,7 @@ final class AppModel: ObservableObject {
 
     /// The Long Night: a new one, or the next bout of the one that is going on.
     func startNight(as fighter: FighterID) {
-        update { $0.night = LongNight(player: fighter, seed: freshSeed()) }
+        update { $0.startNight(as: fighter, seed: freshSeed()) }
         shownFighter = fighter
         fightNight()
     }
