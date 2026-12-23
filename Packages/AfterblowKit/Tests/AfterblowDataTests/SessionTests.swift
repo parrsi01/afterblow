@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import AfterblowEngine
 @testable import AfterblowData
@@ -51,6 +52,118 @@ struct PlanTests {
         let second = profile.record(daily: "2026-12-22", score: 800)
         #expect(first && !second && profile.bestDaily == 900)
 
+    }
+}
+
+@Suite("The Long Night")
+struct NightTests {
+    @Test func everybodyComesOnceBeforeAnybodyComesTwice() {
+        var night = LongNight(player: .juno, seed: 11), met: [FighterID] = []
+        for bout in 1...40 {
+            #expect(night.opponent != .juno)
+            #expect((night.opponent == .warden) == (bout % 10 == 0), "bout \(bout)")
+            if night.opponent != .warden { met.append(night.opponent) }
+            night.win(healthLeft: 0.5)
+            night.take(night.offer[0])
+        }
+        #expect(Set(met.prefix(18)).count == 18 && Set(met[18..<36]).count == 18)
+        // The keeper meets no copy of himself.
+        var keeper = LongNight(player: .warden, seed: 3)
+        for _ in 0..<20 {
+            #expect(keeper.opponent != .warden)
+            keeper.win(healthLeft: 1)
+            if let gift = keeper.offer.first { keeper.take(gift) }
+            #expect(!keeper.isChoosing)
+        }
+        // By now he has everything, and the night goes on without a choice.
+        #expect(keeper.offer.isEmpty && keeper.wins == 20)
+    }
+
+    @Test func itGetsHarderAndHealthRunsOut() {
+        var night = LongNight(player: .mika, seed: 4)
+        #expect(night.skill == .easy && night.setup.firstStart.health == 1 && night.setup.secondHealth < 0.6)
+        night.win(healthLeft: 0.4)
+        #expect(abs(night.health - 0.6) < 0.001 && night.isChoosing && night.wins == 1)
+        var before = night.setup
+        for _ in 0..<15 {
+            night.win(healthLeft: 0.5)
+            #expect(night.setup.secondHealth >= before.secondHealth && night.setup.secondPower >= before.secondPower)
+            before = night.setup
+        }
+        #expect(night.skill == .master && night.setup.secondHealth > 1.2 && night.setup.secondPower > 1.1)
+        let match = Match(setup: LongNight(player: .mika, seed: 4).setup)
+        #expect(match.fighters[0].health == match.fighters[0].maxHealth)
+        let tired = Match(setup: night.setup)
+        #expect(abs(tired.fighters[0].health / tired.fighters[0].maxHealth - night.health) < 0.001)
+    }
+
+    @Test func giftsDoWhatTheySay() {
+        for gift in LongNight.Gift.allCases {
+            // Look for a night in which it is offered after the first bout.
+            guard var night = (1...60).lazy.map({ seed -> LongNight in
+                var night = LongNight(player: .rook, seed: UInt64(seed))
+                night.win(healthLeft: 0.2)
+                return night
+            }).first(where: { $0.offer.contains(gift) }) else { Issue.record("\(gift) is never offered"); continue }
+            #expect(Set(night.offer).count == 3)
+            let before = night.setup
+            night.take(gift)
+            #expect(!night.isChoosing && night.gifts == [gift])
+            let after = night.setup
+            switch gift {
+            case .breath: #expect(after.firstStart.health > before.firstStart.health + 0.4)
+            case .hide: #expect(after.firstHealth > 1)
+            case .fists: #expect(after.firstPower > 1)
+            case .memory: #expect(after.firstStart.charge == 100 && Match(setup: after).fighters[0].charge == 100)
+            case .fuse: #expect(after.firstStart.surge == 50 && Match(setup: after).fighters[0].surge == 50)
+            case .bandage:
+                night.win(healthLeft: 0.2)
+                #expect(abs(night.health - 0.6) < 0.001 && !night.offer.contains(.bandage))
+            }
+            // One each, whatever is asked for.
+            let gifts = night.gifts.count
+            if !night.isChoosing { night.take(gift) }
+            #expect(night.gifts.count == gifts)
+        }
+    }
+
+    @Test func aNightIsKeptBetweenBoutsAndEndsWithTheFirstDefeat() throws {
+        var profile = PlayerProfile()
+        profile.night = LongNight(player: .wen, seed: 21)
+        let first = profile.nightBout(won: true, healthLeft: 0.7), second = profile.nightBout(won: true, healthLeft: 0.6)
+        #expect(first && second && profile.bestNight == 2 && profile.bestNight(of: .wen) == 2 && profile.bestNight(of: .juno) == 0)
+        let copy = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
+        #expect(copy == profile && copy.night?.opponent == profile.night?.opponent && copy.night?.offer == profile.night?.offer)
+        let lost = profile.nightBout(won: false, healthLeft: 0)
+        #expect(!lost && profile.night == nil && profile.bestNight == 2)
+        // A shorter night is no record.
+        profile.night = LongNight(player: .juno, seed: 5)
+        let short = profile.nightBout(won: true, healthLeft: 1)
+        #expect(!short && profile.bestNight == 2 && profile.bestNight(of: .juno) == 1)
+    }
+
+    /// How long computers of each skill last: a report to look at, not a check.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["AFTERBLOW_REPORT"] != nil))
+    func nightReport() {
+        for skill in Skill.allCases {
+            var lengths: [Int] = []
+            for seed in 1...20 {
+                var night = LongNight(player: FighterID.allCases[seed % 19], seed: UInt64(seed) * 77)
+                while night.wins < 40 {
+                    var match = Match(setup: night.setup)
+                    var pilots = [Pilot(skill: skill, seed: UInt64(seed)), Pilot(skill: night.skill, seed: UInt64(seed) + 500)]
+                    while match.phase != .matchOver {
+                        match.step([pilots[0].input(side: 0, match: match), pilots[1].input(side: 1, match: match)])
+                    }
+                    guard match.winner == 0 else { break }
+                    night.win(healthLeft: match.fighters[0].health / match.fighters[0].maxHealth)
+                    if night.isChoosing { night.take(night.offer[seed % night.offer.count]) }
+                }
+                lengths.append(night.wins)
+            }
+            lengths.sort()
+            print("NIGHT \(skill.title): \(lengths) middle \(lengths[10])")
+        }
     }
 }
 

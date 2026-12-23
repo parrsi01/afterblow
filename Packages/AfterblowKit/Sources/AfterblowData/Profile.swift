@@ -50,6 +50,10 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     /// Best score of each daily bout played, by day.
     public var daily: [String: Int] = [:]
     public var wardrobe = Wardrobe()
+    /// The night that is still going on.
+    public var night: LongNight?
+    /// The most wins of any night, and of each fighter's.
+    public var bestNights: [String: Int] = [:]
 
     public init() {}
 
@@ -70,6 +74,8 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         bestCombo = values.value(.bestCombo, or: 0)
         daily = values.value(.daily, or: [:])
         wardrobe = values.value(.wardrobe, or: Wardrobe())
+        night = values.value(.night, or: nil)
+        bestNights = values.value(.bestNights, or: [:])
     }
 
     public func record(of fighter: FighterID) -> FighterRecord {
@@ -100,6 +106,26 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     }
 
     public var bestDaily: Int { daily.values.max() ?? 0 }
+
+    // MARK: The Long Night
+
+    public var bestNight: Int { bestNights.values.max() ?? 0 }
+
+    public func bestNight(of fighter: FighterID) -> Int { bestNights[fighter.rawValue] ?? 0 }
+
+    /// A bout of the night is over. Returns true if that makes it the longest one so far.
+    public mutating func nightBout(won: Bool, healthLeft: Double) -> Bool {
+        guard var night else { return false }
+        guard won else {
+            self.night = nil
+            return false
+        }
+        night.win(healthLeft: healthLeft)
+        self.night = night
+        let isRecord = night.wins > bestNight
+        bestNights[night.player.rawValue] = max(bestNight(of: night.player), night.wins)
+        return isRecord
+    }
 
     /// Progress goes; settings stay, and so does what was picked to wear: bought things are
     /// still there, and earned ones come back once they are earned again.

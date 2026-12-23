@@ -13,7 +13,7 @@ final class GameTests: XCTestCase {
     @MainActor
     func testEveryMenuOpensAndLeadsBack() {
         let game = Game(self, "-unlockAll")
-        for name in ["Story", "Freestyle", "Daily Bout", "Fighters", "Shop", "Settings"] { game.expect(name) }
+        for name in ["Story", "Freestyle", "Long Night", "Daily Bout", "Fighters", "Shop", "Settings"] { game.expect(name) }
         game.photograph("Title")
 
         game.tap("Story")
@@ -24,6 +24,11 @@ final class GameTests: XCTestCase {
         game.tap("Freestyle")
         game.expect("Fight!")
         game.photograph("Freestyle")
+        game.tap("Back")
+
+        game.tap("Long Night")
+        game.expect("Into the night")
+        game.photograph("Long Night")
         game.tap("Back")
 
         game.tap("Daily Bout")
@@ -215,7 +220,7 @@ final class GameTests: XCTestCase {
             game.expect("Story")
             game.wait(0.5)
             game.photograph("Size \(size) - Title")
-            for name in ["Story", "Freestyle", "Daily Bout", "Fighters", "Shop", "Settings"] {
+            for name in ["Story", "Freestyle", "Long Night", "Daily Bout", "Fighters", "Shop", "Settings"] {
                 game.tap(name)
                 game.expect("Back")
                 game.wait(1)
@@ -290,6 +295,28 @@ final class GameTests: XCTestCase {
         game.tap("Pause")
         game.tap("Quit")
         game.expect("Fight!")
+    }
+
+    /// A night that has been going on for four bouts: a gift, the next rival, and giving up.
+    @MainActor
+    func testTheLongNightGoesOnFromBoutToBout() {
+        let game = Game(self, "-night", "juno,4")
+        game.tap("Long Night")
+        game.expect("Gift")
+        game.photograph("Long Night - gifts")
+        game.tap("Gift")
+        game.expect("Fight!")
+        game.photograph("Long Night - next bout")
+        game.tap("Fight!")
+        game.expect("Pause", within: 25)
+        game.tap("Pause")
+        XCTAssertFalse(game.button("Restart").exists, "In a night every bout counts")
+        // Nothing is lost by leaving.
+        game.tap("Quit")
+        game.expect("Fight!")
+        game.tap("Give up")
+        game.app.alerts.buttons["Give up"].firstMatch.tap()
+        game.expect("Into the night")
     }
 
     @MainActor

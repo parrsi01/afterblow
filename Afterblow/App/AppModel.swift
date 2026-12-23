@@ -44,6 +44,7 @@ final class AppModel: ObservableObject {
             profile.completedChapters = Set(Story.chapters.map(\.id))
             profile.seenPrologue = true
         }
+        if let night = configuration.night { profile.night = night }
         if let outfit = configuration.outfit {
             for fighter in FighterID.allCases { profile.wardrobe[fighter] = outfit.colors }
             profile.wardrobe.echoStyle = outfit.echo
@@ -297,6 +298,19 @@ final class AppModel: ObservableObject {
         show(.versus(dressed(.daily(today))))
     }
 
+    /// The Long Night: a new one, or the next bout of the one that is going on.
+    func startNight(as fighter: FighterID) {
+        update { $0.night = LongNight(player: fighter, seed: freshSeed()) }
+        shownFighter = fighter
+        fightNight()
+    }
+
+    func fightNight() {
+        guard let night = profile.night, !night.isChoosing else { return }
+        click(.confirm)
+        show(.versus(dressed(.night(night))))
+    }
+
     func begin(_ plan: FightPlan) {
         show(.fight(plan, UUID()))
     }
@@ -304,8 +318,11 @@ final class AppModel: ObservableObject {
     func rematch(_ plan: FightPlan) {
         click(.confirm)
         var next = plan
-        // Same pairing, new dice; the daily bout stays exactly the same.
-        if case .daily = plan.kind {} else { next.setup.seed = freshSeed() }
+        // Same pairing, new dice; the daily bout and a night stay exactly the same.
+        switch plan.kind {
+        case .daily, .night: break
+        case .story, .freestyle, .training, .watch: next.setup.seed = freshSeed()
+        }
         show(.fight(next, UUID()))
     }
 
@@ -322,13 +339,15 @@ final class AppModel: ObservableObject {
             var newBest = false
             update { profile in
                 profile.add(session.record)
-                if case .daily(let day) = session.plan.kind {
-                    newBest = profile.record(daily: day, score: session.score)
+                switch session.plan.kind {
+                case .daily(let day): newBest = profile.record(daily: day, score: session.score)
+                case .night: newBest = profile.nightBout(won: session.won, healthLeft: session.healthShare)
+                default: break
                 }
             }
+            outcome.isNewBest = newBest
             if case .daily = session.plan.kind {
                 outcome.score = session.score
-                outcome.isNewBest = newBest
                 gameCenter.submit(daily: session.score)
             }
             if availableFighters.count > before.fighters.count { outcome.unlocked.append("The Warden joins the roster") }

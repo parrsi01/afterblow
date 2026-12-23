@@ -60,6 +60,7 @@ struct VersusScreen: View {
         case .training: "Training"
         case .watch: "Watch"
         case .daily(let day): "Daily Bout · \(day)"
+        case .night(let wins): "The Long Night · Bout \(wins + 1)"
         }
     }
 

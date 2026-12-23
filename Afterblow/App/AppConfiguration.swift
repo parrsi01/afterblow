@@ -21,6 +21,8 @@ struct AppConfiguration {
     var owned: Set<ProductID> = []
     /// What everybody starts in, as in `-wear ink,ember`. It still has to be theirs.
     var outfit: Look?
+    /// A Long Night that has been going on for a while, as in `-night juno,4`.
+    var night: LongNight?
     /// Lays the game out for a screen of this size, as in `-canvas 667x375`.
     var canvas: CGSize?
     /// Starts from an empty profile that is never written to disk.
@@ -55,6 +57,7 @@ struct AppConfiguration {
             guard let colors = parts.first.flatMap(ColorSet.init) else { return nil }
             return Look(colors: colors, echo: parts.dropFirst().first.flatMap(EchoStyle.init) ?? .tide)
         }
+        configuration.night = value(after: "-night").flatMap(night)
         configuration.canvas = value(after: "-canvas").flatMap { text in
             let sides = text.split(separator: "x").compactMap { Double($0) }
             return sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
@@ -68,6 +71,18 @@ struct AppConfiguration {
     }
 
     #if DEBUG
+    /// The last win has just happened, so there is a gift to choose.
+    private static func night(_ text: String) -> LongNight? {
+        let parts = text.split(separator: ",").map(String.init)
+        guard parts.count == 2, let player = FighterID(rawValue: parts[0]), let wins = Int(parts[1]) else { return nil }
+        var night = LongNight(player: player, seed: 7)
+        for _ in 0..<wins {
+            if let gift = night.offer.first { night.take(gift) }
+            night.win(healthLeft: 0.4)
+        }
+        return night
+    }
+
     /// One short round, so that a test sees how it ends.
     private static func bout(_ text: String) -> Freestyle? {
         let parts = text.split(separator: ",").map(String.init)

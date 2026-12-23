@@ -17,7 +17,7 @@ struct TitleScreen: View {
                         Logo(scale: compact ? 4 : 5)
                         PixelText("Your last three seconds fight back.", scale: 1.5, color: Theme.cyan)
                             .padding(.bottom, compact ? 0 : 6)
-                        buttons(height: compact ? 33 : 38)
+                        buttons(height: compact ? 32 : proxy.size.height < 390 ? 35 : 38)
                     }
                     Spacer(minLength: 0)
                     if !narrow {
@@ -49,6 +49,9 @@ struct TitleScreen: View {
         MenuButton(title: "Freestyle", detail: "Exhibition", width: width, height: height) {
             model.go(.freestyle, .confirm)
         }
+        MenuButton(title: "Long Night", detail: nightNote, width: width, height: height) {
+            model.go(.night, .confirm)
+        }
         MenuButton(title: "Daily Bout", detail: dailyNote, width: width, height: height) {
             model.go(.daily, .confirm)
         }
@@ -60,6 +63,12 @@ struct TitleScreen: View {
                 MenuButton(title: "Settings", width: half, height: height) { model.go(.settings) }
             }
         }
+    }
+
+    private var nightNote: String {
+        if let night = model.profile.night { return "\(night.wins) won so far" }
+        let best = model.profile.bestNight
+        return best == 0 ? "How long?" : "Best \(best)"
     }
 
     private var dailyNote: String {

@@ -39,6 +39,7 @@ struct RootView: View {
         case .conversation(let talk): DialogueScreen(conversation: talk)
         case .freestyle: FreestyleScreen()
         case .daily: DailyScreen()
+        case .night: NightScreen()
         case .fighters: FightersScreen()
         case .shop(let product, let back): ShopScreen(product: product, back: back)
         case .settings: SettingsScreen()
@@ -56,6 +57,7 @@ struct RootView: View {
         case .conversation(let talk): "talk-\(talk.title ?? "")-\(talk.lines.first?.text ?? "")"
         case .freestyle: "freestyle"
         case .daily: "daily"
+        case .night: "night"
         case .fighters: "fighters"
         case .shop: "shop"
         case .settings: "settings"

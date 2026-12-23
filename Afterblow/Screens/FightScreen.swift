@@ -86,7 +86,10 @@ struct FightScreen: View {
                         model.click()
                         controller.resume()
                     }
-                    MenuButton(title: "Restart", width: 200) { model.rematch(plan) }
+                    if !isNight {
+                        // In a night every bout counts.
+                        MenuButton(title: "Restart", width: 200) { model.rematch(plan) }
+                    }
                     if controller.isTraining {
                         MenuButton(title: "Rival", detail: controller.dummyFightsBack ? "Fights back" : "Stands still", width: 200) {
                             model.click()
@@ -129,8 +132,11 @@ struct FightScreen: View {
         case .story: model.go(.story, .back)
         case .freestyle, .training, .watch: model.go(.freestyle, .back)
         case .daily: model.go(.daily, .back)
+        case .night: model.go(.night, .back)
         }
     }
+
+    private var isNight: Bool { if case .night = plan.kind { true } else { false } }
 
     // MARK: Result
 
@@ -159,6 +165,9 @@ struct FightScreen: View {
                     if let score = outcome.score {
                         PixelText("\(score) points\(outcome.isNewBest ? " · New best" : "")", scale: 2, color: Theme.cyan)
                     }
+                    if case .night(let wins) = plan.kind {
+                        PixelText(night(wins + (outcome.won ? 1 : 0), outcome), scale: 2, color: Theme.cyan)
+                    }
                     ForEach(outcome.unlocked, id: \.self) { news in
                         PixelText("★ \(news)", scale: 1.5, color: Theme.gold)
                     }
@@ -172,6 +181,11 @@ struct FightScreen: View {
             .padding(12)
         }
         .accessibilityAddTraits(.isModal)
+    }
+
+    private func night(_ wins: Int, _ outcome: Outcome) -> String {
+        if outcome.won { return "\(wins) in a row\(outcome.isNewBest ? " · New best" : "")" }
+        return wins == 0 ? "The night was short" : "The night ends after \(wins) \(wins == 1 ? "win" : "wins")"
     }
 
     private func headline(_ outcome: Outcome) -> String {
@@ -195,6 +209,14 @@ struct FightScreen: View {
                 action("Rematch", primary: true) { model.rematch(plan) }
                 action("Fighters") { model.go(.freestyle, .back) }
                 action("Menu") { model.go(.title, .back) }
+            case .night:
+                if outcome.won {
+                    action("On with the night", primary: true) { model.go(.night, .confirm) }
+                } else {
+                    action("New night", primary: true) { model.startNight(as: plan.setup.first) }
+                    action("Fighters") { model.go(.night, .back) }
+                    action("Menu") { model.go(.title, .back) }
+                }
             case .daily(let day):
                 action("Share", primary: true) {
                     model.click()

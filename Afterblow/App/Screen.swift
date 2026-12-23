@@ -10,6 +10,7 @@ indirect enum Screen: Equatable {
     case conversation(Conversation)
     case freestyle
     case daily
+    case night
     case fighters
     /// With this product on show, and the way back to where the player came from.
     case shop(ProductID?, back: Screen)
@@ -46,6 +47,7 @@ struct Outcome: Equatable {
     var record: MatchRecord
     /// Daily bout only.
     var score: Int?
+    /// The best Daily Bout or the longest night so far.
     var isNewBest = false
     /// What was just earned.
     var unlocked: [String] = []
@@ -55,7 +57,7 @@ extension Screen {
     /// A place that can be left at any moment without losing anything.
     var isMenu: Bool {
         switch self {
-        case .title, .story, .freestyle, .daily, .fighters, .settings: true
+        case .title, .story, .freestyle, .daily, .night, .fighters, .settings: true
         case .conversation, .shop, .versus, .fight: false
         }
     }

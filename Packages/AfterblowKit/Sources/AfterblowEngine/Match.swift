@@ -13,6 +13,21 @@ public struct MatchSetup: Sendable, Equatable {
     public var secondHealth = 1.0
     public var firstPower = 1.0
     public var secondPower = 1.0
+    /// What the first fighter brings into the first round: a share of their health, and what
+    /// is in the two bars.
+    public var firstStart = Start()
+
+    public struct Start: Sendable, Equatable {
+        public var health = 1.0
+        public var surge = 0.0
+        public var charge = 0.0
+
+        public init(health: Double = 1, surge: Double = 0, charge: Double = 0) {
+            self.health = health
+            self.surge = surge
+            self.charge = charge
+        }
+    }
 
     public init(
         first: FighterID, second: FighterID, roundsToWin: Int = 2, roundSeconds: Int = 60,
@@ -74,6 +89,9 @@ public struct Match: Sendable {
             Fighter(spec: setup.first.spec, healthScale: setup.firstHealth, power: setup.firstPower),
             Fighter(spec: setup.second.spec, healthScale: setup.secondHealth, power: setup.secondPower),
         ]
+        fighters[0].health = fighters[0].maxHealth * min(1, max(0.01, setup.firstStart.health))
+        fighters[0].surge = min(100, max(0, setup.firstStart.surge))
+        fighters[0].charge = min(100, max(0, setup.firstStart.charge))
         clock = setup.roundSeconds * Arena.ticksPerSecond
         placeFighters()
         pickupTimer = dice.int(420...600)

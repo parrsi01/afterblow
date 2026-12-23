@@ -9,6 +9,8 @@ public enum FightKind: Sendable, Equatable {
     /// Both sides played by the computer.
     case watch
     case daily(day: String)
+    /// The bout after this many wins in a row.
+    case night(wins: Int)
 }
 
 public struct FightPlan: Sendable, Equatable {
@@ -64,6 +66,10 @@ public struct FightPlan: Sendable, Equatable {
         case .training: .training
         }
         return FightPlan(kind: kind, setup: setup, skill: choice.skill, stage: stage)
+    }
+
+    public static func night(_ night: LongNight) -> FightPlan {
+        FightPlan(kind: .night(wins: night.wins), setup: night.setup, skill: night.skill, stage: night.stage)
     }
 
     public static func daily(_ bout: DailyBout) -> FightPlan {
@@ -185,18 +191,20 @@ public struct FightSession: Sendable {
             surges: surges, bestCombo: bestCombo, chapter: chapter)
     }
 
+    /// What the player has left, from 0 to 1.
+    public var healthShare: Double { match.fighters[0].health / match.fighters[0].maxHealth }
+
     /// For the daily bout.
     public var score: Int {
-        let me = match.fighters[0]
-        return DailyBout.score(
-            won: won, healthShare: me.health / me.maxHealth, secondsLeft: match.secondsLeft ?? 0,
+        DailyBout.score(
+            won: won, healthShare: healthShare, secondsLeft: match.secondsLeft ?? 0,
             echoHits: echoHits, bestCombo: bestCombo)
     }
 
     /// Fights that count towards records.
     public var countsForRecords: Bool {
         switch plan.kind {
-        case .story, .freestyle, .daily: true
+        case .story, .freestyle, .daily, .night: true
         case .training, .watch: false
         }
     }
