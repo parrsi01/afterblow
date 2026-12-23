@@ -11,10 +11,12 @@ struct Game {
     let app = XCUIApplication()
     private let test: XCTestCase
 
-    /// See `AppConfiguration` for the arguments.
-    init(_ test: XCTestCase, _ arguments: String...) {
+    /// See `AppConfiguration` for the arguments. Purchases go to a pretend store, unless the
+    /// test brings Xcode's.
+    init(_ test: XCTestCase, _ arguments: String..., usesTestStore: Bool = false) {
         self.test = test
         app.launchArguments = ["-temporaryProfile"] + arguments
+        if !usesTestStore, !arguments.contains("-mockStore") { app.launchArguments += ["-mockStore", "succeeds"] }
         app.launch()
     }
 
@@ -34,6 +36,11 @@ struct Game {
     func tap(_ name: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
         expect(name, within: seconds, file: file, line: line)
         button(name).tap()
+    }
+
+    /// Words that are only there to be read.
+    func expect(text: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.staticTexts[text].firstMatch.waitForExistence(timeout: seconds), "Nowhere does it say \(text)", file: file, line: line)
     }
 
     /// Somewhere on the screen, in shares of its width and height.

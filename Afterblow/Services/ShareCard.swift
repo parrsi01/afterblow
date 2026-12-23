@@ -21,7 +21,7 @@ enum ShareCard {
         for (side, id) in [setup.first, setup.second].enumerated() {
             let won = outcome.winnerSide == side
             let drawn = FighterArt.sheet(id).image(
-                PoseKey(won ? .victory : .defeat, won ? 6 : 2), variant: side == 1 && setup.first == setup.second ? 1 : 0)
+                PoseKey(won ? .victory : .defeat, won ? 6 : 2), colors: outcome.plan.looks[side].colors)
             let feet = side == 0 ? 190 : width - 190
             let left = side == 0 ? drawn.left : -drawn.left - drawn.image.width
             card.draw(drawn.image, x: feet + left, y: floor + drawn.top, mirrored: side == 1)

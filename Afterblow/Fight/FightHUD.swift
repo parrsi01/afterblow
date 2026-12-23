@@ -77,13 +77,13 @@ final class FightHUD: SKNode {
         super.init()
         for side in 0..<2 {
             let fighter = controller.session.match.fighters[side]
-            let variant = side == 1 && controller.plan.setup.first == controller.plan.setup.second ? 1 : 0
-            let pieces = Side(accent: Tint(FighterArt.accent(fighter.spec.id, variant: variant)))
-            pieces.portrait.show(textures[.portrait(fighter.spec.id, variant: variant, size: 60, fierce: false)])
+            let look = controller.plan.looks[side]
+            let pieces = Side(accent: Tint(FighterArt.accent(fighter.spec.id, colors: look.colors)))
+            pieces.portrait.show(textures[.portrait(fighter.spec.id, look.colors, size: 60, fierce: false)])
             pieces.portrait.xScale = side == 0 ? 1 : -1
             pieces.healthTrail.texture = textures[.fill(Tint(0xFFF0C0), height: 16)]
             pieces.surge.texture = textures[.fill(Theme.rose, height: 8)]
-            pieces.echo.texture = textures[.fill(Theme.cyan, height: 8)]
+            pieces.echo.texture = textures[.fill(look.echo.tint, height: 8)]
             let outward = side == 0 ? CGFloat(0) : 1
             for bar in [pieces.healthBack, pieces.healthTrail, pieces.health, pieces.surgeBack, pieces.surge,
                         pieces.echoBack, pieces.echo] {
@@ -276,14 +276,14 @@ final class FightHUD: SKNode {
         cutInSide = side
         cutIn.isHidden = false
         let fighter = controller.session.match.fighters[side]
-        let variant = side == 1 && controller.plan.setup.first == controller.plan.setup.second ? 1 : 0
+        let colors = controller.plan.looks[side].colors
 
         let band = SKSpriteNode(color: Theme.night.uiColor.withAlphaComponent(0.82), size: CGSize(width: area.width + 8, height: 46))
         band.anchorPoint = CGPoint(x: 0, y: 0.5)
         band.position = CGPoint(x: -4, y: 0)
         cutIn.addChild(band)
         for offset: CGFloat in [23, -23] {
-            let line = SKSpriteNode(color: Tint(FighterArt.accent(fighter.spec.id, variant: variant)).uiColor,
+            let line = SKSpriteNode(color: Tint(FighterArt.accent(fighter.spec.id, colors: colors)).uiColor,
                                     size: CGSize(width: area.width + 8, height: 2))
             line.anchorPoint = CGPoint(x: 0, y: 0.5)
             line.position = CGPoint(x: -4, y: offset)
@@ -291,7 +291,7 @@ final class FightHUD: SKNode {
             cutIn.addChild(line)
         }
         let portrait = SKSpriteNode()
-        portrait.show(textures[.portrait(fighter.spec.id, variant: variant, size: 144, fierce: true)])
+        portrait.show(textures[.portrait(fighter.spec.id, colors, size: 144, fierce: true)])
         portrait.name = "portrait"
         portrait.zPosition = 0.2
         portrait.xScale = side == 0 ? 1 : -1
@@ -384,7 +384,7 @@ final class FightHUD: SKNode {
             let charge = CGFloat(min(1, fighter.charge / 100))
             pieces.echo.size.width = (pieces.echoWidth * charge).rounded(.down)
             let echoReady = match.canEcho(index)
-            pieces.echo.texture = textures[.fill(echoReady && match.tick / 8 % 2 == 0 ? Theme.ink : Theme.cyan, height: 8)]
+            pieces.echo.texture = textures[.fill(echoReady && match.tick / 8 % 2 == 0 ? Theme.ink : controller.plan.looks[index].echo.tint, height: 8)]
 
             var boosts: [String] = []
             if fighter.boosts.overdrive > 0 { boosts.append("Power") }

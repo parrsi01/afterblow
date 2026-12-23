@@ -23,6 +23,8 @@ final class AppModel: ObservableObject {
     /// Fight graphics, kept between a fight and its rematch.
     let textures = Textures()
     let gameCenter: GameCenter
+    /// Whoever was looked at last among the fighters and in the shop.
+    lazy var shownFighter = favorite
 
     private let profiles: ProfileStore
     private let saver: ProfileSaver
@@ -42,6 +44,10 @@ final class AppModel: ObservableObject {
             profile.completedChapters = Set(Story.chapters.map(\.id))
             profile.seenPrologue = true
         }
+        if let outfit = configuration.outfit {
+            for fighter in FighterID.allCases { profile.wardrobe[fighter] = outfit.colors }
+            profile.wardrobe.echoStyle = outfit.echo
+        }
         #endif
         self.profile = profile
         store = configuration.makeStore()
@@ -53,7 +59,11 @@ final class AppModel: ObservableObject {
         }
         // The store announces changes itself; screens that show it listen through this.
         store.objectWillChange
-            .sink { [weak self] in self?.objectWillChange.send() }
+            .sink { [weak self] in
+                self?.objectWillChange.send()
+                // It announces them just before they happen.
+                Task { [weak self] in self?.followRequest() }
+            }
             .store(in: &subscriptions)
         applySettings()
     }
@@ -128,20 +138,65 @@ final class AppModel: ObservableObject {
 
     // MARK: Unlocks
 
-    var isPremium: Bool { store.entitlements.isPremium }
-
     var availableFighters: [FighterID] {
         FighterID.allCases.filter { Unlocks.isAvailable($0, in: profile) }
     }
 
-    func hasSecondColors(_ fighter: FighterID) -> Bool {
-        Unlocks.hasSecondColors(fighter, in: profile, premium: isPremium)
+    /// Whoever the player fought with last in a match of their own making.
+    var favorite: FighterID {
+        let player = profile.freestyle.player
+        return Unlocks.isAvailable(player, in: profile) ? player : .juno
+    }
+
+    // MARK: What to wear
+
+    /// What the shop has given the player.
+    var bought: Costumes { store.entitlements.costumes }
+
+    func owns(_ colors: ColorSet, for fighter: FighterID) -> Bool {
+        Unlocks.owns(colors, for: fighter, in: profile, bought: bought)
+    }
+
+    func owns(_ echo: EchoStyle) -> Bool { Unlocks.owns(echo, in: profile, bought: bought) }
+
+    func look(of fighter: FighterID) -> Look { Unlocks.look(of: fighter, in: profile, bought: bought) }
+
+    func wear(_ colors: ColorSet, on fighters: [FighterID]) {
+        update { profile in
+            for fighter in fighters where Unlocks.owns(colors, for: fighter, in: profile, bought: bought) {
+                profile.wardrobe[fighter] = colors
+            }
+        }
+    }
+
+    func wear(_ echo: EchoStyle) {
+        guard owns(echo) else { return }
+        update { $0.wardrobe.echoStyle = echo }
+    }
+
+    private func dressed(_ plan: FightPlan) -> FightPlan { plan.wearing(look(of: plan.setup.first)) }
+
+    // MARK: Shop
+
+    func openShop(_ product: ProductID? = nil) {
+        guard store.isEnabled else { return }
+        go(.shop(product, back: screen), .confirm)
+    }
+
+    /// Somebody tapped a product on the App Store page. Nobody is pulled out of a fight for
+    /// it: the shop opens at the next menu.
+    private func followRequest() {
+        guard let product = store.requested, screen.isMenu else { return }
+        store.requested = nil
+        show(.shop(product, back: screen))
+        Task { await store.purchase(product) }
     }
 
     // MARK: Moving around
 
     func show(_ next: Screen) {
         screen = next
+        defer { followRequest() }
         switch next {
         case .fight:
             break
@@ -188,7 +243,7 @@ final class AppModel: ObservableObject {
             return
         }
         click(.confirm)
-        let plan = FightPlan.story(chapter, difficulty: profile.settings.storyDifficulty, seed: freshSeed())
+        let plan = dressed(.story(chapter, difficulty: profile.settings.storyDifficulty, seed: freshSeed()))
         show(.conversation(Conversation(
             lines: chapter.before, stage: chapter.stage, left: chapter.player, right: chapter.opponent,
             next: .fight(plan), title: "\(chapter.id). \(chapter.title)")))
@@ -225,7 +280,7 @@ final class AppModel: ObservableObject {
 
     func fight(freestyle choice: Freestyle) {
         update { $0.freestyle = choice }
-        let plan = FightPlan.freestyle(choice, unlocked: availableFighters, seed: freshSeed())
+        let plan = dressed(.freestyle(choice, unlocked: availableFighters, seed: freshSeed()))
         click(.confirm)
         show(.versus(plan))
     }
@@ -239,7 +294,7 @@ final class AppModel: ObservableObject {
 
     func fightDaily() {
         click(.confirm)
-        show(.versus(.daily(today)))
+        show(.versus(dressed(.daily(today))))
     }
 
     func begin(_ plan: FightPlan) {
@@ -276,13 +331,8 @@ final class AppModel: ObservableObject {
                 outcome.isNewBest = newBest
                 gameCenter.submit(daily: session.score)
             }
-            if availableFighters.count > before.fighters.count {
-                outcome.unlocked = "The Warden has joined the roster."
-            } else if session.won,
-                      !Unlocks.hasSecondColors(setup.first, in: before.profile, premium: isPremium),
-                      hasSecondColors(setup.first) {
-                outcome.unlocked = "Second colours for \(setup.first.spec.short)."
-            }
+            if availableFighters.count > before.fighters.count { outcome.unlocked.append("The Warden joins the roster") }
+            outcome.unlocked += Unlocks.news(for: setup.first, from: before.profile, to: profile, bought: bought)
         }
         return outcome
     }

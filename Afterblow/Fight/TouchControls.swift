@@ -18,7 +18,7 @@ final class TouchControls: SKNode {
     private struct Pad {
         let button: Buttons
         let title: String
-        let color: Tint
+        var color: Tint
         let radius: CGFloat
         /// From the bottom right corner.
         let offset: CGPoint
@@ -55,6 +55,8 @@ final class TouchControls: SKNode {
         stickKnob.zPosition = 0.1
         addChild(stickKnob)
         for index in pads.indices {
+            // The button looks like what it calls.
+            if pads[index].button == .echo { pads[index].color = controller.plan.looks[0].echo.tint }
             addChild(pads[index].node)
             pads[index].label.zPosition = 0.1
             addChild(pads[index].label)

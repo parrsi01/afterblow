@@ -20,7 +20,7 @@ final class Textures {
     /// Pieces of the bars and buttons. Lengths are pixels; two of them make one unit of the
     /// layout in `FightHUD` and `TouchControls`.
     enum Piece: Hashable {
-        case portrait(FighterID, variant: Int, size: Int, fierce: Bool)
+        case portrait(FighterID, ColorSet, size: Int, fierce: Bool)
         case text(String, size: Int, color: Tint, outline: Bool)
         case disc(radius: Int, fill: Tint, edge: Tint, level: Int)
         case fill(Tint, height: Int)
@@ -38,7 +38,7 @@ final class Textures {
 
     private struct Role: Hashable {
         let id: FighterID
-        let variant: Int
+        let colors: ColorSet
     }
 
     /// A stage with a texture for each of its pictures.
@@ -51,6 +51,8 @@ final class Textures {
 
     private var cast: [Role: Cast] = [:]
     private var props: [Prop.Picture: Cel] = [:]
+    /// The echoes among them, oldest first.
+    private var ghosts: [Prop.Picture] = []
     private var pieces: [Piece: SKTexture] = [:]
     private var set: Stage?
 
@@ -64,28 +66,37 @@ final class Textures {
     }
 
     subscript(picture: Prop.Picture) -> Cel {
-        if case .sprite(let id, let key, let variant) = picture, let cel = role(id, variant).cels[key] { return cel }
+        if case .sprite(let id, let key, let colors) = picture, let cel = role(id, colors).cels[key] { return cel }
         if let found = props[picture] { return found }
         let cel = make(picture)
         props[picture] = cel
+        if case .ghost = picture {
+            // An echo that shimmers has several pictures for every drawing. In a long training
+            // session that would add up, so only the latest ones are kept.
+            ghosts.append(picture)
+            if ghosts.count > 240 {
+                for old in ghosts.prefix(80) { props[old] = nil }
+                ghosts.removeFirst(80)
+            }
+        }
         return cel
     }
 
-    private func role(_ id: FighterID, _ variant: Int) -> Cast {
-        let role = Role(id: id, variant: variant)
+    private func role(_ id: FighterID, _ colors: ColorSet) -> Cast {
+        let role = Role(id: id, colors: colors)
         if let found = cast[role] { return found }
         let sheet = FighterArt.sheet(id)
-        let made = Self.cast(sheet, sheet.page(variant: variant))
+        let made = Self.cast(sheet, sheet.page(colors: colors))
         cast[role] = made
         return made
     }
 
     private func make(_ picture: Prop.Picture) -> Cel {
         switch picture {
-        case .sprite(let id, let key, let variant), .flash(let id, let key, let variant), .trace(let id, let key, let variant),
-             .ghost(let id, let key, let variant, _, _):
+        case .sprite(let id, let key, let colors), .flash(let id, let key, let colors), .trace(let id, let key, let colors),
+             .ghost(let id, let key, let colors, _, _):
             // Measured from the feet, like the drawing it is made from.
-            let drawn = role(id, variant).sheet.image(key, variant: variant)
+            let drawn = role(id, colors).sheet.image(key, colors: colors)
             let image = EffectArt.image(for: picture) { _, _, _ in drawn.image }
             return Cel(texture: image.texture, anchor: Self.anchor(drawn.left, drawn.top, image.width, image.height),
                        size: CGSize(width: image.width, height: image.height))
@@ -178,16 +189,16 @@ final class Textures {
     /// Unpacks the stage and the two fighters before the fight starts, away from the main
     /// thread, and lets go of whoever is no longer on screen.
     func prepare(_ plan: FightPlan) async {
-        let first = plan.setup.first, second = plan.setup.second
-        let roles = [Role(id: first, variant: 0), Role(id: second, variant: first == second ? 1 : 0)]
+        let roles = [Role(id: plan.setup.first, colors: plan.looks[0].colors), Role(id: plan.setup.second, colors: plan.looks[1].colors)]
         cast = cast.filter { roles.contains($0.key) }
         props = props.filter { picture, _ in
             switch picture {
-            case .sprite(let id, _, let variant), .flash(let id, _, let variant), .trace(let id, _, let variant),
-                 .ghost(let id, _, let variant, _, _): roles.contains(Role(id: id, variant: variant))
+            case .sprite(let id, _, let colors), .flash(let id, _, let colors), .trace(let id, _, let colors),
+                 .ghost(let id, _, let colors, _, _): roles.contains(Role(id: id, colors: colors))
             default: true
             }
         }
+        ghosts.removeAll { props[$0] == nil }
         if set?.scene.id != plan.stage { set = nil }
 
         let place = plan.stage, needsStage = set == nil
@@ -199,7 +210,7 @@ final class Textures {
         let castWork = roles.filter { cast[$0] == nil }.map { role in
             (role, Task.detached(priority: .userInitiated) {
                 let sheet = FighterArt.sheet(role.id)
-                return (sheet, sheet.page(variant: role.variant))
+                return (sheet, sheet.page(colors: role.colors))
             })
         }
         for (role, work) in castWork {
@@ -241,8 +252,8 @@ final class Textures {
 
     private static func draw(_ piece: Piece) -> PixelImage {
         switch piece {
-        case .portrait(let id, let variant, let size, let fierce):
-            return Pictures.face(id, fierce ? .fierce : .neutral, variant: variant).shrunk(to: size)
+        case .portrait(let id, let colors, let size, let fierce):
+            return Pictures.face(id, fierce ? .fierce : .neutral, colors: colors).shrunk(to: size)
         case .text(let string, let size, let color, let outline):
             return PixelFont.fine(string, size: size, color: color, shadow: Theme.shadow, outline: outline ? Theme.night : nil)
         case .disc(let radius, let fill, let edge, let level):

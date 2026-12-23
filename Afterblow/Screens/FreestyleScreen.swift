@@ -104,7 +104,7 @@ struct FreestyleScreen: View {
                 choice.player = id
             }
         } label: {
-            PortraitFrame(fighter: id, scale: tile / 64, selected: chosen, locked: locked)
+            PortraitFrame(fighter: id, scale: tile / 64, selected: chosen, locked: locked, colors: model.look(of: id).colors)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(locked ? "Locked fighter" : "\(id.spec.name), \(id.spec.title)")

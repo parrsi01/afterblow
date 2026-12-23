@@ -38,6 +38,26 @@ struct PixelText: View {
     }
 }
 
+/// A price exactly as the App Store writes it. The game's lettering knows the usual
+/// currencies; any other price is set in the system's type rather than with holes in it.
+struct PriceText: View {
+    let price: String
+    var scale: CGFloat = 2
+    var color: Tint = Theme.ink
+    var shadow: Tint? = Theme.shadow
+
+    var body: some View {
+        if price.allSatisfy(PixelFont.supports) {
+            PixelText(price, scale: scale, color: color, shadow: shadow)
+        } else {
+            Text(price)
+                .font(.system(size: 8.5 * scale, weight: .bold, design: .rounded))
+                .foregroundColor(color.color)
+                .fixedSize()
+        }
+    }
+}
+
 /// Sizes that land on whole screen pixels, so that no column comes out wider than its
 /// neighbour. A `scale` is always points for each unit of the game.
 enum Sharp {
@@ -86,8 +106,9 @@ struct PixelPicture: View {
 /// A fighter breathing, punching or celebrating on a menu. Long kicks reach past its frame.
 struct FighterSpriteView: View {
     let routine: Routine
-    var variant = 0
-    var ghost: Tint?
+    var colors = ColorSet.first
+    /// Shows an echo of this kind instead of the fighter.
+    var echo: EchoStyle?
     var scale: CGFloat = 2
     var flipped = false
     /// When the routine began; a moment long ago keeps several in step.
@@ -103,7 +124,8 @@ struct FighterSpriteView: View {
         let pixel = Sharp.pixel(scale, density: ArtScale.density, on: displayScale)
         let width = Self.room.width * ArtScale.density * pixel, height = Self.room.height * ArtScale.density * pixel
         TimelineView(.periodic(from: start, by: 1.0 / 30)) { timeline in
-            let figure = Pictures.figure(routine.fighter, pose(at: timeline.date), variant: variant, ghost: ghost)
+            let figure = Pictures.figure(
+                routine.fighter, pose(at: timeline.date), colors: colors, echo: echo, phase: phase(at: timeline.date))
             let left = flipped ? -CGFloat(figure.left) - figure.image.size.width : CGFloat(figure.left)
             Color.clear
                 .frame(width: width, height: height)
@@ -121,11 +143,16 @@ struct FighterSpriteView: View {
         if model.profile.settings.reducedMotion { return PoseKey(.idle) }
         return routine.pose(at: Int(max(0, date.timeIntervalSince(start)) * 60))
     }
+
+    private func phase(at date: Date) -> Int {
+        guard let echo, !model.profile.settings.reducedMotion else { return 0 }
+        return Int(date.timeIntervalSinceReferenceDate * 15) % echo.phases
+    }
 }
 
 extension FighterSpriteView {
-    init(fighter: FighterID, scale: CGFloat = 2, variant: Int = 0, flipped: Bool = false) {
-        self.init(routine: Routine(fighter), variant: variant, scale: scale, flipped: flipped)
+    init(fighter: FighterID, scale: CGFloat = 2, colors: ColorSet = .first, flipped: Bool = false) {
+        self.init(routine: Routine(fighter), colors: colors, scale: scale, flipped: flipped)
     }
 }
 
@@ -157,7 +184,7 @@ struct PortraitFrame: View {
     var scale: CGFloat = 1
     var selected = false
     var locked = false
-    var variant = 0
+    var colors = ColorSet.first
     var expression: FaceExpression = .neutral
 
     @Environment(\.displayScale) private var displayScale
@@ -172,13 +199,43 @@ struct PortraitFrame: View {
     var body: some View {
         let (block, size) = measure
         PixelPicture(
-            image: Pictures.portrait(fighter, size: size, expression: expression, variant: variant), pixel: block / displayScale)
+            image: Pictures.portrait(fighter, size: size, expression: expression, colors: colors), pixel: block / displayScale)
             .brightness(locked ? -1 : 0)
             .opacity(locked ? 0.7 : 1)
-            .background(Tint(FighterArt.accent(fighter, variant: variant)).color.opacity(locked ? 0.08 : 0.28))
+            .background(Tint(FighterArt.accent(fighter, colors: colors)).color.opacity(locked ? 0.08 : 0.28))
             .background(Theme.night.color)
             .overlay(PixelCorners().stroke((selected ? Theme.gold : Theme.edge).color, lineWidth: selected ? 3 : 1.5))
             .overlay(Group { if locked { PixelText("?", scale: 3, color: Theme.muted) } })
+    }
+}
+
+/// A fighter in something they could wear: a small face, with a padlock if it is not theirs yet.
+struct Swatch: View {
+    let fighter: FighterID
+    var colors = ColorSet.first
+    /// Shows this echo of the face instead.
+    var echo: EchoStyle?
+    var size: CGFloat = 34
+    var isWorn = false
+    var isShown = false
+    var isOwned = true
+
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let block: CGFloat = displayScale >= 3 ? 2 : 1
+        let pixels = min(FighterArt.portraitSize, Int((size * displayScale / block).rounded()))
+        PixelPicture(image: Pictures.portrait(fighter, size: pixels, colors: colors, echo: echo), pixel: block / displayScale)
+            .opacity(isOwned ? 1 : 0.6)
+            .background((echo?.tint ?? Tint(FighterArt.accent(fighter, colors: colors))).color.opacity(echo == nil ? 0.28 : 0.12))
+            .background(Theme.night.color)
+            .overlay(alignment: .bottomTrailing) {
+                if !isOwned {
+                    PixelText(String(PixelFont.lock), scale: 1, color: Theme.ink, outline: Theme.night).padding(1)
+                }
+            }
+            .overlay(PixelCorners(step: 2).stroke(
+                (isShown ? Theme.gold : isWorn ? Theme.leaf : Theme.edge).color, lineWidth: isShown || isWorn ? 2.5 : 1.5))
     }
 }
 
@@ -215,7 +272,7 @@ struct StageWindow<Figures: View>: View {
 /// A fighter with a shadow underneath.
 struct StandingFighter: View {
     let routine: Routine
-    var variant = 0
+    var colors = ColorSet.first
     var scale: CGFloat = 1
     var flipped = false
     var start = Date(timeIntervalSinceReferenceDate: 0)
@@ -226,7 +283,7 @@ struct StandingFighter: View {
         let pixel = Sharp.pixel(scale, density: ArtScale.density, on: displayScale)
         ZStack(alignment: .bottom) {
             PixelPicture(image: Pictures.shadow(width: 68), pixel: pixel).offset(y: 6 * pixel)
-            FighterSpriteView(routine: routine, variant: variant, scale: scale, flipped: flipped, start: start)
+            FighterSpriteView(routine: routine, colors: colors, scale: scale, flipped: flipped, start: start)
         }
     }
 }
@@ -241,18 +298,21 @@ struct Matchup: View {
     var notes: (left: String, right: String)
     let size: CGSize
 
+    @EnvironmentObject private var model: AppModel
+
     /// How far from the middle they stand: just out of reach of each other.
     private var aside: CGFloat { min(56, size.width * 0.16) }
 
     var body: some View {
         let turns = Routine.turns(left, right ?? left)
         let start = Date(timeIntervalSinceReferenceDate: 0)
+        let look = model.look(of: left)
         StageWindow(stage: stage, size: size) {
             ZStack(alignment: .bottom) {
-                StandingFighter(routine: turns.first, start: start).offset(x: -aside)
+                StandingFighter(routine: turns.first, colors: look.colors, start: start).offset(x: -aside)
                 if let right {
                     StandingFighter(
-                        routine: turns.second, variant: right == left ? 1 : 0, flipped: true,
+                        routine: turns.second, colors: Look.rival(of: look, isTwin: right == left).colors, flipped: true,
                         start: start.addingTimeInterval(Double(turns.delay) / 60)
                     )
                     .offset(x: aside)

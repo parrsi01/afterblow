@@ -142,12 +142,11 @@ struct FightScreen: View {
     }
 
     private func results(_ outcome: Outcome, narrow: Bool) -> some View {
-        let tie = plan.setup.first == plan.setup.second
         let portrait: CGFloat = narrow ? 1.25 : 2
         return ZStack {
             Theme.night.color.opacity(0.72).ignoresSafeArea()
             HStack(spacing: narrow ? 12 : 20) {
-                PortraitFrame(fighter: outcome.winner, scale: portrait, variant: tie && outcome.winnerSide == 1 ? 1 : 0,
+                PortraitFrame(fighter: outcome.winner, scale: portrait, colors: plan.looks[outcome.winnerSide].colors,
                               expression: .happy)
                 VStack(spacing: 8) {
                     PixelText(headline(outcome), scale: 4, color: outcome.won || plan.kind == .watch ? Theme.gold : Theme.rose,
@@ -160,13 +159,13 @@ struct FightScreen: View {
                     if let score = outcome.score {
                         PixelText("\(score) points\(outcome.isNewBest ? " · New best" : "")", scale: 2, color: Theme.cyan)
                     }
-                    if let unlocked = outcome.unlocked {
-                        PixelText("★ \(unlocked)", scale: 1.5, color: Theme.gold)
+                    ForEach(outcome.unlocked, id: \.self) { news in
+                        PixelText("★ \(news)", scale: 1.5, color: Theme.gold)
                     }
                     actions(outcome)
                         .padding(.top, 4)
                 }
-                PortraitFrame(fighter: outcome.loser, scale: portrait, variant: tie && outcome.winnerSide == 0 ? 1 : 0,
+                PortraitFrame(fighter: outcome.loser, scale: portrait, colors: plan.looks[1 - outcome.winnerSide].colors,
                               expression: .hurt)
                     .saturation(0.4)
             }

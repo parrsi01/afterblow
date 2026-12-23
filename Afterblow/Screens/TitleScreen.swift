@@ -28,6 +28,13 @@ struct TitleScreen: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, compact ? 6 : 14)
                 .frame(maxHeight: .infinity, alignment: .center)
+                if model.store.isEnabled {
+                    // With the shop in the list there is no room left for these at the bottom.
+                    MenuButton(title: "Settings", centered: true, width: 112, height: 32) { model.go(.settings) }
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, compact ? 8 : 14)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                }
             }
         }
     }
@@ -47,7 +54,11 @@ struct TitleScreen: View {
         }
         HStack(spacing: gap) {
             MenuButton(title: "Fighters", width: half, height: height) { model.go(.fighters) }
-            MenuButton(title: "Settings", width: half, height: height) { model.go(.settings) }
+            if model.store.isEnabled {
+                MenuButton(title: "Shop", width: half, height: height) { model.openShop() }
+            } else {
+                MenuButton(title: "Settings", width: half, height: height) { model.go(.settings) }
+            }
         }
     }
 
@@ -56,18 +67,21 @@ struct TitleScreen: View {
         return "New"
     }
 
-    private static let combination = Routine(
-        .juno, [.stand(112), .move(.light1), .move(.light2), .move(.light3), .stand(84), .move(.heavy), .stand(28), .move(.special)])
+    private static let combination: [Routine.Act] = [
+        .stand(112), .move(.light1), .move(.light2), .move(.light3), .stand(84), .move(.heavy), .stand(28), .move(.special),
+    ]
     /// Half a second late.
     private static let echo = Date(timeIntervalSinceReferenceDate: 0.5)
 
-    /// A fighter with her echo a few steps behind.
+    /// The player's favourite, dressed as they like it, with their echo a few steps behind.
     private func fighters(scale: CGFloat) -> some View {
-        ZStack(alignment: .bottom) {
-            FighterSpriteView(routine: Self.combination, ghost: Theme.cyan, scale: scale, start: Self.echo)
-                .opacity(0.75)
+        let fighter = model.favorite, look = model.look(of: fighter)
+        let routine = Routine(fighter, Self.combination)
+        return ZStack(alignment: .bottom) {
+            FighterSpriteView(routine: routine, colors: look.colors, echo: look.echo, scale: scale, start: Self.echo)
+                .opacity(0.8)
                 .offset(x: -38 * scale)
-            FighterSpriteView(routine: Self.combination, scale: scale)
+            FighterSpriteView(routine: routine, colors: look.colors, scale: scale)
         }
     }
 }

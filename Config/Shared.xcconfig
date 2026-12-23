@@ -8,9 +8,12 @@ MARKETING_VERSION = 0.1.0
 CURRENT_PROJECT_VERSION = 1
 
 // MARK: Features
-// YES creates the StoreKit backend and shows the premium section. Do this only once the
-// product in Config/Afterblow.storekit also exists in App Store Connect.
-AFTERBLOW_PURCHASES = NO
+// YES opens the shop. Debug builds have it: started from Xcode they buy in Xcode's own test
+// store (Config/Afterblow.storekit), where nothing costs money. Release builds get it once
+// the products exist in App Store Connect; docs/IN_APP_PURCHASES.md says how.
+AFTERBLOW_PURCHASES_Debug = YES
+AFTERBLOW_PURCHASES_Release = NO
+AFTERBLOW_PURCHASES = $(AFTERBLOW_PURCHASES_$(CONFIGURATION))
 // YES shows the Game Center switch in the settings. It also needs the capability:
 //   CODE_SIGN_ENTITLEMENTS[sdk=iphone*] = Config/Afterblow.entitlements
 AFTERBLOW_GAME_CENTER = NO

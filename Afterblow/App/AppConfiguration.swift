@@ -8,7 +8,8 @@ import Foundation
 /// The two feature flags come from `Config/Shared.xcconfig` through the Info.plist, so
 /// turning a service on is a one-line change that shows up in review.
 struct AppConfiguration {
-    /// Real purchases through StoreKit. Off until products exist in App Store Connect.
+    /// Purchases through StoreKit. On in debug builds, where Xcode's own test store answers;
+    /// off in release builds until the products exist in App Store Connect.
     var arePurchasesEnabled = false
     /// Game Center. Off until the capability and leaderboards exist.
     var isGameCenterEnabled = false
@@ -16,6 +17,12 @@ struct AppConfiguration {
     #if DEBUG
     /// Replaces the store with one that behaves as told.
     var mockStore: MockBackend.Scenario?
+    /// What that store has sold already, as in `-owned premium` or `-owned ink,echoes`.
+    var owned: Set<ProductID> = []
+    /// What everybody starts in, as in `-wear ink,ember`. It still has to be theirs.
+    var outfit: Look?
+    /// Lays the game out for a screen of this size, as in `-canvas 667x375`.
+    var canvas: CGSize?
     /// Starts from an empty profile that is never written to disk.
     var usesTemporaryProfile = false
     /// Everything open, for looking around.
@@ -40,6 +47,18 @@ struct AppConfiguration {
             return arguments[index + 1]
         }
         configuration.mockStore = value(after: "-mockStore").flatMap(MockBackend.Scenario.init)
+        configuration.owned = Set((value(after: "-owned") ?? "").split(separator: ",").compactMap { name in
+            ProductID.allCases.first { "\($0)" == name }
+        })
+        configuration.outfit = value(after: "-wear").flatMap { text in
+            let parts = text.split(separator: ",").map(String.init)
+            guard let colors = parts.first.flatMap(ColorSet.init) else { return nil }
+            return Look(colors: colors, echo: parts.dropFirst().first.flatMap(EchoStyle.init) ?? .tide)
+        }
+        configuration.canvas = value(after: "-canvas").flatMap { text in
+            let sides = text.split(separator: "x").compactMap { Double($0) }
+            return sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
+        }
         configuration.usesTemporaryProfile = arguments.contains("-temporaryProfile")
         configuration.unlocksEverything = arguments.contains("-unlockAll")
         configuration.startsWatching = arguments.contains("-watch")
@@ -68,7 +87,7 @@ struct AppConfiguration {
     @MainActor
     func makeStore() -> StoreModel {
         #if DEBUG
-        if let mockStore { return StoreModel(backend: MockBackend(scenario: mockStore)) }
+        if let mockStore { return StoreModel(backend: MockBackend(scenario: mockStore, owned: owned)) }
         #endif
         return StoreModel(backend: arePurchasesEnabled ? StoreKitBackend() : nil)
     }

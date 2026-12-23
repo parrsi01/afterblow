@@ -216,4 +216,9 @@ func stagesFillTheScreen(_ id: StageID) {
 @Test func theFontHasEveryPrintableCharacterTheGameUses() {
     let sample = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?:;'\"-—+/()%&#*<>=…·×★◀▶’“”–"
     for character in sample { #expect(PixelFont.supports(character), "\(character)") }
+    // Prices the way different App Stores write them. Anything else is set in the system's type.
+    for price in ["$4.99", "4,99 €", "CHF\u{00A0}5.00", "£4.99", "¥800", "₩6,600", "24,99\u{00A0}zł", "129,00\u{202F}Kč", "59,00 kr"] {
+        #expect(price.allSatisfy(PixelFont.supports), "\(price)")
+    }
+    #expect(!PixelFont.supports("₹") && PixelFont.supports(PixelFont.lock))
 }

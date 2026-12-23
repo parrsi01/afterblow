@@ -42,7 +42,7 @@ final class FightScene: SKScene {
         self.settings = settings
         stage = textures.stage(controller.plan.stage)
         scenery = StageNode(stage, textures: textures)
-        director = Director(setup: controller.plan.setup, weather: stage.scene.plan.weather)
+        director = Director(looks: controller.plan.looks, weather: stage.scene.plan.weather)
         hud = FightHUD(textures: textures, controller: controller)
         controls = TouchControls(textures: textures, controller: controller)
         super.init(size: CGSize(width: 852, height: 393))
@@ -232,7 +232,7 @@ final class FightScene: SKScene {
             return
         }
         let fighter = match.fighters[shown.side]
-        let texture = textures[.rays(Tint(FighterArt.accent(fighter.spec.id, variant: director.variant(shown.side))), frame: shown.frame)]
+        let texture = textures[.rays(Tint(FighterArt.accent(fighter.spec.id, colors: director.looks[shown.side].colors)), frame: shown.frame)]
         rays.texture = texture
         // Large enough to reach the far corner wherever the fighter stands.
         rays.size = CGSize(width: size.width * 2, height: size.height * 2.2)

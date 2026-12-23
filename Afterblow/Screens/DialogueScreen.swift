@@ -57,12 +57,12 @@ struct DialogueScreen: View {
     private func people(scale: CGFloat) -> some View {
         HStack(alignment: .bottom) {
             if let left = conversation.left {
-                FighterSpriteView(fighter: left, scale: scale)
+                FighterSpriteView(fighter: left, scale: scale, colors: model.look(of: left).colors)
                     .brightness(line.speaker == left ? 0 : -0.25)
             }
             Spacer()
             if let right = conversation.right {
-                FighterSpriteView(fighter: right, scale: scale, variant: conversation.left == right ? 1 : 0, flipped: true)
+                FighterSpriteView(fighter: right, scale: scale, colors: rivalColors, flipped: true)
                     .brightness(line.speaker == right ? 0 : -0.25)
             }
         }
@@ -72,11 +72,11 @@ struct DialogueScreen: View {
     private func box(width: CGFloat, textWidth: CGFloat) -> some View {
         HStack(alignment: .top, spacing: 12) {
             if let speaker = line.speaker {
-                PortraitFrame(fighter: speaker, expression: expression(line.mood))
+                PortraitFrame(fighter: speaker, colors: colors(of: speaker), expression: expression(line.mood))
             }
             VStack(alignment: .leading, spacing: 4) {
                 if let speaker = line.speaker {
-                    PixelText(speaker.spec.name, scale: 1.5, color: Tint(FighterArt.accent(speaker)))
+                    PixelText(speaker.spec.name, scale: 1.5, color: Tint(FighterArt.accent(speaker, colors: colors(of: speaker))))
                 }
                 TypedText(
                     text: line.text, width: textWidth, revealed: revealed,
@@ -94,6 +94,16 @@ struct DialogueScreen: View {
         .accessibilityLabel((line.speaker?.spec.short).map { "\($0): \(line.text)" } ?? line.text)
         .accessibilityHint("Tap for the next line")
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// The one on the left is the player's, and dressed the way the player likes it.
+    private func colors(of speaker: FighterID) -> ColorSet {
+        speaker == conversation.left ? model.look(of: speaker).colors : .first
+    }
+
+    private var rivalColors: ColorSet {
+        guard let left = conversation.left else { return .first }
+        return Look.rival(of: model.look(of: left), isTwin: left == conversation.right).colors
     }
 
     private func expression(_ mood: Line.Mood) -> FaceExpression {

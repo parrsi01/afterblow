@@ -1,3 +1,4 @@
+import StoreKitTest
 import XCTest
 
 /// Plays the game on a real or simulated iPhone: every screen, the story, whole fights.
@@ -12,7 +13,7 @@ final class GameTests: XCTestCase {
     @MainActor
     func testEveryMenuOpensAndLeadsBack() {
         let game = Game(self, "-unlockAll")
-        for name in ["Story", "Freestyle", "Daily Bout", "Fighters", "Settings"] { game.expect(name) }
+        for name in ["Story", "Freestyle", "Daily Bout", "Fighters", "Shop", "Settings"] { game.expect(name) }
         game.photograph("Title")
 
         game.tap("Story")
@@ -92,6 +93,137 @@ final class GameTests: XCTestCase {
         game.tap("Settings")
         game.expect("Music")
         XCTAssertEqual(game.button("Music").value as? String, "Off")
+    }
+
+    // MARK: Shop and wardrobe
+
+    @MainActor
+    func testTheShopSellsColorsAndEverybodyWearsThem() {
+        let game = Game(self, "-unlockAll")
+        game.tap("Shop")
+        game.expect("Buy")
+        XCTAssertEqual(game.button("Buy").label, "Buy Afterblow Premium for $4.99")
+        game.photograph("Shop - Premium")
+        for name in ["Midnight Colors", "Ink Colors", "Candy Colors", "Phosphor Colors", "Echo Styles"] {
+            game.tap(name)
+            XCTAssertEqual(game.button("Buy").label, "Buy \(name) for $1.99")
+            game.wait(1.2)
+            game.photograph("Shop - \(name)")
+        }
+        game.tap("Midnight Colors")
+        game.tap("Buy")
+        game.expect(text: "Thank you! Midnight Colors are yours.")
+        game.photograph("Shop - bought")
+        game.tap("Wear everywhere")
+        XCTAssertTrue(game.button("Wear everywhere").label == "All wear it")
+        game.tap("Back")
+
+        game.expect("Story")
+        game.photograph("Title - dressed")
+        game.tap("Fighters")
+        game.expect("Midnight colors")
+        XCTAssertTrue(game.button("Midnight colors").isSelected)
+        game.photograph("Fighters - dressed")
+        // Something that can only be earned says how.
+        game.tap("Gold colors")
+        game.expect(text: "Gold colors: win 25 fights as Juno. 0 so far.")
+        // Something that is sold leads to the shop, and back again.
+        game.tap("Void echo")
+        game.wait(1)
+        game.photograph("Fighters - trying an echo")
+        game.tap("Shop ▶")
+        game.expect("Buy")
+        game.tap("Back")
+        game.expect("Midnight colors")
+    }
+
+    @MainActor
+    func testTheShopCopesWithEverythingThatCanGoWrong() {
+        var game = Game(self, "-mockStore", "offline")
+        game.tap("Shop")
+        game.expect("Try again")
+        game.photograph("Shop - offline")
+        game.app.terminate()
+
+        game = Game(self, "-mockStore", "pending")
+        game.tap("Shop")
+        game.tap("Buy")
+        game.expect(text: "Waiting for approval")
+        XCTAssertFalse(game.button("Buy").exists, "What waits for approval must not be bought twice")
+        game.photograph("Shop - waiting")
+        game.app.terminate()
+
+        game = Game(self, "-mockStore", "cancelled")
+        game.tap("Shop")
+        game.tap("Buy")
+        game.wait(0.5)
+        game.expect("Buy")
+        game.tap("Restore purchases")
+        game.expect(text: "This Apple Account has not bought anything here yet.")
+        game.app.terminate()
+
+        game = Game(self, "-mockStore", "notAllowed")
+        game.tap("Shop")
+        game.tap("Buy")
+        game.expect(text: "Purchases are switched off on this device.")
+    }
+
+    /// Apple's own purchase code against Xcode's test store: the prices, a purchase, what is
+    /// left of it after a new start, and a refund. No money and no Apple Account involved.
+    @MainActor
+    func testBuyingInXcodesTestStore() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Config/Afterblow.storekit")
+        let store = try SKTestSession(contentsOf: file)
+        store.resetToDefaultState()
+        store.clearTransactions()
+        store.disableDialogs = true
+        defer { store.clearTransactions() }
+
+        var game = Game(self, usesTestStore: true)
+        game.tap("Shop")
+        game.tap("Ink Colors")
+        game.expect("Buy", within: 20)
+        XCTAssertEqual(game.button("Buy").label, "Buy Ink Colors for $1.99")
+        game.photograph("Test store - before")
+        game.tap("Buy")
+        game.expect("Wear", within: 20)
+        game.photograph("Test store - bought")
+        XCTAssertEqual(store.allTransactions().map(\.productIdentifier), ["afterblow.colors.ink"])
+        game.app.terminate()
+
+        // Still there after a new start, without asking for it.
+        game = Game(self, usesTestStore: true)
+        game.tap("Shop")
+        game.tap("Ink Colors")
+        game.expect("Wear", within: 20)
+
+        // The App Store takes it back while the game is running.
+        let purchase = try XCTUnwrap(store.allTransactions().first)
+        try store.refundTransaction(identifier: purchase.identifier)
+        game.expect("Buy", within: 20)
+    }
+
+    // MARK: Other screens
+
+    /// The size inside the safe areas of the smallest iPhone, a small one with a notch, and
+    /// the largest.
+    @MainActor
+    func testEveryMenuFitsOnSmallAndLargeScreens() {
+        for size in ["667x375", "712x354", "832x419"] {
+            let game = Game(self, "-unlockAll", "-canvas", size)
+            game.expect("Story")
+            game.wait(0.5)
+            game.photograph("Size \(size) - Title")
+            for name in ["Story", "Freestyle", "Daily Bout", "Fighters", "Shop", "Settings"] {
+                game.tap(name)
+                game.expect("Back")
+                game.wait(1)
+                game.photograph("Size \(size) - \(name)")
+                game.tap("Back")
+            }
+            game.app.terminate()
+        }
     }
 
     // MARK: Story
@@ -186,6 +318,22 @@ final class GameTests: XCTestCase {
             // Past the announcements and into the thick of it.
             game.wait(7)
             game.photograph("Bout - " + bout.replacingOccurrences(of: ",", with: " "))
+            game.app.terminate()
+        }
+    }
+
+    /// What is sold, worn where it matters.
+    @MainActor
+    func testFightsInEverythingTheShopSells() {
+        let looks = [("midnight,ember", "juno,silas,clock"), ("ink,void", "vesper,rook,frost"), ("candy,prism", "bram,dex,fair"),
+                     ("phosphor,static", "ysolde,ash,garden")]
+        for (look, bout) in looks {
+            let game = Game(self, "-unlockAll", "-owned", "premium", "-wear", look, "-watch", "-bout", bout)
+            game.expect("Pause", within: 25)
+            game.wait(8)
+            game.photograph("Look - " + look.replacingOccurrences(of: ",", with: " "))
+            game.wait(2.5)
+            game.photograph("Look - " + look.replacingOccurrences(of: ",", with: " ") + " 2")
             game.app.terminate()
         }
     }

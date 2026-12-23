@@ -40,7 +40,7 @@ struct SettingsScreen: View {
         .alert(isPresented: $isConfirmingReset) {
             Alert(
                 title: Text("Erase your progress?"),
-                message: Text("Story chapters, records and daily scores are removed. Settings stay."),
+                message: Text("Story chapters, records and daily scores are removed. Settings and purchases stay."),
                 primaryButton: .destructive(Text("Erase")) { model.resetProgress() },
                 secondaryButton: .cancel())
         }
@@ -75,7 +75,7 @@ struct SettingsScreen: View {
                       scale: 1.5, width: textWidth)
         }
         if model.store.isEnabled {
-            section("Premium") { purchases }
+            section("Shop") { purchases }
         }
         section("Records") {
             PixelText("\(model.profile.wins) won of \(model.profile.matches) · best combo \(model.profile.bestCombo) · echo hits \(model.profile.echoHits)",
@@ -92,41 +92,21 @@ struct SettingsScreen: View {
 
     @ViewBuilder
     private var purchases: some View {
-        PixelText("Second colors for every fighter at once. A single purchase; nothing that changes a fight.",
-                  scale: 1.5, width: textWidth)
-        switch model.store.availability {
-        case .disabled:
-            EmptyView()
-        case .loading:
-            PixelText("Loading…", scale: 1.5, color: Theme.muted)
-        case .failed:
-            MenuButton(title: "Store unavailable · Retry", width: 260, height: 32) {
-                Task { await model.store.loadProducts() }
-            }
-        case .ready(let products):
-            if model.isPremium {
-                PixelText("★ Premium is yours. Thank you.", scale: 2, color: Theme.gold)
-            } else if let premium = products.first(where: { $0.id == .premium }) {
-                MenuButton(title: "Buy · \(premium.price)", primary: true, width: 220, height: 32) {
-                    Task { await model.store.purchase(.premium) }
-                }
-            }
-            MenuButton(title: "Restore purchases", width: 220, height: 32) {
+        PixelText("New colors and echoes to wear. Paid once, and nothing that changes a fight.", scale: 1.5, width: textWidth)
+        HStack(spacing: 7) {
+            MenuButton(title: "Shop", primary: true, centered: true, width: 82, height: 32) { model.openShop() }
+            MenuButton(title: "Restore purchases", centered: true, width: 196, height: 32) {
+                model.click()
                 Task { await model.store.restore() }
             }
+            .disabled(model.store.activity != nil)
         }
-        if let notice = model.store.notice {
-            PixelText(message(for: notice), scale: 1.5, color: Theme.cyan, width: textWidth)
-        }
-    }
-
-    private func message(for notice: StoreModel.Notice) -> String {
-        switch notice {
-        case .purchased: "Purchase complete."
-        case .pending: "Waiting for approval."
-        case .restored: "Purchases restored."
-        case .nothingToRestore: "There was nothing to restore."
-        case .failed: "That did not work. You were not charged."
+        switch model.store.notice {
+        case .restored: PixelText("Everything you bought is back.", scale: 1.5, color: Theme.leaf, width: textWidth)
+        case .nothingToRestore:
+            PixelText("This Apple Account has not bought anything here yet.", scale: 1.5, color: Theme.cyan, width: textWidth)
+        case .failed: PixelText("That did not work. Try again later.", scale: 1.5, color: Theme.rose, width: textWidth)
+        default: EmptyView()
         }
     }
 

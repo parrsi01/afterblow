@@ -1,15 +1,18 @@
 import AfterblowData
 import AfterblowEngine
+import AfterblowStore
 import Foundation
 
 /// Where the player is.
-enum Screen: Equatable {
+indirect enum Screen: Equatable {
     case title
     case story
     case conversation(Conversation)
     case freestyle
     case daily
     case fighters
+    /// With this product on show, and the way back to where the player came from.
+    case shop(ProductID?, back: Screen)
     case settings
     case versus(FightPlan)
     /// The identifier makes a rematch a new screen with a new fight in it.
@@ -44,6 +47,16 @@ struct Outcome: Equatable {
     /// Daily bout only.
     var score: Int?
     var isNewBest = false
-    /// Something that was just earned.
-    var unlocked: String?
+    /// What was just earned.
+    var unlocked: [String] = []
+}
+
+extension Screen {
+    /// A place that can be left at any moment without losing anything.
+    var isMenu: Bool {
+        switch self {
+        case .title, .story, .freestyle, .daily, .fighters, .settings: true
+        case .conversation, .shop, .versus, .fight: false
+        }
+    }
 }

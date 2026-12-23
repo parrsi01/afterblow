@@ -5,6 +5,9 @@ public enum PixelFont {
     static let spacing = 1
     static let spaceWidth = 3
 
+    /// A padlock. It has no place among the ordinary characters.
+    public static let lock: Character = "\u{E001}"
+
     /// Rows from the top, separated by spaces. `#` is ink.
     private static let shapes: [Character: String] = [
         "A": ".###. #...# #...# ##### #...# #...# #...#",
@@ -98,6 +101,15 @@ public enum PixelFont {
         "·": ". . . # . . .",
         "×": "... ... #.# .#. #.# ... ...",
         "★": "..#.. ..#.. ##### .###. .#.#. #...# .....",
+        // Money, for prices as the App Store writes them.
+        "$": "..#.. .#### #.#.. .###. ..#.# ####. ..#..",
+        "€": "..### .#..# ####. .#... ####. .#..# ..###",
+        "£": "..##. .#..# .#... ####. .#... .#... #####",
+        "¥": "#...# .#.#. ##### ..#.. ##### ..#.. ..#..",
+        "₩": "#.#.# #.#.# ##### #.#.# ##### .#.#. .#.#.",
+        "ł": ".#. .#. .## ##. .#. .#. .##",
+        "č": ".#.#. ..#.. .###. #.... #.... #.... .###.",
+        lock: ".###. #...# #...# ##### ##.## ##.## #####",
         "◀": "...# ..## .### #### .### ..## ...#",
         "▶": "#... ##.. ###. #### ###. ##.. #...",
     ]
@@ -119,12 +131,17 @@ public enum PixelFont {
     }
 
     static func glyph(_ character: Character) -> Glyph? {
-        if character == " " { return Glyph(width: spaceWidth, pixels: []) }
+        if isSpace(character) { return Glyph(width: spaceWidth, pixels: []) }
         return glyphs[character] ?? glyphs["?"]
     }
 
     public static func supports(_ character: Character) -> Bool {
-        character == " " || character == "\n" || glyphs[character] != nil
+        isSpace(character) || character == "\n" || glyphs[character] != nil
+    }
+
+    /// Prices come with spaces that must not break: a normal one or a narrow one.
+    private static func isSpace(_ character: Character) -> Bool {
+        character == " " || character == "\u{00A0}" || character == "\u{202F}"
     }
 
     /// Width in pixels of one line.

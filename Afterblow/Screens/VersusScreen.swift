@@ -66,12 +66,12 @@ struct VersusScreen: View {
     private func card(side: Int, compact: Bool) -> some View {
         let id = side == 0 ? plan.setup.first : plan.setup.second
         let spec = id.spec
-        let variant = side == 1 && plan.setup.first == plan.setup.second ? 1 : 0
+        let colors = plan.looks[side].colors
         return VStack(spacing: 4) {
-            PortraitFrame(fighter: id, scale: compact ? 2 : 2.5, variant: variant, expression: .fierce)
+            PortraitFrame(fighter: id, scale: compact ? 2 : 2.5, colors: colors, expression: .fierce)
                 .scaleEffect(x: side == 0 ? 1 : -1, y: 1)
             PixelText(spec.name, scale: 2, outline: Theme.night)
-            PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(id, variant: variant)))
+            PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(id, colors: colors)))
             VStack(spacing: 2) {
                 PixelText(spec.special.name, scale: 1, color: Theme.muted)
                 PixelText(spec.downSpecial.name, scale: 1, color: Theme.muted)

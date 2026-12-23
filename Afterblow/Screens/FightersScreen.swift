@@ -1,13 +1,15 @@
 import AfterblowArt
 import AfterblowData
 import AfterblowEngine
+import AfterblowStore
 import SwiftUI
 
-/// Everyone who fights, who they are and what they can do.
+/// Everyone who fights, who they are, what they can do and what they wear.
 struct FightersScreen: View {
     @EnvironmentObject private var model: AppModel
     @State private var selected = FighterID.juno
-    @State private var secondColors = false
+    /// Colours or an echo somebody is only looking at, because they are not theirs yet.
+    @State private var tried: Look?
     /// A move somebody asked to see, and when.
     @State private var shown: (slot: MoveSlot, since: Date)?
 
@@ -28,6 +30,7 @@ struct FightersScreen: View {
                 .padding(.vertical, 8)
             }
         }
+        .onAppear { selected = model.shownFighter }
     }
 
     private func grid(tile: CGFloat) -> some View {
@@ -47,10 +50,11 @@ struct FightersScreen: View {
         return Button {
             model.click()
             selected = id
-            secondColors = false
+            if !locked { model.shownFighter = id }
+            tried = nil
             shown = nil
         } label: {
-            PortraitFrame(fighter: id, scale: tile / 64, selected: selected == id, locked: locked)
+            PortraitFrame(fighter: id, scale: tile / 64, selected: selected == id, locked: locked, colors: model.look(of: id).colors)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(locked ? "Locked fighter" : id.spec.name)
@@ -82,46 +86,151 @@ struct FightersScreen: View {
 
     private func profile(width: CGFloat, show: @escaping (MoveSlot) -> Void) -> some View {
         let spec = selected.spec
-        let owned = model.hasSecondColors(selected)
-        let variant = secondColors && owned ? 1 : 0
         return VStack(alignment: .leading, spacing: 7) {
-            portrait(width: width, variant: variant)
+            portrait(width: width, look: tried ?? model.look(of: selected))
                 .id("fighter")
+            wardrobe(width: width)
             PixelText(spec.bio, scale: 1.5, width: width)
             PixelText("Would change: \(spec.regret)", scale: 1.5, color: Theme.cyan, width: width)
             MoveList(fighter: selected, width: width, show: show)
-            if owned {
-                ChoiceRow(label: "Colors", choices: [(false, "First"), (true, "Second")], selection: secondColors,
-                          labelWidth: 62) { value in
-                    model.click()
-                    secondColors = value
-                }
-            } else {
-                PixelText("Win \(Unlocks.winsForSecondColors) fights as \(spec.short) for second colors.",
-                          scale: 1.5, color: Theme.muted, width: width)
-            }
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .pixelPanel(opacity: 0.85)
     }
 
-    /// At home, going through every move or the one that was asked for.
-    private func portrait(width: CGFloat, variant: Int) -> some View {
+    // MARK: Wardrobe
+
+    /// What there is to choose from. Things that can only be bought are left out while there
+    /// is no shop, unless they are the player's already.
+    private var sets: [ColorSet] {
+        ColorSet.allCases.filter { $0.origin != .sold || model.store.isEnabled || model.owns($0, for: selected) }
+    }
+
+    private var echoes: [EchoStyle] {
+        EchoStyle.wearable.filter { $0.origin != .sold || model.store.isEnabled || model.owns($0) }
+    }
+
+    private func wardrobe(width: CGFloat) -> some View {
+        let worn = model.look(of: selected), shown = tried ?? worn
+        let count = CGFloat(max(sets.count, echoes.count)), gap: CGFloat = 4
+        let size = min(36, ((width - 56 - gap * (count - 1)) / count).rounded(.down))
+        return VStack(alignment: .leading, spacing: 5) {
+            row("Colors") {
+                ForEach(sets, id: \.self) { set in
+                    let isOwned = model.owns(set, for: selected)
+                    swatch(set.title, "colors", isWorn: set == worn.colors, isOwned: isOwned) {
+                        if isOwned {
+                            model.wear(set, on: [selected])
+                            tried = nil
+                        } else {
+                            tried = Look(colors: set, echo: worn.echo)
+                        }
+                    } label: {
+                        Swatch(fighter: selected, colors: set, size: size, isWorn: set == worn.colors,
+                               isShown: tried != nil && set == shown.colors && set != worn.colors, isOwned: isOwned)
+                    }
+                }
+            }
+            row("Echo") {
+                ForEach(echoes, id: \.self) { style in
+                    let isOwned = model.owns(style)
+                    swatch(style.title, "echo", isWorn: style == worn.echo, isOwned: isOwned) {
+                        if isOwned {
+                            model.wear(style)
+                            tried = nil
+                        } else {
+                            tried = Look(colors: worn.colors, echo: style)
+                        }
+                    } label: {
+                        Swatch(fighter: selected, echo: style, size: size, isWorn: style == worn.echo,
+                               isShown: tried != nil && style == shown.echo && style != worn.echo, isOwned: isOwned)
+                    }
+                }
+            }
+            note(worn: worn, width: width)
+        }
+        .padding(.vertical, 2)
+    }
+
+    private func row<Swatches: View>(_ title: String, @ViewBuilder swatches: () -> Swatches) -> some View {
+        HStack(spacing: 4) {
+            PixelText(title, scale: 1.5, color: Theme.muted).frame(width: 52, alignment: .leading)
+            swatches()
+        }
+    }
+
+    private func swatch<Label: View>(
+        _ title: String, _ kind: String, isWorn: Bool, isOwned: Bool, action: @escaping () -> Void, @ViewBuilder label: () -> Label
+    ) -> some View {
+        Button {
+            model.click(isOwned ? .confirm : .select)
+            action()
+        } label: {
+            label()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title) \(kind)\(isOwned ? "" : ", locked")")
+        .accessibilityIdentifier("\(title) \(kind)")
+        .accessibilityAddTraits(isWorn ? .isSelected : [])
+    }
+
+    /// What is worn, or how to get what is only being looked at.
+    @ViewBuilder
+    private func note(worn: Look, width: CGFloat) -> some View {
+        if let tried {
+            let isColors = tried.colors != worn.colors
+            let title = isColors ? tried.colors.title + " colors" : tried.echo.title + " echo"
+            let origin = isColors ? tried.colors.origin : tried.echo.origin
+            HStack(spacing: 8) {
+                PixelText("\(title): \(way(to: origin))", scale: 1.5, color: Theme.gold, width: width - (origin == .sold ? 96 : 0))
+                if origin == .sold, let product = isColors ? ProductID(selling: tried.colors) : ProductID(selling: tried.echo) {
+                    Spacer(minLength: 0)
+                    MenuButton(title: "Shop ▶", primary: true, centered: true, width: 84, height: 28) { model.openShop(product) }
+                }
+            }
+        } else {
+            PixelText("\(selected.spec.short) wears \(worn.colors.title). Echoes are \(worn.echo.title).", scale: 1.5, color: Theme.muted, width: width)
+        }
+    }
+
+    private func way(to origin: Origin) -> String {
+        let (now, goal) = Unlocks.progress(origin, as: selected, in: model.profile)
+        return switch origin {
+        case .always: "yours."
+        case .wins: "win \(goal) fights as \(selected.spec.short). \(now) so far."
+        case .story: "finish the story. \(now) of \(goal) chapters so far."
+        case .echoHits: "land \(goal) hits with echoes. \(now) so far."
+        case .dailyBouts: "play the Daily Bout on \(goal) days. \(now) so far."
+        case .sold: "in the shop, for everybody at once."
+        }
+    }
+
+    // MARK: On stage
+
+    /// At home, going through every move or the one that was asked for, with an echo behind.
+    private func portrait(width: CGFloat, look: Look) -> some View {
         let spec = selected.spec
         let record = model.profile.record(of: selected)
         let words: CGFloat = 158
         let routine = shown.map { Routine(selected, [.stand(6), .move($0.slot), .stand(50)]) } ?? .everything(selected)
+        let start = shown?.since ?? Date(timeIntervalSinceReferenceDate: 0)
         return StageWindow(stage: Story.home(of: selected), size: CGSize(width: width, height: 196), scale: 1.5) {
-            StandingFighter(
-                routine: routine, variant: variant, scale: 1.5, start: shown?.since ?? Date(timeIntervalSinceReferenceDate: 0)
-            )
+            ZStack(alignment: .bottom) {
+                // Only while somebody is choosing one: it would be in the way of the moves.
+                if let tried, tried.colors == model.look(of: selected).colors {
+                    FighterSpriteView(routine: routine, colors: look.colors, echo: look.echo, scale: 1.5, start: start.addingTimeInterval(0.5))
+                        .opacity(0.9)
+                        .offset(x: -44)
+                }
+                StandingFighter(routine: routine, colors: look.colors, scale: 1.5, start: start)
+            }
             .offset(x: -(words + 6) / 2)
         }
         .overlay(alignment: .trailing) {
             VStack(alignment: .leading, spacing: 5) {
                 PixelText(spec.name, scale: 2, width: words - 16)
-                PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(selected, variant: variant)), width: words - 16)
+                PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(selected, colors: look.colors)), width: words - 16)
                 Spacer(minLength: 0)
                 StatBar(label: "Health", value: spec.health, low: 910, high: 1180)
                 StatBar(label: "Speed", value: spec.walk, low: 1.4, high: 2.5)

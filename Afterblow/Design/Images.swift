@@ -68,17 +68,28 @@ enum Pictures {
 
     private static var faces: [String: PixelImage] = [:]
 
-    static func face(_ id: FighterID, _ expression: FaceExpression, variant: Int = 0) -> PixelImage {
-        let key = "\(id.rawValue)|\(expression)|\(variant)"
+    static func face(_ id: FighterID, _ expression: FaceExpression, colors: ColorSet = .first) -> PixelImage {
+        let key = "\(id.rawValue)|\(expression)|\(colors)"
         if let found = faces[key] { return found }
-        let face = FighterArt.portrait(id, expression: expression, variant: variant)
+        let face = FighterArt.portrait(id, expression: expression, colors: colors)
+        // The shop shows everybody in everything. Unpacking a face again takes a moment, keeping
+        // hundreds of them takes megabytes.
+        if faces.count > 48 { faces.removeAll() }
         faces[key] = face
         return face
     }
 
     /// A face `size` pixels across.
-    static func portrait(_ id: FighterID, size: Int, expression: FaceExpression = .neutral, variant: Int = 0) -> UIImage {
-        cached("p|\(id.rawValue)|\(size)|\(expression)|\(variant)") { face(id, expression, variant: variant).shrunk(to: size) }
+    static func portrait(_ id: FighterID, size: Int, expression: FaceExpression = .neutral, colors: ColorSet = .first) -> UIImage {
+        cached("p|\(id.rawValue)|\(size)|\(expression)|\(colors)") { face(id, expression, colors: colors).shrunk(to: size) }
+    }
+
+    /// The same face as an echo of that kind.
+    static func portrait(_ id: FighterID, size: Int, colors: ColorSet, echo: EchoStyle?) -> UIImage {
+        guard let echo else { return portrait(id, size: size, colors: colors) }
+        return cached("pe|\(id.rawValue)|\(size)|\(colors)|\(echo)") {
+            EffectArt.ghost(of: face(id, .neutral, colors: colors).shrunk(to: size), style: echo)
+        }
     }
 
     /// The last few fighters whose drawings a menu has shown.
@@ -98,11 +109,14 @@ enum Pictures {
         let top: Int
     }
 
-    static func figure(_ id: FighterID, _ key: PoseKey, variant: Int = 0, ghost: Tint? = nil) -> Figure {
+    /// `echo` turns the fighter into an echo of that kind, at this step of its shimmer.
+    static func figure(
+        _ id: FighterID, _ key: PoseKey, colors: ColorSet = .first, echo: EchoStyle? = nil, phase: Int = 0
+    ) -> Figure {
         let sheet = sheet(id), place = sheet.place(key)
-        let image = cached("s|\(id.rawValue)|\(key.action)|\(key.frame)|\(variant)|\(ghost?.hashValue ?? 0)") {
-            let drawn = sheet.image(key, variant: variant).image
-            return ghost.map { EffectArt.ghost(of: drawn, tint: $0) } ?? drawn
+        let image = cached("s|\(id.rawValue)|\(key.action)|\(key.frame)|\(colors)|\(echo?.rawValue ?? "")|\(phase)") {
+            let drawn = sheet.image(key, colors: colors).image
+            return echo.map { EffectArt.ghost(of: drawn, style: $0, phase: phase) } ?? drawn
         }
         return Figure(image: image, left: place.left, top: place.top)
     }
