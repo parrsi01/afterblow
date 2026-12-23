@@ -213,9 +213,17 @@ struct FightScreen: View {
                 if outcome.won {
                     action("On with the night", primary: true) { model.go(.night, .confirm) }
                 } else {
-                    action("New night", primary: true) { model.startNight(as: plan.setup.first) }
-                    action("Fighters") { model.go(.night, .back) }
-                    action("Menu") { model.go(.title, .back) }
+                    VStack(spacing: 8) {
+                        // Offered once a night, and only by name: nobody starts an ad by accident.
+                        if model.canTryNightAgain {
+                            action("Watch an ad: once more", primary: true) { Task { await model.tryNightAgain() } }
+                        }
+                        HStack(spacing: 8) {
+                            action("New night", primary: !model.canTryNightAgain) { model.startNight(as: plan.setup.first) }
+                            action("Fighters") { model.go(.night, .back) }
+                            action("Menu") { model.go(.title, .back) }
+                        }
+                    }
                 }
             case .daily(let day):
                 action("Share", primary: true) {

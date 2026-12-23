@@ -30,6 +30,7 @@ For Claude Code, Codex and people. Read `HANDOFF.md` for the current state.
 | Color sets and echo styles | `AfterblowEngine/Looks.swift`, `AfterblowArt/Dye.swift` |
 | How a look is earned, and what everybody wears | `AfterblowData/Wardrobe.swift` |
 | What is sold | `AfterblowStore/Products.swift`; steps in `docs/IN_APP_PURCHASES.md` |
+| Ads the player asks for | `AfterblowStore/Ads.swift`; rules and steps in `docs/ADS.md` |
 | Story lines and chapters, lessons, daily, Long Night, saving | `AfterblowData` |
 | Anything with UIKit, SwiftUI or SpriteKit | the app target |
 
@@ -70,6 +71,7 @@ Launch arguments, all off in the shared scheme (debug builds only):
 | `-night juno,4` | A Long Night that has been going on for four bouts |
 | `-mockStore succeeds` | A pretend store: `pending`, `cancelled`, `offline`, `notAllowed`, `unverified` |
 | `-owned premium` | What that store has sold already; also `midnight,ink,candy,phosphor,echoes` |
+| `-mockAds watched` | Offers ads and shows none; also `closed`, `nothingToShow`, `offline`, `broken` |
 | `-wear ink,ember` | Everybody starts in this color set and echo, if owned |
 | `-canvas 667x375` | Lays the game out for a screen of this size |
 | `-window 667x375` | Size of the Mac preview window |
@@ -109,4 +111,5 @@ the `Layout` protocol.
 ## Ask the owner first
 
 Publishing, App Store Connect, signing and accounts, turning on purchases in release builds or
-Game Center, new dependencies, ads, subscriptions, and anything that costs money.
+Game Center, new dependencies, an ad network, any ad that a player has not asked for,
+subscriptions, and anything that costs money.

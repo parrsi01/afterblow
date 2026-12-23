@@ -27,7 +27,7 @@ their own page: `IN_APP_PURCHASES.md`.
 > • The Long Night: one bar of health against the whole town, with a gift after every win
 > • Daily Bout: the same fight for everybody, one new every day
 > • Six stages that move, six power-ups, about 190 drawings for every fighter
-> • Plays offline. No ads, no accounts, no data collected
+> • Plays offline, needs no account, and never shows an ad you did not ask for
 >
 > The whole game is free. The shop sells colors and echoes to wear, paid once, and nothing in it makes a fighter stronger.
 

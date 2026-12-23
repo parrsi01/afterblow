@@ -131,6 +131,24 @@ struct WardrobeTests {
         #expect(!Unlocks.owns(.ember, in: profile, bought: nothing))
     }
 
+    @Test func whatIsBorrowedIsTheirsUntilTheDayIsOver() throws {
+        var profile = PlayerProfile()
+        profile.wardrobe[.juno] = .ink
+        #expect(profile.borrowed(on: "2026-12-24") == nil)
+        profile.borrow(Costumes(colors: [.ink]), on: "2026-12-24")
+        let copy = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
+        let today = try #require(copy.borrowed(on: "2026-12-24"))
+        #expect(copy == profile && today == Costumes(colors: [.ink]))
+        #expect(Unlocks.look(of: .juno, in: copy, bought: today).colors == .ink)
+        // The next morning it is back on its shelf, and Juno in her own colors.
+        #expect(copy.borrowed(on: "2026-12-25") == nil)
+        #expect(Unlocks.look(of: .juno, in: copy, bought: copy.borrowed(on: "2026-12-25") ?? Costumes()).colors == .first)
+        // Erasing progress takes nothing away that was already given.
+        var erased = profile
+        erased.resetProgress()
+        #expect(erased.borrowed(on: "2026-12-24") == today)
+    }
+
     @Test func thePlayerHearsAboutWhatIsNew() {
         var before = PlayerProfile()
         before.add(MatchRecord(fighter: .wen, won: true))

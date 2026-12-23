@@ -8,8 +8,8 @@ The game remembers everything you did in the last three seconds. Tap **ECHO** an
 does it again, blows included, while you keep fighting. Set a trap, step aside, and let your
 past arrive from the other side.
 
-Swift 6, SwiftUI, SpriteKit and StoreKit 2. No third-party code, no server, no ads. Runs on
-iOS 15 and later. In development, not on the App Store yet.
+Swift 6, SwiftUI, SpriteKit and StoreKit 2. No third-party code and no server. Runs on iOS 15
+and later. In development, not on the App Store yet.
 
 ![The 20 fighters](docs/images/fighters.png)
 
@@ -43,7 +43,8 @@ new clothes cost no download.
 **Purchases that can be tested.** StoreKit 2 sits behind a small protocol with a pretend store
 next to it. Ownership is read from the store and never saved, and the tests go through
 pending, canceled, offline, refunded and unverified purchases. Everything sold is something
-to wear; nothing sold changes a fight.
+to wear; nothing sold changes a fight. Ads that only the player can start are built the same
+way, with a pretend network; no real one is connected.
 
 **Sound without sound files.** Every effect and all three pieces of music are computed from
 simple waves when the game starts.
@@ -68,10 +69,10 @@ flowchart TD
 
 | Folder | Holds | Lines |
 |---|---|---|
-| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 5,700 |
-| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 7,800 |
-| `Packages/AfterblowKit/Tests/` | 108 tests, and tools that film and draw fights | 2,100 |
-| `AfterblowUITests/` | 15 tests that play the game on a simulator and take pictures | 450 |
+| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 5,800 |
+| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 7,900 |
+| `Packages/AfterblowKit/Tests/` | 116 tests, and tools that film and draw fights | 2,400 |
+| `AfterblowUITests/` | 17 tests that play the game on a simulator and take pictures | 550 |
 | `Website/` | The game's website: HTML, CSS, and the scripts that publish it | 560 |
 | `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 8,500 |
 | `Config/`, `docs/` | Build settings, StoreKit test file; purchases and store page | |

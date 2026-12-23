@@ -142,6 +142,32 @@ struct NightTests {
         #expect(!short && profile.bestNight == 2 && profile.bestNight(of: .juno) == 1)
     }
 
+    @Test func theLastBoutOfANightCanBeFoughtOnceMore() throws {
+        var profile = PlayerProfile()
+        profile.startNight(as: .wen, seed: 21)
+        _ = profile.nightBout(won: true, healthLeft: 0.7)
+        let before = try #require(profile.night)
+        #expect(!profile.canTryNightAgain)
+        _ = profile.nightBout(won: false, healthLeft: 0)
+        #expect(profile.night == nil && profile.canTryNightAgain)
+        // It survives a restart, and brings back the same moment: rival, health, gifts and dice.
+        profile = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
+        profile.tryNightAgain()
+        #expect(profile.night == before && !profile.canTryNightAgain)
+        #expect(profile.night?.setup.seed == before.setup.seed)
+        // Once a night: the next defeat is the end of it.
+        _ = profile.nightBout(won: true, healthLeft: 0.5)
+        _ = profile.nightBout(won: false, healthLeft: 0)
+        #expect(profile.night == nil && !profile.canTryNightAgain)
+        // A new night has its own.
+        profile.startNight(as: .wen, seed: 22)
+        #expect(!profile.canTryNightAgain && profile.night?.wins == 0)
+        _ = profile.nightBout(won: false, healthLeft: 0)
+        #expect(profile.canTryNightAgain)
+        profile.startNight(as: .juno, seed: 23)
+        #expect(!profile.canTryNightAgain && profile.fallenNight == nil)
+    }
+
     /// How long computers of each skill last: a report to look at, not a check.
     @Test(.enabled(if: ProcessInfo.processInfo.environment["AFTERBLOW_REPORT"] != nil))
     func nightReport() {
