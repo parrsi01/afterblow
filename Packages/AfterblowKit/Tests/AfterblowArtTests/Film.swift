@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import AfterblowData
 import AfterblowEngine
 @testable import AfterblowArt
 
@@ -64,7 +65,40 @@ struct Keys {
 
 private func number(_ name: String, _ fallback: Int) -> Int { settings[name].flatMap(Int.init) ?? fallback }
 
-/// A stretch of one fight as raw RGB frames, for `ffmpeg -f rawvideo`.
+/// Raw RGB pictures one after the other, for `ffmpeg -f rawvideo`, with a line of text for each.
+private struct Reel {
+    let view: (width: Int, height: Int)
+    private let file: FileHandle
+    private var log = ""
+
+    init() throws {
+        let size = settings["VIEW"]?.split(separator: "x").compactMap { Int($0) } ?? [852, 394]
+        view = (size[0], size[1])
+        file = try FileHandle(forWritingTo: URL(fileURLWithPath: settings["AFTERBLOW_FILM"]!))
+    }
+
+    func add(_ frame: PixelImage) {
+        var bytes = [UInt8](repeating: 0, count: frame.pixels.count * 3)
+        for (index, value) in frame.pixels.enumerated() {
+            bytes[index * 3] = UInt8(truncatingIfNeeded: value)
+            bytes[index * 3 + 1] = UInt8(truncatingIfNeeded: value >> 8)
+            bytes[index * 3 + 2] = UInt8(truncatingIfNeeded: value >> 16)
+        }
+        file.write(Data(bytes))
+    }
+
+    mutating func note(_ line: String) { log += line }
+
+    func close() throws {
+        try file.close()
+        if let path = settings["LOG"] { try log.write(toFile: path, atomically: true, encoding: .utf8) }
+    }
+}
+
+/// Which film `AFTERBLOW_FILM` gets.
+private func films(_ kind: String) -> Bool { settings["AFTERBLOW_FILM"] != nil && settings["OF", default: "fight"] == kind }
+
+/// A stretch of one fight.
 ///
 /// | Setting | Is |
 /// |---|---|
@@ -74,41 +108,94 @@ private func number(_ name: String, _ fallback: Int) -> Int { settings[name].fla
 /// | `VIEW` | the size of the picture, `852x394` if missing; `BARS=0` leaves out the bars |
 /// | `KEYS` | a file of buttons to press, see `Keys` |
 /// | `CHARGE`, `SURGE` | how full the first fighter's bars are at the start |
-/// | `LOG` | a file for what happened: one line a picture |
-@Test(.enabled(if: settings["AFTERBLOW_FILM"] != nil))
+/// | `LOG` | a file for what happened: one line a tick |
+@Test(.enabled(if: films("fight")))
 func filmAFight() throws {
     let who: [FighterID] = chosen("WHO", [.juno, .bram]), stages: [StageID] = chosen("WHERE", [.mill])
-    let size = settings["VIEW"]?.split(separator: "x").compactMap { Int($0) } ?? [852, 394], view = (width: size[0], height: size[1])
-    var painter = Painter(stage: stages[0], width: view.width, height: view.height)
+    var reel = try Reel()
+    var painter = Painter(stage: stages[0], width: reel.view.width, height: reel.view.height)
     let keys = try settings["KEYS"].map { Keys(try String(contentsOf: URL(fileURLWithPath: $0), encoding: .utf8)) }
     let start = settings["CHARGE"] == nil && settings["SURGE"] == nil ? nil
         : MatchSetup.Start(health: 1, surge: Double(number("SURGE", 0)), charge: Double(number("CHARGE", 0)))
     var fight = Fight(who[0], who[1], seed: UInt64(number("SEED", 3)), weather: painter.weather, start: start, keys: keys)
     let from = number("FROM", 0), every = number("EVERY", 1)
-    let film = try FileHandle(forWritingTo: URL(fileURLWithPath: settings["AFTERBLOW_FILM"]!))
-    var log = ""
     for tick in 0..<(from + number("TICKS", 600)) {
-        fight.step(view: view)
-        if tick >= from { log += line(tick - from, fight) }
-        guard tick >= from, (tick - from) % every == 0 else { continue }
-        let frame = painter.paint(fight.director, fight.match, bars: settings["BARS"] != "0")
-        var bytes = [UInt8](repeating: 0, count: frame.pixels.count * 3)
-        for (index, value) in frame.pixels.enumerated() {
-            bytes[index * 3] = UInt8(truncatingIfNeeded: value)
-            bytes[index * 3 + 1] = UInt8(truncatingIfNeeded: value >> 8)
-            bytes[index * 3 + 2] = UInt8(truncatingIfNeeded: value >> 16)
-        }
-        film.write(Data(bytes))
+        fight.step(view: reel.view)
+        guard tick >= from else { continue }
+        reel.note(line(tick - from, fight.match, fight.director))
+        if (tick - from) % every == 0 { reel.add(painter.paint(fight.director, fight.match, bars: settings["BARS"] != "0")) }
     }
-    try film.close()
-    if let path = settings["LOG"] { try log.write(toFile: path, atomically: true, encoding: .utf8) }
+    try reel.close()
+}
+
+/// A stage with nobody fighting on it: the camera goes from `PAN=-60` to `TO=60` units.
+@Test(.enabled(if: films("stage")))
+func filmAStage() throws {
+    let stages: [StageID] = chosen("WHERE", [.mill]), reel = try Reel(), ticks = number("TICKS", 180)
+    let scene = StageArt.scene(stages[0]), floor = min(Int((Double(reel.view.height) * 0.17).rounded()), StageArt.bottomRow - StageArt.floorRow)
+    for tick in stride(from: 0, to: ticks, by: number("EVERY", 1)) {
+        let share = Double(tick) / Double(ticks), camera = Double(number("PAN", -40)) * (1 - share) + Double(number("TO", 40)) * share
+        func part(_ part: StageArt.Scene.Part) -> PixelImage {
+            scene.still(camera: camera, tick: tick, cheering: false, part: part).cropped(
+                x: (StageArt.width - reel.view.width) / 2, y: StageArt.floorRow - reel.view.height + floor,
+                width: reel.view.width, height: reel.view.height)
+        }
+        var frame = part(.behind)
+        frame.draw(part(.front), x: 0, y: 0)
+        reel.add(frame)
+    }
+    try reel.close()
+}
+
+/// Every drawing of one fighter, one after the other, on the plain color `GROUND`.
+@Test(.enabled(if: films("drawings")))
+func filmTheDrawings() throws {
+    let who: [FighterID] = chosen("WHO", [.juno]), sheet = FighterArt.sheet(who[0]), reel = try Reel()
+    let ground = Tint(settings["GROUND"].flatMap { UInt32($0, radix: 16) } ?? 0x3A3550)
+    for key in PoseKey.all(for: who[0].spec) {
+        var frame = PixelImage(width: reel.view.width, height: reel.view.height, fill: ground)
+        let drawn = sheet.image(key, colors: looks(who[0], .bram)[0].colors)
+        frame.draw(drawn.image, x: reel.view.width / 2 + drawn.left, y: reel.view.height - 78 + drawn.top)
+        reel.add(frame)
+    }
+    try reel.close()
+}
+
+/// The end of every bout of one Long Night, played by the computer: `WHO` goes through it,
+/// `SEED` decides who comes. `BEFORE` and `AFTER` say how much of each knockout to show.
+@Test(.enabled(if: films("night")))
+func filmANight() throws {
+    let who: [FighterID] = chosen("WHO", [.juno]), before = number("BEFORE", 80), after = number("AFTER", 50)
+    var reel = try Reel(), night = LongNight(player: who[0], seed: UInt64(number("SEED", 7)))
+    while night.wins < 40 {
+        func pilots() -> [Pilot] { [Pilot(skill: .hard, seed: night.seed), Pilot(skill: night.skill, seed: night.seed &+ 500)] }
+        var match = Match(setup: night.setup), players = pilots(), ticks = 0
+        while match.phase != .matchOver {
+            match.step([players[0].input(side: 0, match: match), players[1].input(side: 1, match: match)])
+            if match.phase == .fighting { ticks = match.tick }
+        }
+        var painter = Painter(stage: night.stage, width: reel.view.width, height: reel.view.height)
+        var director = Director(looks: [Look(), Look(echo: .rose)], weather: painter.weather), again = Match(setup: night.setup)
+        players = pilots()
+        while again.tick < ticks + after {
+            again.step([players[0].input(side: 0, match: again), players[1].input(side: 1, match: again)])
+            director.advance(again, view: reel.view)
+            guard again.tick > ticks - before else { continue }
+            reel.note(line(night.wins, again, director))
+            reel.add(painter.paint(director, again, bars: settings["BARS"] != "0"))
+        }
+        print("bout \(night.wins + 1): \(night.opponent) at \(night.stage), won \(match.winner == 0), health \(match.fighters[0].health / match.fighters[0].maxHealth)")
+        guard match.winner == 0 else { break }
+        night.win(healthLeft: match.fighters[0].health / match.fighters[0].maxHealth)
+        if night.isChoosing { night.take(night.offer[0]) }
+    }
+    try reel.close()
 }
 
 /// Where everybody is, in pixels right of the middle of the picture and above the floor, how
 /// they are doing, and what happened: separated by tabs.
-private func line(_ tick: Int, _ fight: Fight) -> String {
-    let match = fight.match
-    func column(_ x: Double) -> Int { ArtScale.pixels(x) - ArtScale.pixels(fight.director.camera) }
+private func line(_ tick: Int, _ match: Match, _ director: Director) -> String {
+    func column(_ x: Double) -> Int { ArtScale.pixels(x) - ArtScale.pixels(director.camera) }
     var parts = ["\(tick)", "\(match.phase)", "\(match.secondsLeft ?? 0)"]
     for fighter in match.fighters {
         parts += ["\(column(fighter.x))", "\(ArtScale.pixels(fighter.y))", "\(max(0, fighter.health / fighter.maxHealth))",
@@ -142,15 +229,67 @@ func scoutAFight() {
     }
 }
 
+/// First rounds that stay open until the end: how long, who wins, what is left, and how often
+/// the lead changes. `AFTERBLOW_ROUNDS` is the number of fights to look through.
+@Test(.enabled(if: settings["AFTERBLOW_ROUNDS"] != nil))
+func scoutRounds() {
+    let who: [FighterID] = chosen("WHO", [.wen, .bolt])
+    for seed in 1...UInt64(settings["AFTERBLOW_ROUNDS"]!)! {
+        var fight = Fight(who[0], who[1], seed: seed, weather: .clear), leader = 0, changes = 0, apart = 0.0
+        while fight.match.round == 1, fight.match.phase != .roundOver {
+            fight.step()
+            let shares = fight.match.fighters.map { $0.health / $0.maxHealth }, now = shares[0] > shares[1] + 0.04 ? 1 : shares[1] > shares[0] + 0.04 ? 2 : leader
+            if now != leader, leader != 0 { changes += 1 }
+            leader = now
+            apart = max(apart, abs(fight.match.fighters[0].x - fight.match.fighters[1].x))
+        }
+        let left = fight.match.fighters.map { Int(100 * max(0, $0.health) / $0.maxHealth) }
+        print("\(changes)\tseed \(seed)\tends \(fight.match.tick)\tleft \(left)\tapart \(Int(apart))")
+    }
+}
+
+/// Surges that hit from close by. `AFTERBLOW_SURGES` is the number of fights for each pair.
+@Test(.enabled(if: settings["AFTERBLOW_SURGES"] != nil))
+func scoutSurges() {
+    let who: [FighterID] = chosen("WHO", FighterID.allCases)
+    for first in who {
+        for second in FighterID.allCases where second != first {
+            for seed in 1...UInt64(settings["AFTERBLOW_SURGES"]!)! {
+                var fight = Fight(first, second, seed: seed, weather: .clear), since = -1, damage = 0.0, apart = 0.0, ends = false, start = 0
+                while fight.match.phase != .matchOver, fight.match.tick < 12000 {
+                    fight.step()
+                    if since >= 0 {
+                        since += 1
+                        apart = max(apart, abs(fight.match.fighters[0].x - fight.match.fighters[1].x))
+                        if since == 130 {
+                            if damage > 150, apart < 175 { print("\(Int(damage))\t\(first.rawValue),\(second.rawValue)\tseed \(seed)\ttick \(start)\tapart \(Int(apart))\t\(ends ? "KO" : "-")") }
+                            since = -1
+                        }
+                    }
+                    for event in fight.match.events {
+                        switch event {
+                        case .surge(0, _): (since, damage, apart, ends, start) = (0, 0, 0, false, fight.match.tick)
+                        case .hit(1, _, _, let points, _, false, .superMove): damage += points
+                        case .knockedOut(1): ends = true
+                        default: break
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Looks through many fights for short stretches worth filming in portrait: everybody stays
 /// close together and a lot lands. `AFTERBLOW_HIGHLIGHTS` is the number of fights for each pair,
-/// `WHO` limits it to the pairs with these fighters.
+/// `WHO` limits it to pairs of these fighters, `WITH` to pairs with this one.
 @Test(.enabled(if: settings["AFTERBLOW_HIGHLIGHTS"] != nil))
 func scoutHighlights() {
     struct Beat { var apart = 0.0, damage = [0.0, 0.0], ghost = [0.0, 0.0], event = "" }
-    let all = FighterID.allCases, wanted: [FighterID] = chosen("WHO", all)
+    let all = FighterID.allCases, wanted: [FighterID] = chosen("WHO", all), star = settings["WITH"]
     for (index, first) in all.enumerated() {
         for second in all[(index + 1)...] where wanted.contains(first) && wanted.contains(second) {
+            if let star, first.rawValue != star, second.rawValue != star { continue }
             for seed in 1...UInt64(settings["AFTERBLOW_HIGHLIGHTS"]!)! {
                 var fight = Fight(first, second, seed: seed, weather: .clear), beats: [Beat] = []
                 while fight.match.phase != .matchOver, beats.count < 12000 {

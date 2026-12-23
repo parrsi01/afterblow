@@ -35,7 +35,7 @@ let package = Package(
         .target(name: "AfterblowSound", swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
 
         .testTarget(name: "AfterblowEngineTests", dependencies: ["AfterblowEngine"]),
-        .testTarget(name: "AfterblowArtTests", dependencies: ["AfterblowArt"]),
+        .testTarget(name: "AfterblowArtTests", dependencies: ["AfterblowArt", "AfterblowData"]),
         .testTarget(name: "AfterblowDataTests", dependencies: ["AfterblowData"]),
         .testTarget(name: "AfterblowStoreTests", dependencies: ["AfterblowStore"]),
         .testTarget(name: "AfterblowSoundTests", dependencies: ["AfterblowSound"]),
