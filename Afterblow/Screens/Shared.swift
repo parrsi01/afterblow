@@ -7,6 +7,8 @@ struct MenuButton: View {
     let title: String
     var detail: String?
     var primary = false
+    /// For a button that stands alone.
+    var centered = false
     var width: CGFloat = 210
     var height: CGFloat = 38
     let action: () -> Void
@@ -14,8 +16,9 @@ struct MenuButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
+                if centered { Spacer(minLength: 0) }
                 PixelText(title, scale: 2, color: primary ? Theme.night : Theme.ink, shadow: primary ? nil : Theme.shadow)
-                Spacer(minLength: 4)
+                Spacer(minLength: centered ? 0 : 4)
                 if let detail {
                     PixelText(detail, scale: 1, color: primary ? Theme.night : Theme.muted, shadow: nil)
                 }

@@ -221,42 +221,37 @@ public struct PixelImage: Sendable, Equatable {
 
     /// Twice the size with diagonal steps smoothed over: each pixel becomes four, and a
     /// corner takes its neighbours' colour where those two agree (the Scale2x rule).
-    public func smoothed() -> PixelImage {
+    public func smoothed(keepingCorners: Bool = false) -> PixelImage {
         var result = PixelImage(width: width * 2, height: height * 2)
-        func at(_ x: Int, _ y: Int) -> UInt32 { contains(x, y) ? pixels[y * width + x] : 0 }
         for y in 0..<height {
             for x in 0..<width {
-                let own = at(x, y), up = at(x, y - 1), down = at(x, y + 1), left = at(x - 1, y), right = at(x + 1, y)
-                let split = up != down && left != right
+                let near = Neighbours(self, x, y, keepingCorners: keepingCorners)
                 let to = y * 2 * result.width + x * 2
-                result.pixels[to] = split && left == up ? left : own
-                result.pixels[to + 1] = split && up == right ? right : own
-                result.pixels[to + result.width] = split && left == down ? left : own
-                result.pixels[to + result.width + 1] = split && down == right ? right : own
+                result.pixels[to] = near.turns(.upLeft) ? near.left : near.own
+                result.pixels[to + 1] = near.turns(.upRight) ? near.right : near.own
+                result.pixels[to + result.width] = near.turns(.downLeft) ? near.left : near.own
+                result.pixels[to + result.width + 1] = near.turns(.downRight) ? near.right : near.own
             }
         }
         return result
     }
 
     /// Three times the size by the same idea (the Scale3x rule).
-    public func smoothedThreefold() -> PixelImage {
+    public func smoothedThreefold(keepingCorners: Bool = false) -> PixelImage {
         var result = PixelImage(width: width * 3, height: height * 3)
-        func at(_ x: Int, _ y: Int) -> UInt32 { contains(x, y) ? pixels[y * width + x] : 0 }
         for y in 0..<height {
             for x in 0..<width {
-                let own = at(x, y), up = at(x, y - 1), down = at(x, y + 1), left = at(x - 1, y), right = at(x + 1, y)
+                let near = Neighbours(self, x, y, keepingCorners: keepingCorners), own = near.own
                 var nine = [UInt32](repeating: own, count: 9)
-                if up != down && left != right {
-                    let a = at(x - 1, y - 1), c = at(x + 1, y - 1), g = at(x - 1, y + 1), i = at(x + 1, y + 1)
-                    if left == up { nine[0] = left }
-                    if (left == up && own != c) || (up == right && own != a) { nine[1] = up }
-                    if up == right { nine[2] = right }
-                    if (left == up && own != g) || (left == down && own != a) { nine[3] = left }
-                    if (up == right && own != i) || (down == right && own != c) { nine[5] = right }
-                    if left == down { nine[6] = left }
-                    if (left == down && own != i) || (down == right && own != g) { nine[7] = down }
-                    if down == right { nine[8] = right }
-                }
+                let a = near.turns(.upLeft), c = near.turns(.upRight), g = near.turns(.downLeft), i = near.turns(.downRight)
+                if a { nine[0] = near.left }
+                if (a && own != near.upRight) || (c && own != near.upLeft) { nine[1] = near.up }
+                if c { nine[2] = near.right }
+                if (a && own != near.downLeft) || (g && own != near.upLeft) { nine[3] = near.left }
+                if (c && own != near.downRight) || (i && own != near.upRight) { nine[5] = near.right }
+                if g { nine[6] = near.left }
+                if (g && own != near.downRight) || (i && own != near.downLeft) { nine[7] = near.down }
+                if i { nine[8] = near.right }
                 for row in 0..<3 {
                     let to = (y * 3 + row) * result.width + x * 3
                     for column in 0..<3 { result.pixels[to + column] = nine[row * 3 + column] }
@@ -266,15 +261,54 @@ public struct PixelImage: Sendable, Equatable {
         return result
     }
 
+    /// A pixel and the eight around it.
+    private struct Neighbours {
+        enum Corner { case upLeft, upRight, downLeft, downRight }
+
+        let own, up, down, left, right, upLeft, upRight, downLeft, downRight: UInt32
+        let keepingCorners: Bool
+
+        init(_ image: PixelImage, _ x: Int, _ y: Int, keepingCorners: Bool) {
+            func at(_ x: Int, _ y: Int) -> UInt32 { image.contains(x, y) ? image.pixels[y * image.width + x] : 0 }
+            own = at(x, y)
+            up = at(x, y - 1)
+            down = at(x, y + 1)
+            left = at(x - 1, y)
+            right = at(x + 1, y)
+            upLeft = at(x - 1, y - 1)
+            upRight = at(x + 1, y - 1)
+            downLeft = at(x - 1, y + 1)
+            downRight = at(x + 1, y + 1)
+            self.keepingCorners = keepingCorners
+        }
+
+        /// Whether a corner of the pixel takes the colour that two of its neighbours share.
+        func turns(_ corner: Corner) -> Bool {
+            guard up != down, left != right else { return false }
+            let (side, end, beyond) = switch corner {
+            case .upLeft: (left, up, upLeft)
+            case .upRight: (right, up, upRight)
+            case .downLeft: (left, down, downLeft)
+            case .downRight: (right, down, downRight)
+            }
+            guard side == end else { return false }
+            guard own != 0 else { return true }
+            // Lines that touch corner to corner stay joined.
+            if beyond == own { return false }
+            // The square corner of a D is what tells it from an O.
+            return !(keepingCorners && (side == left ? right : left) == own && (end == up ? down : up) == own)
+        }
+    }
+
     /// `factor` times the size with rounded corners, for factors made of twos and threes.
     func rounded(_ factor: Int) -> PixelImage {
         var image = self, left = factor
         while left % 2 == 0 {
-            image = image.smoothed()
+            image = image.smoothed(keepingCorners: left == factor)
             left /= 2
         }
         while left % 3 == 0 {
-            image = image.smoothedThreefold()
+            image = image.smoothedThreefold(keepingCorners: left == factor)
             left /= 3
         }
         return image

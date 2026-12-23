@@ -25,7 +25,7 @@ struct FreestyleScreen: View {
                 Backdrop(stage: choice.stage ?? .cove, dim: 0.68)
                 VStack(alignment: .leading, spacing: 8) {
                     MenuBar(title: "Freestyle", back: { model.go(.title, .back) }) {
-                        MenuButton(title: "Fight!", primary: true, width: 120, height: 32) {
+                        MenuButton(title: "Fight!", primary: true, centered: true, width: 120, height: 32) {
                             model.fight(freestyle: choice)
                         }
                     }

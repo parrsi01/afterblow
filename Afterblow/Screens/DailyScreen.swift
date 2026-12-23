@@ -28,12 +28,12 @@ struct DailyScreen: View {
                         score("Best ever", model.profile.daily.values.max(), compact: compact)
                     }
                     HStack(spacing: 10) {
-                        MenuButton(title: best == nil ? "Fight!" : "Fight again", primary: true, width: 170,
+                        MenuButton(title: best == nil ? "Fight!" : "Fight again", primary: true, centered: true, width: 170,
                                    height: compact ? 32 : 38) {
                             model.fightDaily()
                         }
                         if model.gameCenter.isSignedIn {
-                            MenuButton(title: "Leaderboard", width: 170, height: compact ? 32 : 38) {
+                            MenuButton(title: "Leaderboard", centered: true, width: 170, height: compact ? 32 : 38) {
                                 model.gameCenter.showLeaderboards()
                             }
                         }

@@ -19,15 +19,18 @@ struct StoryScreen: View {
                         model.update { $0.settings.storyDifficulty = value }
                     }
                 }
+                .padding(.horizontal, margin)
                 Spacer(minLength: 0)
                 chapters
                 Spacer(minLength: 0)
                 PixelText(summary, scale: 1.5, color: Theme.muted)
+                    .padding(.horizontal, margin)
             }
-            .padding(.horizontal, 16)
             .padding(.vertical, 10)
         }
     }
+
+    private let margin: CGFloat = 16
 
     private var summary: String {
         Unlocks.isStoryFinished(model.profile)
@@ -60,7 +63,8 @@ struct StoryScreen: View {
                     }
                 }
                 .padding(.vertical, 6)
-                .padding(.horizontal, 2)
+                // Here rather than around it, so that the cards pass under the edge of the screen.
+                .padding(.horizontal, margin)
             }
             .onAppear {
                 reader.scrollTo(Unlocks.nextChapter(in: model.profile), anchor: .center)

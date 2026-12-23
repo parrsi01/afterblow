@@ -67,7 +67,8 @@ struct FightScreen: View {
             }
             .padding(9)
             .pixelPanel(Theme.night, border: Theme.gold, opacity: 0.88)
-            .padding(.top, 80)
+            // Below the clock and the pause button.
+            .padding(.top, 92)
             Spacer()
         }
         .allowsHitTesting(true)
