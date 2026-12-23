@@ -61,14 +61,14 @@ Until step 5 a release build has no shop and never contacts StoreKit.
 | Products, their names and what is in them | `AfterblowStore/Products.swift` |
 | State for the screens, notices | `AfterblowStore/StoreModel.swift` |
 | StoreKit 2, codes, purchases started in the App Store | `AfterblowStore/StoreKitBackend.swift` |
-| Which colours and echoes exist | `AfterblowEngine/Looks.swift` |
+| Which colors and echoes exist | `AfterblowEngine/Looks.swift` |
 | How they are earned, what is worn | `AfterblowData/Wardrobe.swift` |
 | What they look like | `AfterblowArt/Dye.swift`, `EffectArt.ghost` |
 | The shop, the wardrobe | `Screens/ShopScreen.swift`, `Screens/FightersScreen.swift` |
 
 Ownership is read from StoreKit at every start and after every change, never saved. A
-refund takes the colours off everybody who wears them.
+refund takes the colors off everybody who wears them.
 
-**A new colour set:** a case at the end of `ColorSet`, its colours in `Dye`, its accent in
+**A new color set:** a case at the end of `ColorSet`, its colors in `Dye`, its accent in
 `FighterArt.accent`, its origin in `Wardrobe.swift`, a product in `ProductID`, and the same
 product in `Config/Afterblow.storekit`. The compiler and the tests name what is missing.

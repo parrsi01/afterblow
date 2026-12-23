@@ -6,7 +6,6 @@ import SwiftUI
 struct SettingsScreen: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.openURL) private var openURL
-    @State private var isConfirmingReset = false
 
     private var settings: GameSettings { model.profile.settings }
 
@@ -38,13 +37,6 @@ struct SettingsScreen: View {
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
-        }
-        .alert(isPresented: $isConfirmingReset) {
-            Alert(
-                title: Text("Erase your progress?"),
-                message: Text("Story chapters, records and daily scores are removed. Settings and purchases stay."),
-                primaryButton: .destructive(Text("Erase")) { model.resetProgress() },
-                secondaryButton: .cancel())
         }
     }
 
@@ -90,7 +82,10 @@ struct SettingsScreen: View {
                       scale: 1.5, color: Theme.muted, width: textWidth)
             MenuButton(title: "Erase progress", width: 190, height: 32) {
                 model.click()
-                isConfirmingReset = true
+                model.question = Question(
+                    title: "Erase your progress?",
+                    message: "Story chapters, records and daily scores are removed. Settings and purchases stay.",
+                    yes: "Erase", no: "Cancel") { model.resetProgress() }
             }
         }
         #if DEBUG
@@ -103,7 +98,7 @@ struct SettingsScreen: View {
         PixelText("New colors and echoes to wear. Paid once, and nothing that changes a fight.", scale: 1.5, width: textWidth)
         HStack(spacing: 7) {
             MenuButton(title: "Shop", primary: true, centered: true, width: 82, height: 32) { model.openShop() }
-            MenuButton(title: "Restore purchases", centered: true, width: 196, height: 32) {
+            MenuButton(title: "Restore purchases", centered: true, width: 214, height: 32) {
                 model.click()
                 Task { await model.store.restore() }
             }

@@ -17,26 +17,27 @@ Everything listed in `README.md` exists in code. Latest pass:
 - **Balance.** Health values adjusted: 19 fighters now win 46 to 52% on Hard (before: 40 to 60%).
 - **For the store:** texts and answers in `docs/APP_STORE.md`, `PRIVACY.md`, links to both
   addresses in the settings.
+- **Questions** ("Give up", "Erase progress") go through `AppModel.question`: SwiftUI showed
+  no second alert below the one of the root view, so those two buttons used to do nothing.
+- **Website:** `Website/`, plain HTML and CSS, everything on it painted by the game.
 - **Films:** `Film.swift` paints fights in any size, scripts buttons and finds good moments.
 
 ## Checked
 
 | What | Result |
 |---|---|
-| Package tests, Swift 6.1 on Linux, 23 December | 108 of 108 pass; the 14 on-demand tools skip |
+| Package tests, Swift 6.1 on Linux, 23 December | 108 of 108 pass; the 19 on-demand tools skip |
 | App compiled against Apple's SDK, Debug and Release | No errors, no warnings |
 | UI tests compiled against stand-ins for XCTest | No errors |
 | Computer against computer, 2,280 matches on Hard | 46 to 52%, the Warden 64%. Rounds 32 s, no timeouts |
 | Long Night played by the computer | Median wins: Easy 3, Normal 5, Hard 8, Master 9 |
-| `AfterblowUITests` on the iPhone 18 Pro simulator, iOS 27.3 | 8 of 8 passed before this pass. **The 6 new ones have not run yet** |
+| `AfterblowUITests` on the iPhone 18 Pro simulator, 23 December 12:38 | 15 of 15 pass (15 minutes) |
+| Buying in Xcode's test store | Buy, still owned after a restart, refund takes it back: pass |
+| All pictures of that run | Looked at; every screen fits from 667 x 375 to 832 x 419 points |
 
 ## Not checked yet
 
-- The shop, the wardrobe and the Long Night have not been seen on a simulator, and nothing has
-  been bought in Xcode's test store. Run Product > Test and look through `Screenshots/`;
-  `testEveryMenuFitsOnSmallAndLargeScreens` covers small and large iPhones.
-- The code sheet (`redeemCode`) is not part of the Mac Catalyst build, so only Xcode's iPhone
-  build compiles it.
+- The code sheet (`redeemCode`) is not part of the Mac Catalyst build and no test opens it.
 - Nothing has run on a real iPhone. Frame rate, heat, memory in long sessions, haptics
   and the feel of the stick need one.
 - Nobody has judged the sound.
@@ -44,11 +45,10 @@ Everything listed in `README.md` exists in code. Latest pass:
 
 ## Next priorities
 
-1. Run all UI tests in Xcode and fix what the pictures show.
-2. Play it on a real iPhone, then a TestFlight round.
-3. Sound: per-fighter hits and voices, and a listen on phone speakers.
-4. Game controllers, then two players on one device or online. The fight is already deterministic.
-5. App size: the art is 20 MB of the download. `pack.py` could share colors between
+1. Play it on a real iPhone, then a TestFlight round.
+2. Sound: per-fighter hits and voices, and a listen on phone speakers.
+3. Game controllers, then two players on one device or online. The fight is already deterministic.
+4. App size: the art is 20 MB of the download. `pack.py` could share colors between
    drawings if that matters.
 
 ## Waiting for the owner

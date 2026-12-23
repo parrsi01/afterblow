@@ -100,6 +100,29 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(game.button("Music").value as? String, "Off")
     }
 
+    /// Progress goes only after a question, and the settings stay.
+    @MainActor
+    func testErasingProgressAsksFirst() {
+        let game = Game(self, "-night", "juno,4")
+        game.tap("Settings")
+        game.tap("Music")
+        game.tap("Erase progress")
+        game.wait(1)
+        game.photograph("Settings - erasing")
+        game.answer("Cancel")
+        game.tap("Back")
+        game.tap("Long Night")
+        game.expect("Give up")
+        game.tap("Back")
+        game.tap("Settings")
+        game.tap("Erase progress")
+        game.answer("Erase")
+        XCTAssertEqual(game.button("Music").value as? String, "Off")
+        game.tap("Back")
+        game.tap("Long Night")
+        game.expect("Into the night")
+    }
+
     // MARK: Shop and wardrobe
 
     @MainActor
@@ -318,6 +341,9 @@ final class GameTests: XCTestCase {
         game.expect("Fight!")
         game.wait(1)
         game.tap("Give up")
+        game.answer("Fight on")
+        game.tap("Give up")
+        game.photograph("Long Night - giving up")
         game.answer("Give up")
         game.expect("Into the night")
     }

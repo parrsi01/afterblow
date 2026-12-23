@@ -7,7 +7,6 @@ import SwiftUI
 struct NightScreen: View {
     @EnvironmentObject private var model: AppModel
     @State private var fighter = FighterID.juno
-    @State private var isGivingUp = false
 
     var body: some View {
         GeometryReader { proxy in
@@ -19,7 +18,9 @@ struct NightScreen: View {
                         if night != nil {
                             MenuButton(title: "Give up", centered: true, width: 104, height: 30) {
                                 model.click()
-                                isGivingUp = true
+                                model.question = Question(
+                                    title: "Call it a night?", message: "This night ends here. Your best stays.",
+                                    yes: "Give up", no: "Fight on") { model.update { $0.night = nil } }
                             }
                         }
                     }
@@ -35,12 +36,6 @@ struct NightScreen: View {
             }
         }
         .onAppear { fighter = model.shownFighter }
-        .alert(isPresented: $isGivingUp) {
-            Alert(
-                title: Text("Call it a night?"), message: Text("This night ends here. Your best stays."),
-                primaryButton: .destructive(Text("Give up")) { model.update { $0.night = nil } },
-                secondaryButton: .cancel(Text("Fight on")))
-        }
     }
 
     // MARK: Before it starts

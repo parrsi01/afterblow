@@ -6,6 +6,24 @@ import AfterblowStore
 import Combine
 import SwiftUI
 
+/// An alert: only something to say, or a question with a yes that cannot be taken back.
+struct Question: Identifiable {
+    let id = UUID()
+    var title: String, message: String
+    var yes: String?
+    var no = "OK"
+    var action: @MainActor () -> Void = {}
+
+    static func savedGame(_ message: String) -> Question { Question(title: "Saved game", message: message) }
+
+    @MainActor var alert: Alert {
+        guard let yes else { return Alert(title: Text(title), message: Text(message), dismissButton: .default(Text(no))) }
+        return Alert(
+            title: Text(title), message: Text(message),
+            primaryButton: .destructive(Text(yes)) { action() }, secondaryButton: .cancel(Text(no)))
+    }
+}
+
 /// The state of the app and everything that can happen to it.
 ///
 /// Views read from it and call its methods. It owns the profile and the services.
@@ -13,8 +31,9 @@ import SwiftUI
 final class AppModel: ObservableObject {
     @Published private(set) var screen = Screen.title
     @Published private(set) var profile: PlayerProfile
-    /// Something went wrong with the saved game and the player should know.
-    @Published var storageNotice: String?
+    /// Something to say, or to ask before it is done. The root view shows it. A second alert
+    /// further down the tree would never appear, so every question goes through here.
+    @Published var question: Question?
 
     let configuration: AppConfiguration
     let store: StoreModel
@@ -55,8 +74,8 @@ final class AppModel: ObservableObject {
         gameCenter = GameCenter(isAvailable: configuration.isGameCenterEnabled)
         switch loaded {
         case .fresh, .loaded: break
-        case .recovered: storageNotice = "Your save was damaged. The one before it has been restored."
-        case .lost: storageNotice = "Your save could not be read, so the game starts fresh. Sorry."
+        case .recovered: question = .savedGame("Your save was damaged. The one before it has been restored.")
+        case .lost: question = .savedGame("Your save could not be read, so the game starts fresh. Sorry.")
         }
         // The store announces changes itself; screens that show it listen through this.
         store.objectWillChange
@@ -124,7 +143,7 @@ final class AppModel: ObservableObject {
         let snapshot = profile, number = revision
         Task {
             if await !saver.save(snapshot, revision: number) {
-                storageNotice = "Your progress could not be saved. Check that the device has free space."
+                question = .savedGame("Your progress could not be saved. Check that the device has free space.")
             }
         }
     }

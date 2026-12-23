@@ -33,7 +33,7 @@ fights can be painted, filmed and tested on a Linux machine without a phone.
 state. 2,280 matches of everybody against everybody take under a minute and show who is too
 strong: now 19 fighters win between 46% and 52%, and the boss 64%, as he should.
 
-**3D models become pixel art.** Fighters and stages are modelled by Python scripts in Blender,
+**3D models become pixel art.** Fighters and stages are modeled by Python scripts in Blender,
 rendered in about 3,800 poses and turned into pixel drawings with outlines and a small
 palette. Eight color sets are computed from two palettes in a fraction of a millisecond, so
 new clothes cost no download.
@@ -42,7 +42,7 @@ new clothes cost no download.
 
 **Purchases that can be tested.** StoreKit 2 sits behind a small protocol with a pretend store
 next to it. Ownership is read from the store and never saved, and the tests go through
-pending, cancelled, offline, refunded and unverified purchases. Everything sold is something
+pending, canceled, offline, refunded and unverified purchases. Everything sold is something
 to wear; nothing sold changes a fight.
 
 **Sound without sound files.** Every effect and all three pieces of music are computed from
@@ -71,7 +71,7 @@ flowchart TD
 | `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 5,700 |
 | `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 7,800 |
 | `Packages/AfterblowKit/Tests/` | 108 tests, and tools that film and draw fights | 2,100 |
-| `AfterblowUITests/` | 14 tests that play the game on a simulator and take pictures | 450 |
+| `AfterblowUITests/` | 15 tests that play the game on a simulator and take pictures | 450 |
 | `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 8,500 |
 | `Config/`, `docs/` | Build settings, StoreKit test file; purchases and store page | |
 

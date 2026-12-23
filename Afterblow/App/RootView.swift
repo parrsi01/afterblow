@@ -14,13 +14,7 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.22), value: identity)
         .immersive()
-        .alert(isPresented: Binding(
-            get: { model.storageNotice != nil },
-            set: { if !$0 { model.storageNotice = nil } }
-        )) {
-            Alert(title: Text("Saved game"), message: Text(model.storageNotice ?? ""),
-                  dismissButton: .default(Text("OK")))
-        }
+        .alert(item: $model.question) { $0.alert }
     }
 
     private var canvas: CGSize? {
