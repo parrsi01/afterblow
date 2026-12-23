@@ -1,0 +1,18 @@
+{
+  "layout": "apart",
+  "fight": {"who": "nova,silas", "where": "frost", "seed": 2, "from": 2889, "ticks": 918},
+  "shots": [
+    {"from": 0, "to": 703, "speed": 1.25},
+    {"from": 703, "to": 740, "speed": 0.35},
+    {"from": 740, "to": 868}
+  ],
+  "words": [
+    [0, 1.9, "He has/1 health left"],
+    [2, 4.2, "One more hit/and it is over"],
+    [4.3, 6.5, "It never comes"],
+    [6.6, 9.6, "He is a/debt collector"],
+    [10.2, 13.5, "Paid in full", "gold"]
+  ],
+  "end": "Never give up/on your last point",
+  "music": "midnight"
+}
