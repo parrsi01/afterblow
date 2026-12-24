@@ -92,7 +92,7 @@ struct NightTests {
         }
         #expect(night.skill == .master && night.setup.secondHealth > 1.2 && night.setup.secondPower > 1.1)
         let match = Match(setup: LongNight(player: .mika, seed: 4).setup)
-        #expect(match.fighters[0].health == match.fighters[0].maxHealth)
+        #expect(match.fighters[0].health == match.fighters[0].maxHealth && match.fighters.map(\.charge) == [50, 50])
         let tired = Match(setup: night.setup)
         #expect(abs(tired.fighters[0].health / tired.fighters[0].maxHealth - night.health) < 0.001)
     }
@@ -233,5 +233,27 @@ struct SessionTests {
         var session = FightSession(plan: plan(.story(chapter: 1)), teaching: true)
         session.skipLessons()
         #expect(!session.isTeaching && !session.match.setup.training)
+        // The bell, the banner and the camera wait for this.
+        let first = session.advance([]), second = session.advance([])
+        #expect(first == [.roundStart(1)] && second.isEmpty && session.match.phaseTime == 1)
+    }
+
+    /// Whoever it is and whatever they press first, every lesson can be finished.
+    @Test(arguments: FighterID.allCases)
+    func noLessonIsADeadEnd(_ fighter: FighterID) {
+        let setup = MatchSetup(first: fighter, second: .bram, seed: 5)
+        var session = FightSession(plan: FightPlan(kind: .story(chapter: 1), setup: setup, skill: .easy, stage: .mill), teaching: true)
+        var dice = Dice(seed: 12), buttons: Buttons = [], left = 0, ticks = 0
+        while session.isTeaching, ticks < 60 * 120 {
+            if left == 0 {
+                // Lets go in between, and now and then holds on to one thing for a while.
+                buttons = buttons.isEmpty ? Buttons(rawValue: 1 << UInt16(dice.int(0...9))) : []
+                left = dice.chance(0.1) ? 50 : dice.int(1...8)
+            }
+            session.advance(buttons)
+            left -= 1
+            ticks += 1
+        }
+        #expect(!session.isTeaching, "stuck on \(session.lesson?.title ?? "nothing")")
     }
 }

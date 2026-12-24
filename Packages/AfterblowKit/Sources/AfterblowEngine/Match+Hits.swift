@@ -138,21 +138,27 @@ extension Match {
             attempts.append((1 - projectiles[index].owner, hit, .projectile(index)))
         }
         // Gathered first and applied afterwards, so that two blows on the same tick trade.
+        var pushes = [0.0, 0.0]
         for attempt in attempts {
-            apply(attempt.hit, to: attempt.victim, from: attempt.source)
+            pushes[1 - attempt.victim] += apply(attempt.hit, to: attempt.victim, from: attempt.source)
         }
+        // Not before all have landed: sliding back would save the first attacker from the second.
+        for side in 0..<2 where pushes[side] > 0 { pushOff(side, by: pushes[side]) }
         projectiles.removeAll { $0.hitsLeft <= 0 }
     }
 
-    private mutating func apply(_ hit: Hit, to side: Int, from source: Source) {
+    /// Returns how hard the attacker's own body pushed, for `pushOff`.
+    private mutating func apply(_ blow: Hit, to side: Int, from source: Source) -> Double {
+        var hit = blow
         var victim = fighters[side]
         guard !victim.isInvulnerable, !victim.hitKeys.contains(hit.key), hit.box.overlaps(victim.hurtbox) else {
-            return
+            return 0
         }
         let attacker = 1 - side
         if hit.isThrow {
-            guard victim.y == 0, victim.isFree || victim.stance == .attacking else { return }
+            guard victim.y == 0, victim.isFree || victim.stance == .attacking else { return 0 }
         }
+        if hit.isAround, victim.x != hit.box.midX { hit.direction = victim.x > hit.box.midX ? 1 : -1 }
         remember(hit.key, on: &victim)
         let contact = hit.box.contact(with: victim.hurtbox)
         var fromEcho = false
@@ -168,7 +174,7 @@ extension Match {
         if victim.isCountering, !hit.isThrow {
             fighters[side] = victim
             counter(side, direct: direct)
-            return
+            return 0
         }
 
         if isBlocking(victim, hit) {
@@ -178,14 +184,11 @@ extension Match {
             victim.stun = hit.blockstun
             victim.vx = hit.push * hit.direction * 0.9
             fighters[side] = victim
-            if direct {
-                fighters[attacker].connected = true
-                pushOff(attacker, from: side, by: hit.push)
-            }
+            if direct { fighters[attacker].connected = true }
             gain(attacker: attacker, victim: side, damage: hit.damage * 0.35)
             freeze = max(freeze, 4)
             events.append(.blocked(victim: side, x: contact.x, y: contact.y))
-            return
+            return direct ? hit.push : 0
         }
 
         // A flurry or a beam is one attack in the combo, however often it touches.
@@ -203,7 +206,9 @@ extension Match {
 
         let airborne = victim.y > 0 || victim.stance == .launched || victim.stance == .airborne
         let finished = victim.health <= 0 && !setup.training
-        if hit.pulls {
+        // Whoever is out falls, even from a hook that would have held them on the ground.
+        let pulls = hit.pulls && !finished
+        if pulls {
             victim.enter(.hurt)
             victim.stun = max(hit.hitstun, 20)
             victim.vx = 0
@@ -225,11 +230,8 @@ extension Match {
         victim.crouched = false
         victim.jolted = hit.heavy || hit.hitstun >= 21
         fighters[side] = victim
-        if hit.pulls { pull(side, toward: attacker) }
-        if direct {
-            fighters[attacker].connected = true
-            if !hit.pulls { pushOff(attacker, from: side, by: hit.push) }
-        }
+        if pulls { pull(side, toward: attacker) }
+        if direct { fighters[attacker].connected = true }
         gain(attacker: attacker, victim: side, damage: damage)
         freeze = max(freeze, finished ? 24 : (hit.heavy ? 9 : 6))
         if hit.isThrow {
@@ -237,6 +239,7 @@ extension Match {
             freeze = Self.holdTicks
         }
         events.append(.hit(victim: side, x: contact.x, y: contact.y, damage: damage, heavy: hit.heavy, fromEcho: fromEcho, slot: hit.slot))
+        return direct && !pulls ? hit.push : 0
     }
 
     private func remember(_ key: Int, on victim: inout Fighter) {
@@ -283,7 +286,8 @@ extension Match {
     }
 
     /// Cornered opponents cannot be pushed, so the attacker slides back instead.
-    private mutating func pushOff(_ attacker: Int, from victim: Int, by push: Double) {
+    private mutating func pushOff(_ attacker: Int, by push: Double) {
+        let victim = 1 - attacker
         let wall = Arena.halfWidth - fighters[victim].spec.width / 2
         guard abs(fighters[victim].x) >= wall - 2, fighters[attacker].y == 0 else { return }
         let away: Double = fighters[attacker].x < fighters[victim].x ? -1 : 1

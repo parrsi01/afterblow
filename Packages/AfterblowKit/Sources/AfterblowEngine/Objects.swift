@@ -18,6 +18,8 @@ public struct Hit: Sendable, Equatable {
     var isThrow = false
     /// Drags the victim to the attacker instead of away.
     var pulls = false
+    /// Strikes on both sides, and pushes away from its middle whichever way the attacker faces.
+    var isAround = false
     /// Which move this came from.
     public internal(set) var slot = MoveSlot.light1
 }

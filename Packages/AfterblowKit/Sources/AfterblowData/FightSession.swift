@@ -91,6 +91,8 @@ public struct FightSession: Sendable {
     public private(set) var lessons: LessonTracker?
     /// Ticks since the last lesson was finished; the fight begins after a short pause.
     private var lessonsDone = 0
+    /// The fight has just taken the place of the lessons, and no tick has reported its start.
+    private var isOpening = false
     private var pilots: [Pilot?]
     /// In training, whether the other side fights back.
     public var dummyFightsBack = false
@@ -125,12 +127,17 @@ public struct FightSession: Sendable {
         guard lessons != nil else { return }
         lessons = nil
         match = Match(setup: plan.setup)
+        isOpening = true
     }
 
     /// One tick. `buttons` is what the player holds, including anything tapped since the
     /// last tick.
     @discardableResult
     public mutating func advance(_ buttons: Buttons) -> [FightEvent] {
+        if isOpening {
+            isOpening = false
+            return match.events
+        }
         var inputs: [Buttons] = [buttons, []]
         for side in 0..<2 {
             guard var pilot = pilots[side] else { continue }
