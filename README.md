@@ -37,7 +37,7 @@ strong: now 19 fighters win between 46% and 52%, and the boss 61%, as he should.
 
 **Beginners are simulated too.** One hammers every button, one only knows LIGHT, one has
 understood the lessons, and all three are far worse than any computer player. In the first
-version of the story one of the first kind won chapter 5 in 8 tries out of 100. Now it is 71,
+version of the story one of the first kind won chapter 5 in 8 tries out of 100. Now it is 72,
 later rivals tire a little when somebody keeps losing, and the tests fail if the way in ever gets
 that steep again.
 

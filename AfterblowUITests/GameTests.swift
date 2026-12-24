@@ -424,8 +424,8 @@ final class GameTests: XCTestCase {
         game.expect("Light", within: 25)
         game.wait(2.5)
         game.photograph("Controller - before")
-        // One of its four buttons, on the right.
-        game.tapScreen(0.88, 0.72)
+        // X, on the left of its four buttons.
+        game.tapScreen(0.752, 0.704)
         game.wait(0.6)
         game.photograph("Controller - in use")
         XCTAssertFalse(game.button("Light").exists, "The buttons on the glass should make way")
