@@ -184,6 +184,8 @@ final class FightScene: SKScene {
         placeProps(match)
         placeCovers(match)
         hud.update(match)
+        // Nothing left to press: the winner gets the whole stage.
+        controls.alpha += ((controller.session.isDecided ? 0 : 1) - controls.alpha) * 0.12
         controls.update(match, bodies: controls.isHidden ? [] : bodies(match))
     }
 

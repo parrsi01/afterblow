@@ -112,46 +112,16 @@ final class FightController: ObservableObject {
     }
 
     private func react(to events: [FightEvent]) {
-        guard let model, !events.isEmpty else { return }
-        let sound = model.sound
-        let feels = !isWatching
-        func feel(_ pattern: Haptics.Pattern) {
-            if feels { model.haptics.play(pattern) }
-        }
+        guard let model else { return }
         for event in events {
+            // Pressing in vain is the player's own business.
+            if case .denied(let side) = event, side != 0 || isWatching { continue }
+            if let cue = event.cue { model.sound.play(cue.effect, volume: cue.volume) }
+            guard !isWatching else { continue }
             switch event {
-            case .roundStart: sound.play(.bell)
-            case .fight: sound.play(.fight)
-            case .attack(_, let slot):
-                if slot.isNormal || slot == .airLight || slot == .airHeavy { sound.play(.swing, volume: 0.7) }
-            case .special: sound.play(.special)
-            case .surge:
-                sound.play(.surge)
-                feel(.heavy)
-            case .jump: sound.play(.jump, volume: 0.7)
-            case .land: sound.play(.land, volume: 0.7)
-            case .hit(let victim, _, _, _, let heavy, _, _):
-                sound.play(heavy ? .heavy : .light)
-                feel(victim == 0 ? .hurt : .landed)
-            case .blocked: sound.play(.block)
-            case .countered: sound.play(.counter)
-            case .knockdown: sound.play(.knockdown)
-            case .launch: sound.play(.launch, volume: 0.8)
-            case .clash: sound.play(.clash)
-            case .warp: sound.play(.warp)
-            case .heal: sound.play(.heal)
-            case .echo(let side):
-                sound.play(.echo)
-                if side == 0 { feel(.heavy) }
-            case .denied(let side):
-                if side == 0, !isWatching { sound.play(.denied) }
-            case .pickupAppeared: sound.play(.select, volume: 0.6)
-            case .pickup: sound.play(.pickup)
-            case .knockedOut:
-                sound.play(.knockout)
-                feel(.heavy)
-            case .timeUp: sound.play(.bell)
-            case .echoEnded, .roundEnd, .matchEnd: break
+            case .surge, .knockedOut, .echo(side: 0): model.haptics.play(.heavy)
+            case .hit(let victim, _, _, _, _, _, _): model.haptics.play(victim == 0 ? .hurt : .landed)
+            default: break
             }
         }
     }

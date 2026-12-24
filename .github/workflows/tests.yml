@@ -1,0 +1,26 @@
+# Rules, data, store, sound and art on every pull request. The tests that play the game need
+# a simulator and run in Xcode (see .claude/skills/verify/SKILL.md).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    name: AfterblowKit
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Optimized, because whole matches are played by the hundred.
+      - run: swift test --package-path Packages/AfterblowKit -c release -Xswiftc -enable-testing

@@ -126,7 +126,7 @@ struct ShopScreen: View {
     private func shelves(width: CGFloat, height: CGFloat) -> some View {
         let all = onShelf
         let gap: CGFloat = 5
-        let row = min(56, max(40, ((height - gap * CGFloat(all.count - 1)) / CGFloat(max(1, all.count))).rounded(.down)))
+        let row = min(56, max(38, ((height - gap * CGFloat(all.count - 1)) / CGFloat(max(1, all.count))).rounded(.down)))
         return ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: gap) {
                 ForEach(all, id: \.self) { id in card(id, width: width, height: row) }

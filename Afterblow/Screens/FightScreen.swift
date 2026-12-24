@@ -119,7 +119,7 @@ struct FightScreen: View {
                     }
                     MenuButton(title: "Quit", width: 200) { model.leave(controller.session) }
                     if isNight {
-                        PixelText("Your health stays as it is now.", scale: 1.5, color: Theme.muted, width: 200, alignment: .center)
+                        PixelText("Your health stays as it is.", scale: 1.5, color: Theme.muted, width: 210, alignment: .center)
                     }
                     HStack(spacing: 7) {
                         smallToggle("Sound", model.profile.settings.sound) { model.update { $0.settings.sound.toggle() } }
@@ -255,9 +255,10 @@ struct FightScreen: View {
                     action("On with the night", primary: true) { model.go(.night, .confirm) }
                 } else {
                     VStack(spacing: 8) {
-                        // Offered once a night, and only by name: nobody starts an ad by accident.
+                        // Offered once a night, and only by name: nobody starts an ad by accident,
+                        // least of all by hammering a controller.
                         if model.canTryNightAgain {
-                            action("Watch an ad: once more", primary: true) { Task { await model.tryNightAgain() } }
+                            action("Watch an ad: once more", primary: true, onPad: false) { Task { await model.tryNightAgain() } }
                         }
                         HStack(spacing: 8) {
                             action("New night", primary: !model.canTryNightAgain) { model.startNight(as: plan.setup.first) }
@@ -277,14 +278,16 @@ struct FightScreen: View {
         }
     }
 
-    private func action(_ title: String, primary: Bool = false, run: @escaping () -> Void) -> some View {
+    private func action(_ title: String, primary: Bool = false, onPad: Bool = true, run: @escaping () -> Void) -> some View {
         Button(action: run) {
             PixelText(title, scale: 2, color: primary ? Theme.night : Theme.ink, shadow: primary ? nil : Theme.shadow)
                 .padding(.horizontal, 14)
                 .frame(minWidth: 96, minHeight: 36)
+                // Three in a row would squeeze each other instead of keeping their margins.
+                .fixedSize()
         }
         .buttonStyle(PixelButtonStyle(fill: primary ? Theme.gold : Theme.raised))
-        .onPad(.confirm, if: primary, run)
+        .onPad(.confirm, if: primary && onPad, run)
         .accessibilityLabel(title)
         .accessibilityIdentifier(title)
     }

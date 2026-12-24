@@ -521,7 +521,8 @@ final class AppModel: ObservableObject {
             if !session.won { outcome.advice = session.notes.advice(for: setup.first) }
             if case .story(let id) = session.plan.kind, let chapter = Story.chapter(id) {
                 if profile.settings.storyDifficulty.tires(chapter.vigor, losses: profile.chapterLosses[id] ?? 0) {
-                    outcome.relief = "\(chapter.opponent.spec.short) is getting tired: a little weaker next time."
+                    let rival = chapter.opponent == .warden ? chapter.opponent.spec.name : chapter.opponent.spec.short
+                    outcome.relief = "\(rival) is getting tired: a little weaker next time."
                 }
                 let isFirstWin = session.won && !before.profile.completedChapters.contains(id)
                 if isFirstWin, Self.milestones.contains(id) { wantsReview = true }

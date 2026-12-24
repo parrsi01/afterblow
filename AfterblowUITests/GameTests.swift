@@ -416,6 +416,24 @@ final class GameTests: XCTestCase {
         game.photograph("Long Night - over")
     }
 
+    /// Apple's controller on the glass stands in for a real one: the game's own buttons make
+    /// way for it, and come back as soon as somebody touches the screen.
+    @MainActor
+    func testAGameControllerTakesOver() {
+        let game = Game(self, "-virtualPad", "-bout", "juno,mika,cove")
+        game.expect("Light", within: 25)
+        game.wait(2.5)
+        game.photograph("Controller - before")
+        // One of its four buttons, on the right.
+        game.tapScreen(0.88, 0.72)
+        game.wait(0.6)
+        game.photograph("Controller - in use")
+        XCTAssertFalse(game.button("Light").exists, "The buttons on the glass should make way")
+        game.expect("Pause")
+        game.tapScreen(0.5, 0.45)
+        game.expect("Light")
+    }
+
     @MainActor
     func testAFightWaitsWhileThePlayerIsAway() {
         let game = Game(self, "-bout", "rook,dex,fair")

@@ -17,6 +17,15 @@ For Claude Code, Codex and people. Read `HANDOFF.md` for the current state.
   tests notice a missing button, not an ugly one.
 - Say what you ran. Do not report a build or a test you did not see succeed.
 
+**Done means:** the package tests and the tests that play the game are green, their pictures
+have been looked at, and `HANDOFF.md` says what was checked and what was not. The whole way is
+in `.claude/skills/verify/SKILL.md`; GitHub runs the package tests on every pull request.
+
+## What the game wants to be
+
+`docs/PRODUCT.md`, `docs/DESIGN.md` and `docs/SECURITY.md`, a page each. Read them before the
+first change, and change them when a decision changes.
+
 ## Where things go
 
 | Change | Place |
@@ -26,12 +35,17 @@ For Claude Code, Codex and people. Read `HANDOFF.md` for the current state.
 | Which drawing shows when, and for how long | `AfterblowArt/Animation.swift` |
 | Shaking, flashes, after-images, camera, weather | `AfterblowArt/Director.swift` |
 | Sparks, beams, bursts, echoes | `AfterblowArt/Effects.swift` |
+| The pictures on the buttons | `AfterblowArt/ControlArt.swift` |
 | How a fighter looks or moves, stages, objects, the icon | `Tools/Blender` (its README) |
 | Color sets and echo styles | `AfterblowEngine/Looks.swift`, `AfterblowArt/Dye.swift` |
 | How a look is earned, and what everybody wears | `AfterblowData/Wardrobe.swift` |
 | What is sold | `AfterblowStore/Products.swift`; steps in `docs/IN_APP_PURCHASES.md` |
 | Ads the player asks for | `AfterblowStore/Ads.swift`; rules and steps in `docs/ADS.md` |
 | Story lines and chapters, lessons, daily, Long Night, saving | `AfterblowData` |
+| How hard it is for somebody new | `StoryDifficulty` and `Chapter.vigor` in `Story.swift`; measured by `Beginners.swift` |
+| What a defeat teaches | `AfterblowData/Advice.swift` |
+| What a moment of a fight sounds like, and how loud | `AfterblowSound/Cues.swift` |
+| Game controllers | `Services/GamePads.swift`. A golden button (`primary`) is A by itself; other places use `onPad` |
 | Anything with UIKit, SwiftUI or SpriteKit | the app target |
 
 New files in `Afterblow/` join the build by themselves. Build settings live in
@@ -74,6 +88,7 @@ Launch arguments, all off in the shared scheme (debug builds only):
 | `-mockAds watched` | Offers ads and shows none; also `closed`, `nothingToShow`, `offline`, `broken` |
 | `-wear ink,ember` | Everybody starts in this color set and echo, if owned |
 | `-canvas 667x375` | Lays the game out for a screen of this size |
+| `-virtualPad` | Shows Apple's game controller on the screen, to play with it without a real one |
 | `-window 667x375` | Size of the Mac preview window |
 | `-olderSystem` | Takes the iOS 15 fallbacks |
 
