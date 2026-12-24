@@ -30,6 +30,8 @@ struct AppConfiguration {
     var night: LongNight?
     /// Lays the game out for a screen of this size, as in `-canvas 667x375`.
     var canvas: CGSize?
+    /// Shows Apple's controller on the screen, to play with it as if it were a real one.
+    var showsVirtualPad = false
     /// Starts from an empty profile that is never written to disk.
     var usesTemporaryProfile = false
     /// Everything open, for looking around.
@@ -70,6 +72,7 @@ struct AppConfiguration {
             let sides = text.split(separator: "x").compactMap { Double($0) }
             return sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
         }
+        configuration.showsVirtualPad = arguments.contains("-virtualPad")
         configuration.usesTemporaryProfile = arguments.contains("-temporaryProfile")
         configuration.unlocksEverything = arguments.contains("-unlockAll")
         configuration.startsWatching = arguments.contains("-watch")

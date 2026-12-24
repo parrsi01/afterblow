@@ -35,6 +35,8 @@ final class FightController: ObservableObject {
 
     var isWatching: Bool { plan.kind == .watch }
     var isTraining: Bool { plan.kind == .training }
+    /// The player's buttons belong to the fight, not to a menu on top of it.
+    var isRunning: Bool { !isPaused && outcome == nil }
 
     /// One sixtieth of a second. Returns what happened, for the scene to show.
     func tick() -> [FightEvent] {
@@ -64,6 +66,7 @@ final class FightController: ObservableObject {
 
     private func show() {
         guard let model, let result else { return }
+        model.pads.wait(0.9)
         model.sound.play(result.won || isWatching ? .victory : .defeat)
         if result.won { model.haptics.play(.success) }
         outcome = result

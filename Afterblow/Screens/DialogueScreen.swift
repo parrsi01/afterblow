@@ -34,6 +34,7 @@ struct DialogueScreen: View {
             .onTapGesture(perform: advance)
         }
         .task(id: index) { await type() }
+        .onPad(.confirm, advance)
         .accessibilityAction(named: "Next") { advance() }
     }
 

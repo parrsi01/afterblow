@@ -69,6 +69,8 @@ struct SettingsScreen: View {
                 PixelText("Keyboard: arrows or WASD, J light, K heavy, L special, U echo, I surge, Space guard, Esc pause.",
                           scale: 1.5, color: Theme.muted, width: textWidth)
             }
+            PixelText(model.pads.legend.isEmpty ? "Game controllers work in every fight." : "Controller: \(model.pads.legend).",
+                      scale: 1.5, color: Theme.muted, width: textWidth)
         }
         section("Privacy") {
             PixelText(privacy, scale: 1.5, width: textWidth)

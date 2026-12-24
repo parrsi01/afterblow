@@ -45,6 +45,7 @@ final class AppModel: ObservableObject {
     let ads: AdModel
     let sound = SoundPlayer()
     let haptics = Haptics()
+    let pads = GamePads()
     /// Fight graphics, kept between a fight and its rematch.
     let textures = Textures()
     let gameCenter: GameCenter
@@ -99,6 +100,11 @@ final class AppModel: ObservableObject {
         ads.objectWillChange
             .sink { [weak self] in self?.objectWillChange.send() }
             .store(in: &subscriptions)
+        pads.objectWillChange
+            .sink { [weak self] in self?.objectWillChange.send() }
+            .store(in: &subscriptions)
+        // A question is answered on the glass, not by whatever lies under it.
+        pads.isBlocked = { [weak self] in self?.question != nil }
         observeDevice()
         applySettings()
     }
@@ -118,6 +124,9 @@ final class AppModel: ObservableObject {
     func start() async {
         gameCenter.authenticate()
         #if DEBUG
+        #if !targetEnvironment(macCatalyst)
+        if configuration.showsVirtualPad { pads.showVirtualPad() }
+        #endif
         if configuration.startsWatching || configuration.bout != nil {
             var choice = configuration.bout ?? profile.freestyle
             if configuration.startsWatching { choice.mode = .watch }

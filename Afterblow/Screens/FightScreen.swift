@@ -19,7 +19,9 @@ struct FightScreen: View {
 
     var body: some View {
         ZStack {
-            FightView(controller: controller, textures: model.textures, settings: model.settings)
+            FightView(controller: controller, textures: model.textures, settings: model.settings, isBare: model.pads.isInUse) {
+                model.pads.putDown()
+            }
                 .ignoresSafeArea()
                 // Whatever lies on top of the fight has the word.
                 .accessibilityHidden(controller.isPaused || controller.outcome != nil)
@@ -36,11 +38,15 @@ struct FightScreen: View {
         .onAppear {
             model.sound.music(plan.stage == .clock ? .midnight : .afterblow)
             model.keepAwake(true, for: controller)
+            model.pads.play(controller)
             // The names were still on screen when somebody opened the Control Center.
             if scenePhase != .active { controller.pause() }
         }
-        .onDisappear { model.keepAwake(false, for: controller) }
-        .onChange(of: isRunning) { model.keepAwake($0, for: controller) }
+        .onDisappear {
+            model.keepAwake(false, for: controller)
+            model.pads.leave(controller)
+        }
+        .onChange(of: controller.isRunning) { model.keepAwake($0, for: controller) }
         .onChange(of: scenePhase) { phase in
             switch phase {
             case .active: break
@@ -52,8 +58,6 @@ struct FightScreen: View {
             if let shareImage { ShareSheet(items: [shareImage]) }
         }
     }
-
-    private var isRunning: Bool { !controller.isPaused && controller.outcome == nil }
 
     // MARK: Lessons
 
@@ -67,6 +71,10 @@ struct FightScreen: View {
                     #if targetEnvironment(macCatalyst)
                     PixelText("Keys: A D walk · W jump · J light · H guard · L special · U echo · I surge",
                               scale: 1, color: Theme.muted)
+                    #else
+                    if model.pads.isInUse {
+                        PixelText(model.pads.legend, scale: 1.5, color: Theme.cyan, width: 330)
+                    }
                     #endif
                 }
                 Button {
@@ -276,6 +284,7 @@ struct FightScreen: View {
                 .frame(minWidth: 96, minHeight: 36)
         }
         .buttonStyle(PixelButtonStyle(fill: primary ? Theme.gold : Theme.raised))
+        .onPad(.confirm, if: primary, run)
         .accessibilityLabel(title)
         .accessibilityIdentifier(title)
     }

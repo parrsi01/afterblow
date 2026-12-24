@@ -50,6 +50,7 @@ struct VersusScreen: View {
             await Task.pause(3.2)
             if !Task.isCancelled { start() }
         }
+        .onPad(.confirm) { if isReady { start() } }
         .accessibilityAction(named: "Fight") { if isReady { start() } }
     }
 

@@ -10,14 +10,19 @@ struct FightView: UIViewRepresentable {
     let controller: FightController
     let textures: Textures
     let settings: GameSettings
+    /// Without the buttons, for somebody with a game controller.
+    let isBare: Bool
+    let onTouch: () -> Void
 
     func makeUIView(context: Context) -> FightFrame {
-        FightFrame(FightSKView(controller: controller, textures: textures, settings: settings))
+        let view = FightSKView(controller: controller, textures: textures, settings: settings)
+        view.fightScene.onTouch = onTouch
+        return FightFrame(view)
     }
 
     func updateUIView(_ frame: FightFrame, context: Context) {
         let view = frame.fight
-        view.fightScene.apply(settings)
+        view.fightScene.apply(settings, isBare: isBare)
         frame.describeControls()
         // A menu may have taken the keyboard away. A fight that is over leaves it alone,
         // so that a view on its way out cannot take it from the rematch.

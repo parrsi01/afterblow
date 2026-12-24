@@ -28,6 +28,7 @@ struct MenuButton: View {
             .frame(width: width, height: height)
         }
         .buttonStyle(PixelButtonStyle(fill: primary ? Theme.gold : Theme.raised))
+        .onPad(.confirm, if: primary, action)
         .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
         .accessibilityIdentifier(title)
     }

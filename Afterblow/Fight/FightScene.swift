@@ -38,6 +38,8 @@ final class FightScene: SKScene {
     private var lastTime: TimeInterval?
     private var accumulator: TimeInterval = 0
     private var shownOpening = false
+    /// Told about every touch, wherever it is.
+    var onTouch: (() -> Void)?
 
     init(controller: FightController, textures: Textures, settings: GameSettings) {
         self.controller = controller
@@ -68,16 +70,17 @@ final class FightScene: SKScene {
         addChild(hud)
         controls.setScale(2)
         controls.zPosition = 110
-        controls.isHidden = controller.isWatching
         addChild(controls)
-        apply(settings)
+        apply(settings, isBare: false)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not used from a storyboard.") }
 
-    func apply(_ settings: GameSettings) {
+    /// `isBare` leaves out the stick and the buttons.
+    func apply(_ settings: GameSettings, isBare: Bool) {
         self.settings = settings
+        controls.isHidden = isBare || controller.isWatching
         director.reducedMotion = settings.reducedMotion
         hud.reducedMotion = settings.reducedMotion
         scenery.flicker(!settings.reducedMotion)
@@ -259,6 +262,7 @@ final class FightScene: SKScene {
     // MARK: Touches
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        onTouch?()
         for touch in touches {
             if hud.isPauseButton(touch.location(in: hud)) {
                 controller.pause()

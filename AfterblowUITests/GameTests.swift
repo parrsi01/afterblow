@@ -181,13 +181,22 @@ final class GameTests: XCTestCase {
         game.photograph("Shop - waiting")
         game.app.terminate()
 
+        // Whoever changes their mind hears nothing about it, neither while buying nor while restoring.
         game = Game(self, "-mockStore", "cancelled")
         game.tap("Shop")
         game.tap("Buy")
         game.wait(0.5)
         game.expect("Buy")
         game.tap("Restore purchases")
+        game.wait(1)
+        game.expect(text: "All color sets, all echoes, and second colors for everybody at once.")
+        game.app.terminate()
+
+        game = Game(self)
+        game.tap("Shop")
+        game.tap("Restore purchases")
         game.expect(text: "This Apple Account has not bought anything here yet.")
+        game.photograph("Shop - nothing to restore")
         game.app.terminate()
 
         game = Game(self, "-mockStore", "notAllowed")
@@ -265,11 +274,11 @@ final class GameTests: XCTestCase {
 
     // MARK: Other screens
 
-    /// The size inside the safe areas of the smallest iPhone, a small one with a notch, and
-    /// the largest.
+    /// The size inside the safe areas of the oldest iPhone that has iOS 15, of one with a home
+    /// button, of a small one with a notch, and of the largest.
     @MainActor
     func testEveryMenuFitsOnSmallAndLargeScreens() {
-        for size in ["667x375", "712x354", "832x419"] {
+        for size in ["568x320", "667x375", "712x354", "832x419"] {
             let game = Game(self, "-unlockAll", "-canvas", size)
             game.expect("Story")
             game.wait(0.5)
@@ -299,10 +308,8 @@ final class GameTests: XCTestCase {
         game.tapScreen(0.5, 0.4)
         game.tap("Skip the conversation")
 
-        let first = game.button(startingWith: "Chapter 1,")
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
-        first.tap()
-        game.expect("Skip the conversation")
+        // Straight on into the first chapter, without a menu in between.
+        game.expect(text: "1. Three Seconds")
         game.wait(1.5)
         game.photograph("Conversation")
         game.tap("Skip the conversation")
@@ -320,7 +327,15 @@ final class GameTests: XCTestCase {
         game.tap("Resume")
         game.tap("Pause")
         game.tap("Quit")
+
+        // The words can be read again, but nobody is taught twice.
+        let first = game.button(startingWith: "Chapter 1,")
         XCTAssertTrue(first.waitForExistence(timeout: 5))
+        first.tap()
+        game.tap("Skip the conversation")
+        game.expect("Pause", within: 20)
+        game.wait(1)
+        XCTAssertFalse(game.button("Skip the lessons").exists)
     }
 
     // MARK: Fights
@@ -368,7 +383,8 @@ final class GameTests: XCTestCase {
         game.expect("Pause", within: 25)
         game.tap("Pause")
         XCTAssertFalse(game.button("Restart").exists, "In a night every bout counts")
-        // Nothing is lost by leaving.
+        game.photograph("Long Night - pause")
+        // The night waits.
         game.tap("Quit")
         game.expect("Fight!")
         game.wait(1)
@@ -391,6 +407,7 @@ final class GameTests: XCTestCase {
         game.expect("Pause", within: 25)
         game.expect(again, within: 120)
         game.expect("New night")
+        XCTAssertTrue(game.app.staticTexts["Advice"].exists, "Whoever loses hears what would have helped")
         game.photograph("Long Night - once more")
         game.tap(again)
         game.expect("Pause", within: 25)

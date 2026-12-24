@@ -28,6 +28,9 @@ struct StoryScreen: View {
             }
             .padding(.vertical, 10)
         }
+        .onPad(.confirm) {
+            if let next = Story.chapter(Unlocks.nextChapter(in: model.profile)) { model.open(chapter: next) }
+        }
     }
 
     private let margin: CGFloat = 16
@@ -47,7 +50,8 @@ struct StoryScreen: View {
                         ChapterCard(
                             chapter: chapter,
                             isOpen: Unlocks.isOpen(chapter: chapter.id, in: model.profile),
-                            isDone: model.profile.completedChapters.contains(chapter.id)
+                            isDone: model.profile.completedChapters.contains(chapter.id),
+                            isNext: chapter.id == Unlocks.nextChapter(in: model.profile)
                         ) {
                             model.open(chapter: chapter)
                         }
@@ -89,6 +93,7 @@ private struct ChapterCard: View {
     let chapter: Chapter
     let isOpen: Bool
     let isDone: Bool
+    let isNext: Bool
     let action: () -> Void
 
     var body: some View {
@@ -105,7 +110,7 @@ private struct ChapterCard: View {
             }
             .frame(width: 148, height: 168)
         }
-        .buttonStyle(PixelButtonStyle(fill: isOpen ? Theme.raised : Theme.panel))
+        .buttonStyle(PixelButtonStyle(fill: isOpen ? Theme.raised : Theme.panel, border: isNext ? Theme.gold : Theme.edge))
         .opacity(isOpen ? 1 : 0.65)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Chapter \(chapter.id), \(isOpen ? chapter.title : "locked"). \(isDone ? "Won." : "")")

@@ -352,6 +352,7 @@ struct MenuBar<Trailing: View>: View {
                 PixelText("◀ Back", scale: 2).padding(.horizontal, 10).padding(.vertical, 5)
             }
             .buttonStyle(PixelButtonStyle())
+            .onPad(.back, back)
             .accessibilityLabel("Back")
             PixelText(title, scale: 3, color: Theme.gold)
             Spacer(minLength: 8)
