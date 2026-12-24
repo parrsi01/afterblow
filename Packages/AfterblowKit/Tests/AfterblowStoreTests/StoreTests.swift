@@ -124,6 +124,24 @@ struct StoreModelTests {
         store.stop()
     }
 
+    /// Closing Apple's purchase sheet brings the game back to the front, where it asks again what
+    /// is owned. That answer can be older than the purchase and still come after it.
+    @Test("A late answer from before a purchase does not take it away again")
+    func lateAnswer() async {
+        let backend = LateBackend()
+        let store = StoreModel(backend: backend)
+        let becomingActive = Task { await store.refreshEntitlements() }
+        await eventually { await backend.isAnswerDue }
+        await store.purchase(.ink)
+        #expect(store.entitlements.has(.ink) && store.notice == .purchased(.ink))
+        await backend.answer()
+        await becomingActive.value
+        #expect(store.entitlements.has(.ink), "paid for, thanked for, and for sale again")
+        // The next question is answered as usual.
+        await store.refreshEntitlements()
+        #expect(store.entitlements.products == [.ink])
+    }
+
     @Test("What is already owned is never charged again")
     func alreadyOwned() async {
         let backend = MockBackend(owned: [.premium])
@@ -235,9 +253,40 @@ struct StoreModelTests {
     }
 
     /// Lets the listener task run until the condition holds, or gives up.
-    private func eventually(_ condition: () -> Bool) async {
-        for _ in 0..<200 where !condition() {
+    private func eventually(_ condition: () async -> Bool) async {
+        for _ in 0..<200 {
+            if await condition() { return }
             try? await Task.sleep(nanoseconds: 5_000_000)
         }
     }
+}
+
+/// A store that takes its time with the first question of what is owned.
+private actor LateBackend: StoreBackend {
+    private var owned: Set<ProductID> = []
+    private var questions = 0
+    private(set) var isAnswerDue = false
+
+    func ownedProducts() async -> Set<ProductID> {
+        questions += 1
+        let now = owned
+        if questions == 1 {
+            isAnswerDue = true
+            while isAnswerDue { try? await Task.sleep(nanoseconds: 1_000_000) }
+        }
+        return now
+    }
+
+    func answer() { isAnswerDue = false }
+
+    func purchase(_ id: ProductID) async throws(StoreError) -> PurchaseResult {
+        owned.insert(id)
+        return .purchased
+    }
+
+    func products() async throws(StoreError) -> [StoreProduct] { MockBackend.catalog }
+    func restore() async throws(StoreError) {}
+    func events() async -> AsyncStream<StoreEvent> { AsyncStream { $0.finish() } }
+    func redeemCode() async throws(StoreError) {}
+    nonisolated var takesCodes: Bool { false }
 }

@@ -30,8 +30,8 @@ the fight and lists what to show; SpriteKit only puts that list on screen. That 
 fights can be painted, filmed and tested on a Linux machine without a phone.
 
 **The computer plays by the player's rules.** It presses the same buttons and sees the same
-state. 2,280 matches of everybody against everybody take under a minute and show who is too
-strong: now 19 fighters win between 46% and 52%, and the boss 64%, as he should.
+state. 15,200 matches of everybody against everybody take two minutes and show who is too
+strong: now 19 fighters win between 46% and 52%, and the boss 61%, as he should.
 
 **3D models become pixel art.** Fighters and stages are modeled by Python scripts in Blender,
 rendered in about 3,800 poses and turned into pixel drawings with outlines and a small

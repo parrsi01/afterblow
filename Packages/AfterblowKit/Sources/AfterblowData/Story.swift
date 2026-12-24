@@ -154,7 +154,7 @@ public enum Story {
         Chapter(
             id: 6, title: "The Night Shift", player: .rook, opponent: .silas, stage: .frost, skill: .normal, roundsToWin: 2,
             before: [
-                Line(.silas, "Mr Halloran. Twenty-two years on the tower door.", .glad),
+                Line(.silas, "Mr. Halloran. Twenty-two years on the tower door.", .glad),
                 Line(.rook, "I don't owe you a thing."),
                 Line(.silas, "Everyone owes something. You owe a girl a warning."),
                 Line(.rook, "I was on the last chapter. I didn't see the stairs.", .hurt),
@@ -209,7 +209,7 @@ public enum Story {
             after: [
                 Line(.lumen, "A lamp is for whoever comes next, not for whoever left.", .quiet),
                 Line(.ash, "That some kind of riddle?"),
-                Line(.lumen, "An apology. To him. I have been practising it."),
+                Line(.lumen, "An apology. To him. I have been practicing it."),
             ]),
         Chapter(
             id: 10, title: "Small Print", player: .juno, opponent: .ines, stage: .mill, skill: .hard, roundsToWin: 2,

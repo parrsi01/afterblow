@@ -40,7 +40,10 @@ otherwise earned with three wins.
 4. Try it with a Sandbox Apple Account on a real iPhone: buy, cancel, delete the game,
    restore.
 5. Set `AFTERBLOW_PURCHASES_Release = YES` in `Config/Shared.xcconfig`.
-6. Submit the products **together with** the app version. Apple wants the first in-app
+6. Open the shop in a TestFlight build: all six must show a price. A product the App Store
+   does not know shows a dash and "No answer", and Apple refuses a version with a purchase
+   that does not work (guideline 2.1).
+7. Submit the products **together with** the app version. Apple wants the first in-app
    purchase to arrive with a new version.
 
 Until step 5 a release build has no shop and never contacts StoreKit.

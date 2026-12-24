@@ -18,6 +18,8 @@
 	<false/>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.action-games</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Adds the picture of your Daily Bout to your photos when you choose Save Image. Afterblow cannot see your other photos.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

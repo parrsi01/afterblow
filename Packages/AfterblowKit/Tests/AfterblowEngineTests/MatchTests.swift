@@ -73,6 +73,12 @@ func blocked(_ events: [FightEvent]) -> Bool {
         #expect(a.overlaps(Box(minX: 9.99, minY: 9.99, maxX: 20, maxY: 20)))
     }
 
+    @Test func bothSidesStartWithTheSame() {
+        let match = Match(setup: MatchSetup(first: .juno, second: .juno))
+        #expect(match.fighters.map(\.charge) == [50, 50] && match.fighters.map(\.surge) == [0, 0])
+        #expect(match.fighters.map(\.health) == match.fighters.map(\.maxHealth))
+    }
+
     @Test func nothingMovesDuringTheIntroduction() {
         var match = Match(setup: MatchSetup(first: .juno, second: .rook))
         #expect(match.phase == .intro)
@@ -284,6 +290,34 @@ func blocked(_ events: [FightEvent]) -> Bool {
         #expect(damage(in: events, to: 1) > 100)
     }
 
+    /// Dex sets off his blast while Juno stands on either side of him.
+    @Test(arguments: [-1.0, 1])
+    func aBlastThrowsAndIsBlockedAwayFromItsMiddle(_ side: Double) {
+        for guarding in [false, true] {
+            var match = ready(.dex, .juno, gap: 20)
+            match.fighters[0].surge = 100
+            run(&match, 1, .surge)
+            match.fighters[1].x = match.fighters[0].x + side * 50
+            let away: Buttons = side < 0 ? .left : .right
+            var events: [FightEvent] = []
+            while !blocked(events), damage(in: events, to: 1) == 0, match.tick < 300 {
+                match.step([[], guarding ? away : []])
+                events += match.events
+            }
+            #expect(blocked(events) == guarding)
+            #expect(match.fighters[1].vx * side > 0)
+        }
+    }
+
+    @Test func aStompTooLowOverTheFloorIsOverAtOnce() {
+        var match = ready(.bolt, gap: 200)
+        run(&match, 1, .up)
+        while match.fighters[0].vy > 0 || match.fighters[0].y > 20 { match.step([[], []]) }
+        #expect(run(&match, 1, [.down, .special]).contains(.special(side: 0, name: "Stomp")))
+        run(&match, 20)
+        #expect(match.fighters[0].isFree)
+    }
+
     @Test func theGardenerHeals() {
         var match = ready(.wen, gap: 120)
         match.fighters[0].health = 500
@@ -321,6 +355,72 @@ func blocked(_ events: [FightEvent]) -> Bool {
         match.fighters[1].health = 700
         let events = run(&match, 70)
         #expect(events.contains(.timeUp) && events.contains(.roundEnd(winner: 1)))
+    }
+
+    /// Also when the last blow was a hook, which holds its victim on the ground.
+    @Test(arguments: [FighterID.juno, .tobias, .silas, .odile, .vesper])
+    func whoeverIsKnockedOutFalls(_ id: FighterID) {
+        for buttons in [Buttons.special, [.down, .special], .surge] {
+            var match = ready(id, .juno, gap: 40)
+            match.fighters[0].surge = 100
+            match.fighters[1].health = 1
+            run(&match, 1, buttons)
+            while match.phase == .fighting, match.tick < 400 { match.step([[], []]) }
+            guard match.phase == .roundOver else { continue }
+            #expect(run(&match, 150).contains(.knockdown(side: 1)), "\(buttons)")
+            #expect(match.fighters[1].stance == .defeat && match.fighters[1].y == 0)
+        }
+    }
+
+    /// The clock goes by the share that is left, so the winner can have less in numbers.
+    @Test func theWinnerCheersAndTheLoserSinksDown() {
+        var match = ready(.juno, .silas, gap: 200, roundSeconds: 1)
+        match.fighters[0].health = 600
+        match.fighters[1].health = 500
+        #expect(run(&match, 60).contains(.roundEnd(winner: 1)))
+        run(&match, 80)
+        #expect(match.fighters.map(\.stance) == [.defeat, .victory])
+        // Neither freezes in the first drawing.
+        #expect(match.fighters.allSatisfy { $0.time > 30 })
+    }
+
+    /// In the Long Night one bar of health has to last: a draw must not fill it up.
+    @Test func aDrawnFirstRoundIsFoughtAgainFromTheSameStart() {
+        var setup = MatchSetup(first: .juno, second: .rook, roundsToWin: 1, powerUps: false)
+        setup.firstStart = .init(health: 0.3, surge: 50, charge: 100)
+        var match = Match(setup: setup)
+        let start = match.fighters
+        run(&match, Match.introTicks)
+        place(&match, gap: 6)
+        for side in 0..<2 { match.fighters[side].health = 1 }
+        #expect(run(&match, 8, .light, .light).contains(.roundEnd(winner: nil)))
+        while match.phase != .intro, match.tick < 500 { match.step([[], []]) }
+        #expect(match.round == 2 && match.wins == [0, 0])
+        #expect(match.fighters.map(\.health) == start.map(\.health))
+        #expect(match.fighters.map(\.charge) == [100, 50] && match.fighters[0].surge >= 50)
+    }
+
+    @Test func aDrawNeverDecidesAMatch() {
+        var match = ready(gap: 6)
+        for wins in [[1, 1], [1, 1]] {
+            place(&match, gap: 6)
+            for side in 0..<2 { match.fighters[side].health = 1 }
+            #expect(run(&match, 8, .light, .light).contains(.roundEnd(winner: nil)))
+            #expect(match.wins == wins)
+            run(&match, Match.roundOverTicks + Match.introTicks + 24)
+            #expect(match.phase == .fighting && match.fighters[0].health == match.fighters[0].maxHealth)
+        }
+    }
+
+    /// The first blow must not carry its owner out of reach of the second.
+    @Test(arguments: [0, 1])
+    func blowsOnTheSameTickTradeInACornerToo(_ cornered: Int) {
+        var match = ready(.ysolde, .ysolde)
+        let wall = Arena.halfWidth - 11, out = cornered == 0 ? -1.0 : 1
+        match.fighters[cornered].x = out * wall
+        match.fighters[1 - cornered].x = out * (wall - 38)
+        let events = run(&match, 8, .light, .light)
+        #expect(damage(in: events, to: 0) == 34 && damage(in: events, to: 1) == 34)
     }
 
     @Test func eachRoundStartsFreshButKeepsTheSurge() {

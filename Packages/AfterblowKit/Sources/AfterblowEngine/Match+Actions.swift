@@ -99,7 +99,9 @@ extension Match {
                 events.append(.land(side: side))
                 switch move.kind {
                 case .dive:
-                    if t > move.startup { me.time = max(t, move.startup + move.active) }
+                    // Started low over the floor, it is over before it began. Only from the
+                    // floor itself does it hop first.
+                    if t > 1 { me.time = max(t, move.startup + move.active) }
                 case .rising:
                     break
                 default:
@@ -309,7 +311,7 @@ extension Match {
             box: box, key: key, damage: move.damage, guardType: move.guardType, push: move.push,
             launch: launch ?? move.launch, hitstun: move.hitstun, blockstun: move.blockstun,
             knockdown: move.knockdown, chips: !normal, direction: me.facing,
-            heavy: move.damage >= 70, slot: me.slot ?? .light1)
+            heavy: move.damage >= 70, isAround: move.kind == .burst || move.kind == .spin, slot: me.slot ?? .light1)
     }
 
     private mutating func warp(_ side: Int, _ me: inout Fighter, _ foe: Fighter, behind: Bool) {

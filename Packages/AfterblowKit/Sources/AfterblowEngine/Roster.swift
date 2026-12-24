@@ -160,7 +160,7 @@ public enum Roster {
         FighterSpec(
             id: .ash, name: "Ash Delacroix", short: "Ash", title: "Firefighter",
             bio: "Runs toward it. Always has. Would like one evening where nothing is on fire.",
-            regret: "The floor she did not search.",
+            regret: "The floor he did not search.",
             health: 1165, walk: 1.9, jump: 7.2, width: 30, height: 84,
             special: .beam("Hose Burst", .water, damage: 32, count: 3, length: 132, startup: 15),
             downSpecial: .rising("Ladder Leap", damage: 110, launch: 7.2),

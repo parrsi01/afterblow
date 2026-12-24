@@ -108,7 +108,8 @@ public struct LongNight: Codable, Sendable, Equatable {
         setup.firstPower = 1 + 0.08 * Double(count(.fists))
         setup.secondHealth = vigor.health
         setup.secondPower = vigor.power
-        setup.firstStart = .init(health: health, surge: 50 * Double(count(.fuse)), charge: count(.memory) > 0 ? 100 : 0)
+        setup.firstStart = .init(health: health, surge: 50 * Double(count(.fuse)))
+        if count(.memory) > 0 { setup.firstStart.charge = 100 }
         return setup
     }
 
