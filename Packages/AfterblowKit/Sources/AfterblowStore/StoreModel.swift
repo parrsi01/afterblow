@@ -47,6 +47,8 @@ public final class StoreModel {
 
     private let backend: (any StoreBackend)?
     private var listener: Task<Void, Never>?
+    /// How often it was asked what is owned, and the latest of those questions with an answer.
+    private var questions = 0, answered = 0
 
     public init(backend: (any StoreBackend)?) {
         self.backend = backend
@@ -142,7 +144,13 @@ public final class StoreModel {
     /// refunds take things away as reliably as purchases grant them.
     public func refreshEntitlements() async {
         guard let backend else { return }
+        questions += 1
+        let question = questions
         let owned = await backend.ownedProducts()
+        // Two can be under way at once: closing Apple's purchase sheet asks as well. An answer
+        // from before the purchase must not undo the one from after it.
+        guard question > answered else { return }
+        answered = question
         if owned != entitlements.products { entitlements = Entitlements(products: owned) }
         if !waiting.isDisjoint(with: owned) { waiting.subtract(owned) }
     }
