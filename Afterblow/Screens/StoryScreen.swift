@@ -13,7 +13,7 @@ struct StoryScreen: View {
                 MenuBar(title: "Story", back: { model.go(.title, .back) }) {
                     CycleRow(
                         label: "Difficulty", choices: StoryDifficulty.allCases.map { ($0, $0.title) },
-                        selection: model.profile.settings.storyDifficulty, labelWidth: 84
+                        selection: model.profile.settings.storyDifficulty, labelWidth: 84, isOnStage: true
                     ) { value in
                         model.click()
                         model.update { $0.settings.storyDifficulty = value }
@@ -23,7 +23,7 @@ struct StoryScreen: View {
                 Spacer(minLength: 0)
                 chapters
                 Spacer(minLength: 0)
-                PixelText(summary, scale: 1.5, color: Theme.muted)
+                PixelText(summary, scale: 1.5, outline: Theme.night)
                     .padding(.horizontal, margin)
             }
             .padding(.vertical, 10)

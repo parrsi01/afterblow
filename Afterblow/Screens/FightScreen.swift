@@ -13,13 +13,13 @@ struct FightScreen: View {
 
     init(plan: FightPlan, model: AppModel) {
         self.plan = plan
-        let teaching = plan.isTutorial && !model.profile.completedChapters.contains(1)
+        let teaching = plan.isTutorial && !model.profile.seenLessons && !model.profile.completedChapters.contains(1)
         _controller = StateObject(wrappedValue: FightController(plan: plan, teaching: teaching, model: model))
     }
 
     var body: some View {
         ZStack {
-            FightView(controller: controller, textures: model.textures, settings: model.profile.settings)
+            FightView(controller: controller, textures: model.textures, settings: model.settings)
                 .ignoresSafeArea()
                 // Whatever lies on top of the fight has the word.
                 .accessibilityHidden(controller.isPaused || controller.outcome != nil)
@@ -33,14 +33,27 @@ struct FightScreen: View {
                 results(outcome)
             }
         }
-        .onAppear { model.sound.music(plan.stage == .clock ? .midnight : .afterblow) }
+        .onAppear {
+            model.sound.music(plan.stage == .clock ? .midnight : .afterblow)
+            model.keepAwake(true, for: controller)
+            // The names were still on screen when somebody opened the Control Center.
+            if scenePhase != .active { controller.pause() }
+        }
+        .onDisappear { model.keepAwake(false, for: controller) }
+        .onChange(of: isRunning) { model.keepAwake($0, for: controller) }
         .onChange(of: scenePhase) { phase in
-            if phase != .active { controller.pause() }
+            switch phase {
+            case .active: break
+            case .background: controller.suspend()
+            default: controller.pause()
+            }
         }
         .sheet(isPresented: Binding(get: { shareImage != nil }, set: { if !$0 { shareImage = nil } })) {
             if let shareImage { ShareSheet(items: [shareImage]) }
         }
     }
+
+    private var isRunning: Bool { !controller.isPaused && controller.outcome == nil }
 
     // MARK: Lessons
 
@@ -50,7 +63,7 @@ struct FightScreen: View {
                 VStack(alignment: .leading, spacing: 3) {
                     PixelText("Lesson \(controller.lessonNumber + 1) of \(Lesson.all.count) · \(lesson.title)",
                               scale: 1.5, color: Theme.gold)
-                    PixelText(lesson.hint, scale: 2, width: 330)
+                    PixelText(controller.hint ?? lesson.hint, scale: 2, width: 330)
                     #if targetEnvironment(macCatalyst)
                     PixelText("Keys: A D walk · W jump · J light · H guard · L special · U echo · I surge",
                               scale: 1, color: Theme.muted)
@@ -96,7 +109,10 @@ struct FightScreen: View {
                             controller.toggleDummy()
                         }
                     }
-                    MenuButton(title: "Quit", width: 200) { leave() }
+                    MenuButton(title: "Quit", width: 200) { model.leave(controller.session) }
+                    if isNight {
+                        PixelText("Your health stays as it is now.", scale: 1.5, color: Theme.muted, width: 200, alignment: .center)
+                    }
                     HStack(spacing: 7) {
                         smallToggle("Sound", model.profile.settings.sound) { model.update { $0.settings.sound.toggle() } }
                         smallToggle("Music", model.profile.settings.music) { model.update { $0.settings.music.toggle() } }
@@ -127,28 +143,22 @@ struct FightScreen: View {
         .buttonStyle(PixelButtonStyle())
     }
 
-    private func leave() {
-        switch plan.kind {
-        case .story: model.go(.story, .back)
-        case .freestyle, .training, .watch: model.go(.freestyle, .back)
-        case .daily: model.go(.daily, .back)
-        case .night: model.go(.night, .back)
-        }
-    }
-
     private var isNight: Bool { if case .night = plan.kind { true } else { false } }
 
     // MARK: Result
 
     private func results(_ outcome: Outcome) -> some View {
         GeometryReader { proxy in
-            results(outcome, narrow: proxy.size.width < 700)
+            results(outcome, in: proxy.size)
                 .frame(width: proxy.size.width, height: proxy.size.height)
         }
     }
 
-    private func results(_ outcome: Outcome, narrow: Bool) -> some View {
+    private func results(_ outcome: Outcome, in size: CGSize) -> some View {
+        let narrow = size.width < 700
         let portrait: CGFloat = narrow ? 1.25 : 2
+        // Between the two faces.
+        let room = min(430, size.width - portrait * 128 - (narrow ? 48 : 64))
         return ZStack {
             Theme.night.color.opacity(0.72).ignoresSafeArea()
             HStack(spacing: narrow ? 12 : 20) {
@@ -158,9 +168,18 @@ struct FightScreen: View {
                     PixelText(headline(outcome), scale: 4, color: outcome.won || plan.kind == .watch ? Theme.gold : Theme.rose,
                               outline: Theme.night)
                     PixelText("\(outcome.winner.spec.name) beats \(outcome.loser.spec.short)", scale: 1.5, color: Theme.muted)
-                    if plan.kind != .watch {
+                    if let advice = outcome.advice {
+                        PixelText(advice, scale: 1.5, width: room - 24, alignment: .center)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .pixelPanel(Theme.night, border: Theme.gold, opacity: 0.88)
+                            .accessibilityIdentifier("Advice")
+                    } else if plan.kind != .watch {
                         PixelText("Best combo \(outcome.record.bestCombo) · Echo hits \(outcome.record.echoHits) · Surges \(outcome.record.surges)",
-                                  scale: narrow ? 1 : 1.5)
+                                  scale: 1.5, width: room, alignment: .center)
+                    }
+                    if let relief = outcome.relief {
+                        PixelText(relief, scale: 1.5, color: Theme.leaf, width: room, alignment: .center)
                     }
                     if let score = outcome.score {
                         PixelText("\(score) points\(outcome.isNewBest ? " · New best" : "")", scale: 2, color: Theme.cyan)
@@ -205,7 +224,21 @@ struct FightScreen: View {
                     action("Try again", primary: true) { model.rematch(plan) }
                     action("Chapters") { model.go(.story, .back) }
                 }
-            case .freestyle, .training, .watch:
+            case .freestyle:
+                VStack(spacing: 8) {
+                    HStack(spacing: 8) {
+                        action("Rematch", primary: true) { model.rematch(plan) }
+                        // A rival who is no match for the player, or the other way round.
+                        if let skill = outcome.won ? plan.skill.harder : plan.skill.easier {
+                            action("Try \(skill.title)") { model.rematch(plan, skill: skill) }
+                        }
+                    }
+                    HStack(spacing: 8) {
+                        action("Fighters") { model.go(.freestyle, .back) }
+                        action("Menu") { model.go(.title, .back) }
+                    }
+                }
+            case .training, .watch:
                 action("Rematch", primary: true) { model.rematch(plan) }
                 action("Fighters") { model.go(.freestyle, .back) }
                 action("Menu") { model.go(.title, .back) }

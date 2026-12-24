@@ -71,6 +71,11 @@ public enum StoryDifficulty: String, Sendable, Codable, CaseIterable {
         case .tough: 1
         }
     }
+
+    /// Whether one more defeat has made the rival weaker, so that the player can be told.
+    public func tires(_ usual: Double, losses: Int) -> Bool {
+        losses > 0 && vigor(usual, losses: losses) < vigor(usual, losses: losses - 1)
+    }
 }
 
 public enum Story {

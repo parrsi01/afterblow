@@ -193,10 +193,11 @@ final class FightHUD: SKNode {
     }
 
     func isPauseButton(_ point: CGPoint) -> Bool {
-        pauseFrame.contains(point)
+        !pause.isHidden && pauseFrame.contains(point)
     }
 
-    var pauseTarget: CGRect { pauseFrame }
+    /// Where the pause button is, as long as there is one.
+    var pauseTarget: CGRect? { controller.session.isDecided ? nil : pauseFrame }
 
     // MARK: Words
 
@@ -365,6 +366,7 @@ final class FightHUD: SKNode {
     // MARK: Values
 
     func update(_ match: Match) {
+        pause.isHidden = controller.session.isDecided
         for (index, pieces) in sides.enumerated() {
             let fighter = match.fighters[index]
             let share = CGFloat(max(0, fighter.health / fighter.maxHealth))

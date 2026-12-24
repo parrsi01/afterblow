@@ -23,6 +23,7 @@ final class Textures {
         case portrait(FighterID, ColorSet, size: Int, fierce: Bool)
         case text(String, size: Int, color: Tint, outline: Bool)
         case disc(radius: Int, fill: Tint, edge: Tint, level: Int)
+        case icon(ControlArt.Icon, color: Tint, dot: Int)
         case fill(Tint, height: Int)
         case frame(width: Int, height: Int, edge: Tint)
         case glow(radius: Int, color: Tint)
@@ -257,7 +258,9 @@ final class Textures {
         case .text(let string, let size, let color, let outline):
             return PixelFont.fine(string, size: size, color: color, shadow: Theme.shadow, outline: outline ? Theme.night : nil)
         case .disc(let radius, let fill, let edge, let level):
-            return disc(radius: radius, fill: fill, edge: edge, level: level)
+            return ControlArt.disc(radius: radius, fill: fill, edge: edge, level: level)
+        case .icon(let icon, let color, let dot):
+            return ControlArt.icon(icon, color: color, dot: dot)
         case .fill(let tint, let height):
             var image = PixelImage(width: 4, height: height)
             for y in 0..<height {
@@ -287,32 +290,6 @@ final class Textures {
                 if rim == 0 || near + high == 2 { image[x, y] = Tint(0x0A0618) } else if rim < 3 || near + high < 6 {
                     image[x, y] = y < height / 2 ? edge.mixed(with: Tint(0xFFFFFF), 0.35) : edge.mixed(with: Tint(0x140A28), 0.35)
                 } else { image[x, y] = Tint(0x160E2C, alpha: 235) }
-            }
-        }
-        return image
-    }
-
-    /// A round button: a bright ring, a glassy middle and a fill that rises with `level` of 16.
-    private static func disc(radius: Int, fill: Tint, edge: Tint, level: Int) -> PixelImage {
-        let size = radius * 2 + 1
-        var image = PixelImage(width: size, height: size)
-        let surface = size - size * level / 16
-        for y in 0..<size {
-            for x in 0..<size {
-                let dx = Double(x - radius), dy = Double(y - radius)
-                let distance = (dx * dx + dy * dy).squareRoot()
-                guard distance <= Double(radius) + 0.3 else { continue }
-                let share = Double(y) / Double(size)
-                if distance > Double(radius) - 1.2 {
-                    image[x, y] = Tint(0x0A0618, alpha: 220)
-                } else if distance > Double(radius) - 4.4 {
-                    image[x, y] = edge.mixed(with: share < 0.5 ? Tint(0xFFFFFF) : Tint(0x140A28), abs(0.5 - share) * 0.9)
-                } else {
-                    var color = level > 0 && y >= surface
-                        ? edge.mixed(with: Tint(0xFFFFFF), y < surface + 2 ? 0.6 : 0.12 * (1 - share)) : fill.mixed(with: Tint(0xFFFFFF), max(0, 0.22 - share * 0.5))
-                    color.a = level > 0 && y >= surface ? 178 : fill.a
-                    image[x, y] = color
-                }
             }
         }
         return image

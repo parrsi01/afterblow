@@ -10,7 +10,10 @@ import Foundation
 final class FightController: ObservableObject {
     @Published private(set) var lesson: Lesson?
     @Published private(set) var lessonNumber = 0
+    @Published private(set) var hint: String?
     @Published private(set) var isPaused = false
+    /// Somebody has won, and nothing can change that anymore: no pause, no way out.
+    @Published private(set) var isDecided = false
     @Published private(set) var outcome: Outcome?
     @Published private(set) var dummyFightsBack = false
 
@@ -18,7 +21,8 @@ final class FightController: ObservableObject {
     let input = FightInput()
     private(set) var session: FightSession
     private weak var model: AppModel?
-    /// Ticks since the match ended, to let the winner take a bow.
+    /// What came of it. It is on record at once, and shown after the winner has taken a bow.
+    private var result: Outcome?
     private var endTicks = 0
 
     init(plan: FightPlan, teaching: Bool, model: AppModel) {
@@ -26,6 +30,7 @@ final class FightController: ObservableObject {
         self.model = model
         session = FightSession(plan: plan, teaching: teaching)
         lesson = session.lesson
+        hint = session.hint
     }
 
     var isWatching: Bool { plan.kind == .watch }
@@ -41,17 +46,36 @@ final class FightController: ObservableObject {
             if lesson != nil { model?.sound.play(.confirm) }
             lesson = session.lesson
             lessonNumber = session.lessons?.index ?? 0
+            if lesson == nil { model?.update { $0.seenLessons = true } }
         }
-        if session.isOver, outcome == nil, let model {
+        if session.hint != hint { hint = session.hint }
+        if session.isDecided != isDecided { isDecided = session.isDecided }
+        if session.isOver, outcome == nil {
+            record()
             endTicks += 1
-            if endTicks == 100 {
-                let result = model.finished(session)
-                model.sound.play(result.won || isWatching ? .victory : .defeat)
-                if result.won { model.haptics.play(.success) }
-                outcome = result
-            }
+            if endTicks == 100 { show() }
         }
         return events
+    }
+
+    private func record() {
+        if result == nil { result = model?.finished(session) }
+    }
+
+    private func show() {
+        guard let model, let result else { return }
+        model.sound.play(result.won || isWatching ? .victory : .defeat)
+        if result.won { model.haptics.play(.success) }
+        outcome = result
+    }
+
+    /// The game goes to the background, and perhaps it never comes back. A fight waits; one
+    /// that has been decided goes on record now.
+    func suspend() {
+        guard session.isDecided else { return pause() }
+        // The rest is falling over and cheering: a few seconds at the most.
+        for _ in 0..<1200 where !session.isOver { session.advance([]) }
+        if session.isOver { record() }
     }
 
     /// What no tick reports: the round that is already starting. Call once.
@@ -62,7 +86,7 @@ final class FightController: ObservableObject {
     }
 
     func pause() {
-        guard outcome == nil, !isPaused else { return }
+        guard !session.isDecided, !isPaused else { return }
         input.reset()
         isPaused = true
     }
@@ -75,6 +99,8 @@ final class FightController: ObservableObject {
     func skipLessons() {
         session.skipLessons()
         lesson = nil
+        hint = nil
+        model?.update { $0.seenLessons = true }
     }
 
     func toggleDummy() {

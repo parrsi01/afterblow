@@ -140,12 +140,12 @@ struct FighterSpriteView: View {
     }
 
     private func pose(at date: Date) -> PoseKey {
-        if model.profile.settings.reducedMotion { return PoseKey(.idle) }
+        if model.settings.reducedMotion { return PoseKey(.idle) }
         return routine.pose(at: Int(max(0, date.timeIntervalSince(start)) * 60))
     }
 
     private func phase(at date: Date) -> Int {
-        guard let echo, !model.profile.settings.reducedMotion else { return 0 }
+        guard let echo, !model.settings.reducedMotion else { return 0 }
         return Int(date.timeIntervalSinceReferenceDate * 15) % echo.phases
     }
 }
@@ -376,7 +376,7 @@ struct ChoiceRow<Value: Hashable>: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            PixelText(label, scale: 1.5, color: Theme.muted)
+            PixelText(label, scale: 1.5, outline: Theme.night)
                 .frame(width: labelWidth, alignment: .leading)
             ForEach(choices, id: \.0) { value, title in
                 Button {
@@ -402,6 +402,8 @@ struct CycleRow<Value: Hashable>: View {
     let choices: [(Value, String)]
     let selection: Value
     var labelWidth: CGFloat = 96
+    /// Right on a stage instead of on a panel, where words need an edge.
+    var isOnStage = false
     let choose: (Value) -> Void
 
     private var current: String {
@@ -410,7 +412,7 @@ struct CycleRow<Value: Hashable>: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            PixelText(label, scale: 1.5, color: Theme.muted)
+            PixelText(label, scale: 1.5, color: isOnStage ? Theme.ink : Theme.muted, outline: isOnStage ? Theme.night : nil)
                 .frame(width: labelWidth, alignment: .leading)
             Button {
                 let index = choices.firstIndex { $0.0 == selection } ?? -1

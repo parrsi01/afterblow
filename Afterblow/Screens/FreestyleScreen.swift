@@ -48,7 +48,7 @@ struct FreestyleScreen: View {
             if let opponent = choice.opponent, !model.availableFighters.contains(opponent) { choice.opponent = nil }
         }
         .task(id: choice.stage) {
-            guard choice.stage == nil, !model.profile.settings.reducedMotion else { return }
+            guard choice.stage == nil, !model.settings.reducedMotion else { return }
             while !Task.isCancelled {
                 await Task.pause(2.4)
                 withAnimation(.easeInOut(duration: 0.4)) { shuffle += 1 }

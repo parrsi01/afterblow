@@ -24,6 +24,8 @@ indirect enum Screen: Equatable {
 struct Conversation: Equatable {
     enum Next: Equatable {
         case fight(FightPlan)
+        /// On to the words before this chapter.
+        case chapter(Int)
         case story
         case epilogue
         case title
@@ -51,6 +53,10 @@ struct Outcome: Equatable {
     var isNewBest = false
     /// What was just earned.
     var unlocked: [String] = []
+    /// After a defeat: the one thing that would have helped most.
+    var advice: String?
+    /// The rival is easier to beat next time, and why.
+    var relief: String?
 }
 
 extension Screen {

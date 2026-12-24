@@ -117,7 +117,7 @@ struct DialogueScreen: View {
     }
 
     private func type() async {
-        revealed = model.profile.settings.reducedMotion ? line.text.count : 0
+        revealed = model.settings.reducedMotion ? line.text.count : 0
         while revealed < line.text.count {
             await Task.pause(0.022)
             if Task.isCancelled { return }

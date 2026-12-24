@@ -42,6 +42,8 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     /// Defeats in a row in a chapter. Its rival gets tired: see `StoryDifficulty.vigor`.
     public private(set) var chapterLosses: [Int: Int] = [:]
     public var seenPrologue = false
+    /// Did the lessons, or skipped them. Whoever loses the first fight is not taught again.
+    public var seenLessons = false
     public var records: [String: FighterRecord] = [:]
     public var matches = 0
     public var wins = 0
@@ -74,6 +76,7 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         completedChapters = values.value(.completedChapters, or: [])
         chapterLosses = values.value(.chapterLosses, or: [:])
         seenPrologue = values.value(.seenPrologue, or: false)
+        seenLessons = values.value(.seenLessons, or: false)
         records = values.value(.records, or: [:])
         matches = values.value(.matches, or: 0)
         wins = values.value(.wins, or: 0)

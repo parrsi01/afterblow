@@ -25,6 +25,9 @@ final class FightScene: SKScene {
 
     /// Where the floor is, in pixels above the bottom edge.
     private var floorY: CGFloat = 67
+    /// How far to the right of the fight the camera stays, in pixels: the buttons take up more
+    /// room than the stick, and the fight belongs between the two.
+    private var lean = 0
 
     /// Nodes for the director's props, used again every frame.
     private var pool: [SKSpriteNode] = []
@@ -108,7 +111,7 @@ final class FightScene: SKScene {
     /// What can be touched, in points of the view and from its top left corner.
     func targets(in view: CGSize) -> [(name: String, frame: CGRect)] {
         let k = view.width / size.width * 2
-        let all = [("Pause", hud.pauseTarget)] + (controls.isHidden ? [] : controls.targets)
+        let all = (hud.pauseTarget.map { [("Pause", $0)] } ?? []) + (controls.isHidden ? [] : controls.targets)
         return all.map { name, frame in
             (name, CGRect(x: frame.minX * k, y: view.height - frame.maxY * k, width: frame.width * k, height: frame.height * k))
         }
@@ -120,6 +123,8 @@ final class FightScene: SKScene {
         let units = CGSize(width: size.width / 2, height: size.height / 2)
         hud.layout(size: units, insets: insets)
         controls.layout(size: units, insets: insets)
+        // A unit is two pixels, so the sum of both edges is the middle between them.
+        lean = controls.isHidden ? 0 : Int((size.width / 2 - controls.clear.left - controls.clear.right).rounded())
         for cover in [dusk, glare] {
             cover.size = CGSize(width: size.width + 64, height: size.height + 64)
             cover.position = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -146,7 +151,7 @@ final class FightScene: SKScene {
             accumulator -= 1.0 / 60
             steps += 1
             let events = controller.tick()
-            director.advance(controller.session.match, view: (Int(size.width), Int(size.height)))
+            director.advance(controller.session.match, view: (Int(size.width), Int(size.height)), lean: lean)
             hear(events)
             hud.tick()
         }
@@ -176,7 +181,16 @@ final class FightScene: SKScene {
         placeProps(match)
         placeCovers(match)
         hud.update(match)
-        controls.update(match)
+        controls.update(match, bodies: controls.isHidden ? [] : bodies(match))
+    }
+
+    /// Where the two fighters are on the screen, in the units of the buttons.
+    private func bodies(_ match: Match) -> [CGRect] {
+        match.fighters.map { fighter in
+            let x = size.width / 2 + CGFloat((fighter.x - director.camera) * ArtScale.density)
+            let y = floorY + CGFloat(fighter.y * ArtScale.density)
+            return CGRect(x: x / 2 - 13, y: y / 2, width: 26, height: 78)
+        }
     }
 
     private func placeStage() {

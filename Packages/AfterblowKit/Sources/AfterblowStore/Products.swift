@@ -74,7 +74,7 @@ public enum ProductID: String, Sendable, Hashable, CaseIterable {
         case .ink: "Straight off the page: black, white and one red. All 20 fighters."
         case .candy: "Pink, mint and no mercy. All 20 fighters."
         case .phosphor: "As if the arcade had only green to spare. All 20 fighters."
-        case .echoes: "Four more things your last three seconds can be made of: Ember, Prism, Static and Void."
+        case .echoes: "Your last three seconds, made of Ember, Prism, Static or Void."
         }
     }
 }

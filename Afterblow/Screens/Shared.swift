@@ -11,16 +11,17 @@ struct MenuButton: View {
     var centered = false
     var width: CGFloat = 210
     var height: CGFloat = 38
+    var scale: CGFloat = 2
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if centered { Spacer(minLength: 0) }
-                PixelText(title, scale: 2, color: primary ? Theme.night : Theme.ink, shadow: primary ? nil : Theme.shadow)
+                PixelText(title, scale: scale, color: primary ? Theme.night : Theme.ink, shadow: primary ? nil : Theme.shadow)
                 Spacer(minLength: centered ? 0 : 4)
                 if let detail {
-                    PixelText(detail, scale: 1, color: primary ? Theme.night : Theme.muted, shadow: nil)
+                    PixelText(detail, scale: 1.5, color: primary ? Theme.night : Theme.muted, shadow: nil)
                 }
             }
             .padding(.horizontal, 14)

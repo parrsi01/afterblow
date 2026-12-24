@@ -11,6 +11,9 @@ public enum Skill: Int, Sendable, CaseIterable, Codable {
         }
     }
 
+    public var harder: Skill? { Skill(rawValue: rawValue + 1) }
+    public var easier: Skill? { Skill(rawValue: rawValue - 1) }
+
     /// Ticks before it notices what the opponent started.
     var reaction: Int { [24, 16, 10, 6][rawValue] }
     /// Chance of dealing with a threat it noticed.

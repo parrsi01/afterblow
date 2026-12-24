@@ -23,8 +23,8 @@ struct VersusScreen: View {
                             .offset(x: arrived ? 0 : -proxy.size.width / 2)
                         VStack(spacing: 6) {
                             PixelText("VS", scale: compact ? 4 : 5, color: Theme.ember, outline: Theme.night)
-                            PixelText(plan.stage.title, scale: 1.5, color: Theme.muted, width: 140, alignment: .center)
-                            PixelText("\(plan.skill.title) opponent", scale: 1.5, color: Theme.muted, width: 140,
+                            PixelText(plan.stage.title, scale: 1.5, outline: Theme.night, width: 140, alignment: .center)
+                            PixelText("\(plan.skill.title) rival", scale: 1.5, outline: Theme.night, width: 140,
                                       alignment: .center)
                                 .opacity(plan.kind == .watch ? 0 : 1)
                         }
@@ -33,7 +33,7 @@ struct VersusScreen: View {
                         card(side: 1, compact: compact)
                             .offset(x: arrived ? 0 : proxy.size.width / 2)
                     }
-                    PixelText(isReady ? "Tap to fight" : "Getting ready…", scale: 1.5, color: Theme.cyan)
+                    PixelText(isReady ? "Tap to fight" : "Getting ready…", scale: 1.5, color: Theme.cyan, outline: Theme.night)
                 }
                 .padding(.vertical, 8)
             }
@@ -41,7 +41,7 @@ struct VersusScreen: View {
             .onTapGesture { if isReady { start() } }
         }
         .onAppear {
-            withAnimation(.easeOut(duration: model.profile.settings.reducedMotion ? 0 : 0.35)) { arrived = true }
+            withAnimation(.easeOut(duration: model.settings.reducedMotion ? 0 : 0.35)) { arrived = true }
         }
         .task {
             await model.textures.prepare(plan)
@@ -72,11 +72,11 @@ struct VersusScreen: View {
             PortraitFrame(fighter: id, scale: compact ? 2 : 2.5, colors: colors, expression: .fierce)
                 .scaleEffect(x: side == 0 ? 1 : -1, y: 1)
             PixelText(spec.name, scale: 2, outline: Theme.night)
-            PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(id, colors: colors)))
-            VStack(spacing: 2) {
-                PixelText(spec.special.name, scale: 1, color: Theme.muted)
-                PixelText(spec.downSpecial.name, scale: 1, color: Theme.muted)
-                PixelText(spec.superMove.name, scale: 1, color: Theme.gold)
+            PixelText(spec.title, scale: 1.5, color: Tint(FighterArt.accent(id, colors: colors)), outline: Theme.night)
+            VStack(spacing: 1) {
+                PixelText(spec.special.name, scale: 1.5, outline: Theme.night)
+                PixelText(spec.downSpecial.name, scale: 1.5, outline: Theme.night)
+                PixelText(spec.superMove.name, scale: 1.5, color: Theme.gold, outline: Theme.night)
             }
         }
         .frame(width: 180)

@@ -23,32 +23,63 @@ struct ShopScreen: View {
 
     private var store: StoreModel { model.store }
 
+    /// How the screen is shared out. On the narrowest phones the words get the whole width of
+    /// the offer, with the buttons below instead of beside them.
+    private struct Plan {
+        let isNarrow: Bool
+        let shelf: CGFloat, room: CGFloat
+        /// The offer: its height, how wide its words can be, and its buttons.
+        let offer: CGFloat, words: CGFloat, button: CGFloat
+        /// What the bar, the offer and the last line leave for the fitting room.
+        let window: CGFloat
+
+        init(_ size: CGSize) {
+            isNarrow = size.width < 640
+            shelf = isNarrow ? 200 : min(264, max(204, (size.width - 28) * 0.34)).rounded()
+            room = size.width - 40 - shelf
+            button = 152
+            words = isNarrow ? room - 20 : room - 30 - button
+            offer = isNarrow ? 118 : 86
+            window = max(84, size.height - 102 - offer)
+        }
+    }
+
     var body: some View {
         GeometryReader { proxy in
-            let shelf = min(264, max(204, (proxy.size.width - 28) * 0.34)).rounded()
-            let room = proxy.size.width - 28 - shelf - 12
+            let plan = Plan(proxy.size)
             ZStack {
                 Backdrop(stage: .fair, dim: 0.72)
                 VStack(alignment: .leading, spacing: 7) {
                     MenuBar(title: "Shop", back: leave) { extras }
                     HStack(alignment: .top, spacing: 12) {
                         VStack(alignment: .leading, spacing: 7) {
-                            // What the bar, the offer and the last line leave.
-                            fittingRoom(CGSize(width: room, height: max(96, proxy.size.height - 184)))
-                            offer(width: room)
+                            fittingRoom(CGSize(width: plan.room, height: plan.window))
+                            offer(plan)
                         }
-                        shelves(width: shelf, height: proxy.size.height - 72)
+                        shelves(width: plan.shelf, height: plan.window + plan.offer + 7)
                     }
-                    PixelText("Paid once, yours for good. Only looks: nothing here makes a fighter stronger.", scale: 1.5,
-                              color: Theme.muted, width: proxy.size.width - 28)
+                    PixelText(plan.isNarrow ? "Paid once, yours for good. Only looks, never strength."
+                                : "Paid once, yours for good. Only looks: nothing here makes a fighter stronger.",
+                              scale: 1.5, outline: Theme.night)
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
             }
         }
-        .onAppear { fighter = model.shownFighter }
+        .onAppear {
+            fighter = model.shownFighter
+            choose()
+        }
         .onDisappear { store.notice = nil }
         .onChange(of: store.notice) { notice in celebrate(notice) }
+        .onChange(of: store.availability) { _ in choose() }
+    }
+
+    private var onShelf: [ProductID] { ProductID.allCases.filter(store.isOnShelf) }
+
+    /// Something that is not on sale cannot be what is on show.
+    private func choose() {
+        if !store.isOnShelf(product), let first = onShelf.first { product = first }
     }
 
     private func leave() { model.go(back, .back) }
@@ -93,9 +124,9 @@ struct ShopScreen: View {
     // MARK: The shelves
 
     private func shelves(width: CGFloat, height: CGFloat) -> some View {
-        let all = ProductID.allCases
+        let all = onShelf
         let gap: CGFloat = 5
-        let row = max(40, ((height - gap * CGFloat(all.count - 1)) / CGFloat(all.count)).rounded(.down))
+        let row = min(56, max(40, ((height - gap * CGFloat(all.count - 1)) / CGFloat(max(1, all.count))).rounded(.down)))
         return ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: gap) {
                 ForEach(all, id: \.self) { id in card(id, width: width, height: row) }
@@ -172,7 +203,7 @@ struct ShopScreen: View {
 
     /// Which of several things is on show. Premium goes through all it has.
     private func shown(at date: Date) -> Look {
-        let turn = model.profile.settings.reducedMotion ? 0 : Int(date.timeIntervalSinceReferenceDate / Self.turn)
+        let turn = model.settings.reducedMotion ? 0 : Int(date.timeIntervalSinceReferenceDate / Self.turn)
         let own = model.look(of: fighter)
         return Look(
             colors: sets.isEmpty ? own.colors : sets[turn % sets.count],
@@ -182,10 +213,11 @@ struct ShopScreen: View {
     private static let turn = 2.6
 
     private func fittingRoom(_ size: CGSize) -> some View {
-        // The faces take the right side, five in a row.
+        // The faces take the right side, five in a row. Too small to tap, they are left out.
         let gap: CGFloat = 3
         let tile = min(((size.height - 14 - gap * 3) / 4).rounded(.down), ((size.width * 0.52 - gap * 4) / 5).rounded(.down), 40)
-        let faces = tile * 5 + gap * 4
+        let hasFaces = tile >= 20
+        let faces = hasFaces ? tile * 5 + gap * 4 : 0
         let scale: CGFloat = size.height > 170 ? 1.75 : size.height > 130 ? 1.5 : 1
         return StageWindow(stage: .clock, size: size, scale: scale) {
             TimelineView(.periodic(from: Date(timeIntervalSinceReferenceDate: 0), by: Self.turn)) { timeline in
@@ -204,7 +236,9 @@ struct ShopScreen: View {
             }
             .offset(x: -(faces + 8) / 2 + 12 * scale)
         }
-        .overlay(alignment: .trailing) { everybody(tile: tile, gap: gap).padding(.trailing, 8) }
+        .overlay(alignment: .trailing) {
+            if hasFaces { everybody(tile: tile, gap: gap).padding(.trailing, 8) }
+        }
         .overlay(alignment: .topLeading) { styles.padding(7) }
     }
 
@@ -268,55 +302,67 @@ struct ShopScreen: View {
 
     // MARK: The offer
 
-    private func offer(width: CGFloat) -> some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 4) {
-                PixelText(product.name, scale: 2, color: Theme.gold)
-                if let notice = store.notice {
-                    PixelText(words(for: notice), scale: 1.5, color: tone(of: notice), width: width - 206)
-                } else {
-                    PixelText(product.pitch, scale: 1.5, width: width - 206)
+    private func offer(_ plan: Plan) -> some View {
+        Group {
+            if plan.isNarrow {
+                VStack(alignment: .leading, spacing: 4) {
+                    pitch(width: plan.words)
+                    Spacer(minLength: 0)
+                    HStack(spacing: 6) { actions(plan.button) }
+                }
+                .padding(.vertical, 8)
+            } else {
+                HStack(alignment: .center, spacing: 10) {
+                    pitch(width: plan.words)
+                    Spacer(minLength: 0)
+                    VStack(spacing: 5) { actions(plan.button) }
                 }
             }
-            Spacer(minLength: 0)
-            actions.frame(width: 172)
         }
         .padding(.horizontal, 10)
-        .frame(width: width, height: 82)
+        .frame(width: plan.room, height: plan.offer, alignment: .leading)
         .pixelPanel(opacity: 0.9)
     }
 
-    @ViewBuilder
-    private var actions: some View {
-        if store.entitlements.has(product) {
-            wearing
-        } else if store.waiting.contains(product) {
-            PixelText("Waiting for approval", scale: 1.5, color: Theme.muted, width: 160, alignment: .center)
-        } else if !store.entitlements.canBuy(product) {
-            PixelText("You have everything in it.", scale: 1.5, color: Theme.leaf, width: 160, alignment: .center)
-        } else if let price = store.price(of: product) {
-            VStack(spacing: 4) {
-                buy(price)
-                if model.hasBorrowed(product) {
-                    borrowed
-                } else if model.canBorrow(product) {
-                    borrow
-                }
-            }
-        } else if store.availability == .loading {
-            PixelText("Asking the App Store…", scale: 1.5, color: Theme.muted, width: 160, alignment: .center)
-        } else {
-            VStack(spacing: 5) {
-                PixelText("No answer from the App Store", scale: 1, color: Theme.muted)
-                MenuButton(title: "Try again", centered: true, width: 160, height: 32) {
-                    model.click()
-                    Task { await store.loadProducts() }
-                }
+    private func pitch(width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let notice = store.notice {
+                PixelText(words(for: notice), scale: 1.5, color: tone(of: notice), width: width)
+            } else {
+                PixelText(product.name, scale: 2, color: Theme.gold)
+                PixelText(product.pitch, scale: 1.5, width: width)
             }
         }
     }
 
-    private func buy(_ price: String) -> some View {
+    /// One or two buttons, or a word about why there is none.
+    @ViewBuilder
+    private func actions(_ width: CGFloat) -> some View {
+        if store.entitlements.has(product) {
+            wearing(width)
+        } else if store.waiting.contains(product) {
+            PixelText("Waiting for approval", scale: 1.5, color: Theme.muted, width: width, alignment: .center)
+        } else if !store.entitlements.canBuy(product) {
+            PixelText("You have everything in it.", scale: 1.5, color: Theme.leaf, width: width, alignment: .center)
+        } else if let price = store.price(of: product) {
+            buy(price, width: width)
+            if model.hasBorrowed(product) {
+                borrowed(width)
+            } else if model.canBorrow(product) {
+                borrow(width)
+            }
+        } else if store.availability == .loading {
+            PixelText("Asking the App Store…", scale: 1.5, color: Theme.muted, width: width, alignment: .center)
+        } else {
+            PixelText("No answer from the App Store", scale: 1.5, color: Theme.muted, width: width, alignment: .center)
+            MenuButton(title: "Try again", centered: true, width: width, height: 30, scale: 1.5) {
+                model.click()
+                Task { await store.loadProducts() }
+            }
+        }
+    }
+
+    private func buy(_ price: String, width: CGFloat) -> some View {
         let isBuying = store.activity == .purchasing(product)
         return Button {
             model.click(.confirm)
@@ -330,7 +376,7 @@ struct ShopScreen: View {
                     PriceText(price: price, scale: 2, color: Theme.night, shadow: nil)
                 }
             }
-            .frame(width: 168, height: 42)
+            .frame(width: width, height: 36)
         }
         .buttonStyle(PixelButtonStyle(fill: Theme.gold))
         .disabled(store.activity != nil)
@@ -340,7 +386,7 @@ struct ShopScreen: View {
 
     // MARK: For a day
 
-    private var borrow: some View {
+    private func borrow(_ width: CGFloat) -> some View {
         Button {
             Task { await model.borrow(product) }
         } label: {
@@ -348,7 +394,7 @@ struct ShopScreen: View {
                 PixelText("Wear it today", scale: 1.5)
                 PixelText("Watch an ad", scale: 1, color: Theme.gold)
             }
-            .frame(width: 168, height: 32)
+            .frame(width: width, height: 34)
         }
         .buttonStyle(PixelButtonStyle())
         .accessibilityLabel("Watch an ad to wear \(product.name) today")
@@ -356,7 +402,7 @@ struct ShopScreen: View {
     }
 
     /// Theirs until midnight, and put on like anything else.
-    private var borrowed: some View {
+    private func borrowed(_ width: CGFloat) -> some View {
         let set = sets.first
         let isOn = set.map { model.look(of: fighter).colors == $0 } ?? (model.profile.wardrobe.echoStyle == echo)
         return Button {
@@ -367,7 +413,7 @@ struct ShopScreen: View {
                 PixelText(isOn ? "Yours until midnight" : set == nil ? "Use \(echo.title)" : "Wear on \(fighter.spec.short)", scale: 1.5)
                 if !isOn { PixelText("Yours until midnight", scale: 1, color: Theme.leaf) }
             }
-            .frame(width: 168, height: 32)
+            .frame(width: width, height: 34)
         }
         .buttonStyle(PixelButtonStyle())
         .disabled(isOn)
@@ -377,37 +423,35 @@ struct ShopScreen: View {
 
     /// What is theirs can be put on right here.
     @ViewBuilder
-    private var wearing: some View {
+    private func wearing(_ width: CGFloat) -> some View {
         if product == .echoes {
             let isOn = model.profile.wardrobe.echoStyle == echo
-            MenuButton(title: isOn ? "In use" : "Use \(echo.title)", primary: !isOn, centered: true, width: 168, height: 38) {
+            MenuButton(title: isOn ? "In use" : "Use \(echo.title)", primary: !isOn, centered: true, width: width, height: 34, scale: 1.5) {
                 model.click(.confirm)
                 model.wear(echo)
             }
             .disabled(isOn)
         } else if product == .premium {
-            MenuButton(title: "Pick and wear", primary: true, centered: true, width: 168, height: 38) {
+            MenuButton(title: "Pick and wear", primary: true, centered: true, width: width, height: 34, scale: 1.5) {
                 model.shownFighter = fighter
                 model.go(.fighters, .confirm)
             }
         } else if let set = sets.first {
             let everybody = FighterID.allCases
             let mine = model.look(of: fighter).colors == set, all = everybody.allSatisfy { model.look(of: $0).colors == set }
-            VStack(spacing: 5) {
-                MenuButton(title: mine ? "\(fighter.spec.short) wears it" : "Wear on \(fighter.spec.short)", primary: !mine, centered: true,
-                           width: 168, height: 32) {
-                    model.click(.confirm)
-                    model.wear(set, on: [fighter])
-                }
-                .disabled(mine)
-                .accessibilityIdentifier("Wear")
-                MenuButton(title: all ? "All wear it" : "On everybody", centered: true, width: 168, height: 32) {
-                    model.click(.confirm)
-                    model.wear(set, on: everybody)
-                }
-                .disabled(all)
-                .accessibilityIdentifier("Wear everywhere")
+            MenuButton(title: mine ? "\(fighter.spec.short) wears it" : "Wear on \(fighter.spec.short)", primary: !mine, centered: true,
+                       width: width, height: 32, scale: 1.5) {
+                model.click(.confirm)
+                model.wear(set, on: [fighter])
             }
+            .disabled(mine)
+            .accessibilityIdentifier("Wear")
+            MenuButton(title: all ? "All wear it" : "On everybody", centered: true, width: width, height: 32, scale: 1.5) {
+                model.click(.confirm)
+                model.wear(set, on: everybody)
+            }
+            .disabled(all)
+            .accessibilityIdentifier("Wear everywhere")
         }
     }
 
@@ -424,6 +468,8 @@ struct ShopScreen: View {
         case .failed(.offline): "The App Store does not answer. Check the connection and try again."
         case .failed(.notAllowed): "Purchases are switched off on this device."
         case .failed(.productMissing): "This is not on sale right now."
+        // Nothing went wrong, so the store does not even report it.
+        case .failed(.cancelled): ""
         case .failed(.unverified): "Apple could not confirm this purchase. Restore purchases may help."
         case .failed(.unknown): "That did not work. If you were charged, use Restore purchases."
         }

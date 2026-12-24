@@ -15,7 +15,7 @@ struct TitleScreen: View {
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: compact ? 4 : 7) {
                         Logo(scale: compact ? 4 : 5)
-                        PixelText("Your last three seconds fight back.", scale: 1.5, color: Theme.cyan)
+                        PixelText("Your last three seconds fight back.", scale: 1.5, color: Theme.cyan, outline: Theme.night)
                             .padding(.bottom, compact ? 0 : 6)
                         buttons(height: compact ? 32 : proxy.size.height < 390 ? 35 : 38)
                     }
@@ -66,7 +66,7 @@ struct TitleScreen: View {
     }
 
     private var nightNote: String {
-        if let night = model.profile.night { return "\(night.wins) won so far" }
+        if let night = model.profile.night { return "\(night.wins) \(night.wins == 1 ? "win" : "wins")" }
         let best = model.profile.bestNight
         return best == 0 ? "How long?" : "Best \(best)"
     }
