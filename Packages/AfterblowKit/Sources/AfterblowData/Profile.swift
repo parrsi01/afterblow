@@ -52,8 +52,14 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     public var wardrobe = Wardrobe()
     /// The night that is still going on.
     public var night: LongNight?
+    /// The night as it was before the bout that ended it, while that bout can be fought again.
+    public private(set) var fallenNight: LongNight?
+    /// Each night has one second try.
+    private var hasTriedAgain = false
     /// The most wins of any night, and of each fighter's.
     public var bestNights: [String: Int] = [:]
+    /// What is borrowed from the shop, and for which day.
+    public private(set) var dayPass: DayPass?
 
     public init() {}
 
@@ -75,7 +81,10 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         daily = values.value(.daily, or: [:])
         wardrobe = values.value(.wardrobe, or: Wardrobe())
         night = values.value(.night, or: nil)
+        fallenNight = values.value(.fallenNight, or: nil)
+        hasTriedAgain = values.value(.hasTriedAgain, or: false)
         bestNights = values.value(.bestNights, or: [:])
+        dayPass = values.value(.dayPass, or: nil)
     }
 
     public func record(of fighter: FighterID) -> FighterRecord {
@@ -113,10 +122,18 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
 
     public func bestNight(of fighter: FighterID) -> Int { bestNights[fighter.rawValue] ?? 0 }
 
+    /// A new night begins, and the one before it is over for good.
+    public mutating func startNight(as fighter: FighterID, seed: UInt64) {
+        night = LongNight(player: fighter, seed: seed)
+        fallenNight = nil
+        hasTriedAgain = false
+    }
+
     /// A bout of the night is over. Returns true if that makes it the longest one so far.
     public mutating func nightBout(won: Bool, healthLeft: Double) -> Bool {
         guard var night else { return false }
         guard won else {
+            fallenNight = hasTriedAgain ? nil : night
             self.night = nil
             return false
         }
@@ -127,12 +144,31 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         return isRecord
     }
 
+    /// Whether the bout that ended the last night can be fought once more.
+    public var canTryNightAgain: Bool { night == nil && fallenNight != nil }
+
+    /// Back to the moment before that bout: the same rival, the same health, the same dice.
+    public mutating func tryNightAgain() {
+        guard canTryNightAgain else { return }
+        night = fallenNight
+        fallenNight = nil
+        hasTriedAgain = true
+    }
+
+    // MARK: Borrowed for a day
+
+    /// `day` is today, as in `DailyBout`. The next day it is no longer theirs.
+    public mutating func borrow(_ costumes: Costumes, on day: String) { dayPass = DayPass(costumes, on: day) }
+
+    /// What is borrowed on this day, if anything is.
+    public func borrowed(on day: String) -> Costumes? { dayPass.flatMap { $0.day == day ? $0.costumes : nil } }
+
     /// Progress goes; settings stay, and so does what was picked to wear: bought things are
     /// still there, and earned ones come back once they are earned again.
     public mutating func resetProgress() {
-        let kept = (settings, wardrobe)
+        let kept = (settings, wardrobe, dayPass)
         self = PlayerProfile()
-        (settings, wardrobe) = kept
+        (settings, wardrobe, dayPass) = kept
     }
 }
 
