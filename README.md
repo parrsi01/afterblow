@@ -1,5 +1,7 @@
 # Afterblow
 
+[![Tests](https://github.com/parrsi01/afterblow/actions/workflows/tests.yml/badge.svg)](https://github.com/parrsi01/afterblow/actions/workflows/tests.yml)
+
 A pixel-art fighting game for iPhone with one new idea: your last three seconds can hit back.
 
 ![Juno calls her echo: a ghost repeats her last three seconds while she keeps fighting](docs/images/echo.gif)
@@ -33,6 +35,12 @@ fights can be painted, filmed and tested on a Linux machine without a phone.
 state. 15,200 matches of everybody against everybody take two minutes and show who is too
 strong: now 19 fighters win between 46% and 52%, and the boss 61%, as he should.
 
+**Beginners are simulated too.** One hammers every button, one only knows LIGHT, one has
+understood the lessons, and all three are far worse than any computer player. In the first
+version of the story one of the first kind won chapter 5 in 8 tries out of 100. Now it is 71,
+later rivals tire a little when somebody keeps losing, and the tests fail if the way in ever gets
+that steep again.
+
 **3D models become pixel art.** Fighters and stages are modeled by Python scripts in Blender,
 rendered in about 3,800 poses and turned into pixel drawings with outlines and a small
 palette. Eight color sets are computed from two palettes in a fraction of a millisecond, so
@@ -47,13 +55,15 @@ to wear; nothing sold changes a fight. Ads that only the player can start are bu
 way, with a pretend network; no real one is connected.
 
 **Sound without sound files.** Every effect and all three pieces of music are computed from
-simple waves when the game starts.
+simple waves when the game starts. A test mixes whole fights the way the phone does and fails
+if the sum would crackle; another one counts flashes, because more than three in a second can
+hurt people with photosensitive epilepsy.
 
 ## How it fits together
 
 ```mermaid
 flowchart TD
-    Input[Touch, keyboard] --> Session
+    Input[Touch, keyboard, game controller] --> Session
     Pilot[Computer player] --> Session
     subgraph Kit[AfterblowKit, plain Swift]
         Session[FightSession<br>story, daily, night] --> Match[Match<br>60 steps a second]
@@ -69,13 +79,13 @@ flowchart TD
 
 | Folder | Holds | Lines |
 |---|---|---|
-| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 5,800 |
-| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 7,900 |
-| `Packages/AfterblowKit/Tests/` | 116 tests, and tools that film and draw fights | 2,400 |
-| `AfterblowUITests/` | 17 tests that play the game on a simulator and take pictures | 550 |
-| `Website/` | The game's website: HTML, CSS, and the scripts that publish it | 560 |
+| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 6,300 |
+| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 8,400 |
+| `Packages/AfterblowKit/Tests/` | 151 tests, and tools that film and draw fights | 3,200 |
+| `AfterblowUITests/` | 18 tests that play the game on a simulator and take pictures | 580 |
+| `Website/` | The game's website: HTML, CSS, and the scripts that publish it | 530 |
 | `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 8,500 |
-| `Config/`, `docs/` | Build settings, StoreKit test file; purchases and store page | |
+| `Config/`, `docs/` | Build settings, StoreKit test file; what the game wants to be, purchases, store page | |
 
 ## What is in the game
 
@@ -98,15 +108,17 @@ For your own iPhone, copy `Config/Local.xcconfig.example` to `Config/Local.xccon
 your bundle identifier and team. Without a simulator the game also runs on a Mac: add
 `AFTERBLOW_MAC_PREVIEW = YES` to that file and choose My Mac (Mac Catalyst).
 
-| Action | Touch | Keyboard |
-|---|---|---|
-| Walk, jump, crouch | Stick under the left thumb | Arrows or WASD |
-| Light, heavy | LIGHT, HEAVY | J, K |
-| Special (hold down for the second one) | SPECIAL | L |
-| Guard (add down against low attacks) | GUARD | H or Space |
-| Throw | GUARD + LIGHT | H + J |
-| Echo, surge | ECHO, SURGE | U, I |
-| Pause | Button under the clock | Esc or P |
+| Action | Touch | Keyboard | Game controller |
+|---|---|---|---|
+| Walk, jump, crouch | Stick under the left thumb | Arrows or WASD | Left stick or cross |
+| Light, heavy | LIGHT, HEAVY | J, K | X, Y |
+| Special (hold down for the second one) | SPECIAL | L | A |
+| Guard (add down against low attacks) | GUARD | H or Space | Left shoulder or trigger |
+| Throw | GUARD + LIGHT | H + J | Left shoulder + X |
+| Echo, surge | ECHO, SURGE | U, I | B, right shoulder or trigger |
+| Pause | Button under the clock | Esc or P | Menu |
+
+Outside of a fight, A does what the golden button does and B goes back.
 
 ## Test it
 
@@ -116,8 +128,9 @@ your bundle identifier and team. Without a simulator the game also runs on a Mac
 | `make test-ui` | The tests that play the game: every menu, whole fights, buying in Xcode's test store |
 | `make balance` | Everybody against everybody, played by the computer |
 
-In Xcode, Product > Test does the first two. [`HANDOFF.md`](HANDOFF.md) says what was last run
-and what is still open; [`AGENTS.md`](AGENTS.md) has the rules for changing things.
+In Xcode, Product > Test does the first two, and GitHub runs the first on every pull request.
+[`HANDOFF.md`](HANDOFF.md) says what was last run and what is still open;
+[`AGENTS.md`](AGENTS.md) has the rules for changing things.
 
 ## Rights
 
