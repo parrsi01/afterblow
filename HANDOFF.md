@@ -1,6 +1,6 @@
 # Hand-off
 
-State on 23 December 2026, version 0.1.0 (1). Read `AGENTS.md` before changing things.
+State on 24 December 2026, version 0.1.0 (1). Read `AGENTS.md` before changing things.
 
 ## Done
 
@@ -22,6 +22,10 @@ Everything listed in `README.md` exists in code. Latest pass:
 - **Website:** `Website/`, plain HTML and CSS, everything on it painted by the game.
   `Website/publish.sh` puts it on a server with nginx; only the owner can log in there.
 - **Films:** `Film.swift` paints fights in any size, scripts buttons and finds good moments.
+- **Bug hunt in the engine, 24 December.** Both sides start with half an echo again (the
+  player's was empty), a draw in the Long Night no longer heals, and six smaller ones.
+  Fights from a seed run differently since then. `FuzzTests.swift` plays wild fights and
+  compares each with its mirror image; `AFTERBLOW_FUZZ=500` plays more of them.
 
 ## Checked
 
@@ -30,7 +34,8 @@ Everything listed in `README.md` exists in code. Latest pass:
 | Package tests, Swift 6.1 on Linux, 23 December | 108 of 108 pass; the 19 on-demand tools skip |
 | App compiled against Apple's SDK, Debug and Release | No errors, no warnings |
 | UI tests compiled against stand-ins for XCTest | No errors |
-| Computer against computer, 2,280 matches on Hard | 46 to 52%, the Warden 64%. Rounds 32 s, no timeouts |
+| Computer against computer, 15,200 matches on Hard (`SEEDS=40`; with 6, chance alone moves a rate by 6 points) | 46 to 52%, the Warden 61%. Rounds 32 s, one timeout |
+| Package tests again after the bug hunt, 24 December | 121 of 121 pass; the 19 on-demand tools skip |
 | Long Night played by the computer | Median wins: Easy 3, Normal 5, Hard 8, Master 9 |
 | `AfterblowUITests` on the iPhone 18 Pro simulator, 23 December 12:38 | 15 of 15 pass (15 minutes) |
 | The shop and test-store tests again at $0.99, 23 December 12:59 | Both pass |
@@ -40,10 +45,32 @@ Everything listed in `README.md` exists in code. Latest pass:
 ## Not checked yet
 
 - The code sheet (`redeemCode`) is not part of the Mac Catalyst build and no test opens it.
+- Daily Bout > Share > Save Image. The text iOS wants for it (`NSPhotoLibraryAddUsageDescription`)
+  was missing until 24 December; without it iOS may end the app. Try it on a simulator or an iPhone.
 - Nothing has run on a real iPhone. Frame rate, heat, memory in long sessions, haptics
   and the feel of the stick need one.
 - Nobody has judged the sound.
 - iOS 15 and 16: use `-olderSystem` on a current system; an old iPhone is the real test.
+
+## Known bugs
+
+Found on 24 December and not fixed yet. T: a test showed it. R: read in the app's code, not seen running.
+
+| What happens | Where | What would fix it |
+|---|---|---|
+| For five seconds after the last blow, Quit or Restart in the pause menu throws the result away (T, R) | `FightController.pause` | No pause once somebody has the rounds |
+| Leaving a Long Night bout and starting again repeats it for free (T, R) | `FightScreen.leave` | Count it as lost, after a question |
+| On Relaxed, a player as good as the Easy computer wins chapter 16 in 0 of 100 tries (T) | `StoryDifficulty`, `FightPlan.story` | Weaker rivals on Relaxed: 75% of their health and power give 41 of 100 |
+| Whoever only watches a fight sees the screen go dark (R) | `FightScreen` | `isIdleTimerDisabled` while watching |
+| A game left open overnight still shows yesterday's Daily Bout (R) | `AppModel.didBecomeActive` | Announce the change |
+| After erasing progress, a locked Warden can go into the Long Night (R) | `AppModel.resetProgress` | `shownFighter = favorite` |
+| A fight can begin behind the Control Center (R) | `FightScreen.onAppear` | Pause if the scene is not active |
+| The best score of the Daily Bout can fall after 366 days (T) | `Profile.swift`, `daily` | Never drop the best day |
+| Shop: canceling the sign-in of Restore is reported as a failure (R) | `StoreKitBackend`, `userCancelled` | Say nothing |
+| Shop: an approval that arrives during another purchase is not announced (T) | `StoreModel`, `.arrived` | Announce all but the product being bought |
+| Shop: a product tapped on the App Store page while the shop is open waits for Back (R) | `AppModel.followRequest` | Follow it in the shop too |
+| Shop: a product the App Store does not return stays on the shelf without a price (R) | `ShopScreen.actions` | Leave it out, unless it is owned |
+| Shop texts are wider than their box on phones of 667 x 375 points and less (T) | `ShopScreen` | Shorter texts there |
 
 ## Next priorities
 
