@@ -92,6 +92,8 @@ public struct Director: Sendable {
     private var struck = [false, false]
     private var traces: [[Trace]] = [[], []]
     private var cheering = 0, slow = 0, surging = 0, surgeSide = 0
+    /// How dark it gets behind a hard blow, and for how many ticks it stays that way.
+    private var gloom = (depth: 0.0, ticks: 0)
     private var shakeStrength = 0.0
     private var arcs: Set<Int> = []
     private var motes: [Mote] = []
@@ -108,7 +110,9 @@ public struct Director: Sendable {
     // MARK: Time
 
     /// Call once after every step of the match. `view` is the size of the screen in pixels.
-    public mutating func advance(_ match: Match, view: (width: Int, height: Int)) {
+    /// `lean` is how many pixels right of the fight the camera stays, so that the fight is seen
+    /// left of the middle: on a phone the buttons take up more room than the stick.
+    public mutating func advance(_ match: Match, view: (width: Int, height: Int), lean: Int = 0) {
         stageTick &+= 1
         cheering = max(0, cheering - 1)
         slow = max(0, slow - 1)
@@ -128,12 +132,14 @@ public struct Director: Sendable {
         isCheering = cheering > 0 && !reducedMotion
         pace = slow > 0 && !reducedMotion ? 0.4 : 1
         if match.freeze == 0 || surging > 0 { follow(match) }
-        aim(match, view)
+        aim(match, view, lean)
 
         let reach = reducedMotion || shakeStrength < 0.7 ? 0 : Int(shakeStrength.rounded())
         shake = reach == 0 ? (0, 0) : (stageTick % 4 < 2 ? reach : -reach, stageTick % 3 == 0 ? reach / 2 : -(reach / 3))
         glare.alpha = glare.alpha * 0.84 < 0.02 ? 0 : glare.alpha * 0.84
-        let dark = surging > 0 ? 1.0 : 0.0
+        // Stays dark between the blows of a quick row, which would flicker otherwise.
+        gloom.ticks = max(0, gloom.ticks - 1)
+        let dark = surging > 0 ? 1.0 : gloom.ticks > 0 ? gloom.depth : 0
         dusk += (dark - dusk) * (dark > dusk ? 0.35 : 0.12)
         if dusk < 0.02 { dusk = 0 }
         close(match)
@@ -153,7 +159,11 @@ public struct Director: Sendable {
                 jolt(slot == .superMove ? 9 : 6)
                 cheer(60)
                 // The world goes dark for a blink behind the hardest blows.
-                if !slot.isNormal, !reducedMotion { dusk = max(dusk, slot == .superMove ? 0.62 : 0.4) }
+                if !slot.isNormal, !reducedMotion {
+                    let depth = slot == .superMove ? 0.62 : 0.4
+                    dusk = max(dusk, depth)
+                    gloom = (gloom.ticks > 0 ? max(gloom.depth, depth) : depth, 16)
+                }
             } else {
                 jolt(1.5)
             }
@@ -249,9 +259,9 @@ public struct Director: Sendable {
         arcs = flying
     }
 
-    private mutating func aim(_ match: Match, _ view: (width: Int, height: Int)) {
+    private mutating func aim(_ match: Match, _ view: (width: Int, height: Int), _ lean: Int) {
         let limit = max(0, (Double(StageArt.width) - Double(view.width)) / 2 / ArtScale.density)
-        let middle = min(max((match.fighters[0].x + match.fighters[1].x) / 2, -limit), limit)
+        let middle = min(max((match.fighters[0].x + match.fighters[1].x) / 2 + Double(lean) / ArtScale.density, -limit), limit)
         // Quick to follow a run, smooth when somebody vanishes and turns up elsewhere.
         camera = hasCamera ? camera + (middle - camera) * 0.22 : middle
         hasCamera = true

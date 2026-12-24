@@ -15,8 +15,9 @@ public enum Skill: Int, Sendable, CaseIterable, Codable {
     var reaction: Int { [24, 16, 10, 6][rawValue] }
     /// Chance of dealing with a threat it noticed.
     var guarding: Double { [0.3, 0.55, 0.78, 0.9][rawValue] }
-    /// Ticks it hesitates between two ideas.
-    var pause: ClosedRange<Int> { [22...44, 10...26, 4...14, 1...8][rawValue] }
+    /// Ticks it hesitates between two ideas. This is what somebody new notices most: `Beginners.swift`
+    /// in the tests measures who can win against it.
+    var pause: ClosedRange<Int> { [40...80, 18...42, 4...14, 1...8][rawValue] }
     var combos: Double { [0.12, 0.45, 0.75, 0.92][rawValue] }
     var echoSense: Double { [0.12, 0.45, 0.8, 0.95][rawValue] }
     var surgeSense: Double { [0.2, 0.55, 0.8, 0.95][rawValue] }
@@ -330,7 +331,7 @@ extension Move.Kind {
         }
     }
 
-    var isRanged: Bool {
+    public var isRanged: Bool {
         switch self {
         case .shot, .lob, .boomerang, .wave, .rain, .pull: true
         default: false

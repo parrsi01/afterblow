@@ -123,6 +123,10 @@ public struct LongNight: Codable, Sendable, Equatable {
         isChoosing = !offer.isEmpty
     }
 
+    /// Whoever leaves in the middle of a bout meets the same rival again, rested, with no more
+    /// health than they left with. So leaving is allowed, and never worth it.
+    public mutating func leave(healthLeft: Double) { health = min(health, max(0.01, healthLeft)) }
+
     /// Three to choose from, never two alike and nothing that would be wasted.
     public var offer: [Gift] {
         var dice = dice(3)

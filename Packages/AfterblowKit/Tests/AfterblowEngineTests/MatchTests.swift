@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import AfterblowEngine
 
@@ -516,5 +517,27 @@ func blocked(_ events: [FightEvent]) -> Bool {
             if autoplay(setup, .master, .easy, tally: &tally).winner == 0 { strong += 1 }
         }
         #expect(strong >= 10)
+    }
+}
+
+@Suite("Stick")
+struct StickTests {
+    @Test func aStickSaysWhatTheThumbMeans() {
+        #expect(Buttons(stick: 0.2, 0.1).isEmpty, "resting")
+        #expect(Buttons(stick: 1, 0) == .right && Buttons(stick: -0.4, 0.05) == .left)
+        #expect(Buttons(stick: 0, 1) == .up && Buttons(stick: 0.1, -1) == .down)
+        // A little upwards while walking is no jump, but halfway is one, forwards.
+        #expect(Buttons(stick: 0.9, 0.5) == .right && Buttons(stick: 0.7, 0.7) == [.right, .up])
+        #expect(Buttons(stick: -0.7, -0.7) == [.left, .down])
+    }
+
+    @Test func leftAndRightAreMirrorImages() {
+        for step in 0..<48 {
+            let angle = Double(step) / 48 * 2 * Double.pi
+            let one = Buttons(stick: cos(angle), sin(angle)), two = Buttons(stick: -cos(angle), sin(angle))
+            #expect(one.contains(.left) == two.contains(.right) && one.contains(.right) == two.contains(.left))
+            #expect(one.contains(.up) == two.contains(.up) && one.contains(.down) == two.contains(.down))
+            #expect(!one.isEmpty)
+        }
     }
 }

@@ -24,6 +24,8 @@ public enum StoreError: Error, Sendable, Equatable {
     /// The receipt did not pass Apple's signature check.
     case unverified
     case productMissing
+    /// The player closed Apple's sign-in or sheet. Nothing went wrong, and nothing is said.
+    case cancelled
     case unknown
 }
 

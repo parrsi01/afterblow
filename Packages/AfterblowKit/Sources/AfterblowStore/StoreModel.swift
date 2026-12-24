@@ -49,6 +49,8 @@ public final class StoreModel {
     private var listener: Task<Void, Never>?
     /// How often it was asked what is owned, and the latest of those questions with an answer.
     private var questions = 0, answered = 0
+    /// What arrived by itself while something else was being bought.
+    private var meanwhile: Set<ProductID> = []
 
     public init(backend: (any StoreBackend)?) {
         self.backend = backend
@@ -63,6 +65,13 @@ public final class StoreModel {
     public func price(of id: ProductID) -> String? {
         guard case .ready(let products) = availability else { return nil }
         return products.first { $0.id == id }?.price
+    }
+
+    /// Whether it belongs on the shelf. Something the App Store does not know has no price and
+    /// cannot be bought, so it is left out unless the player has it already or is getting it.
+    public func isOnShelf(_ id: ProductID) -> Bool {
+        guard case .ready(let products) = availability else { return true }
+        return products.contains { $0.id == id } || entitlements.has(id) || waiting.contains(id)
     }
 
     /// Loads what is owned, then what is on sale, and keeps listening for changes.
@@ -96,20 +105,21 @@ public final class StoreModel {
         guard let backend, activity == nil, entitlements.canBuy(id) else { return }
         activity = .purchasing(id)
         notice = nil
+        meanwhile = []
         defer { activity = nil }
         do {
             switch try await backend.purchase(id) {
             case .purchased:
                 await refreshEntitlements()
-                notice = .purchased(id)
+                notice = meanwhile.isEmpty ? .purchased(id) : .arrived(meanwhile.union([id]))
             case .pending:
                 waiting.insert(id)
                 notice = .pending(id)
             case .cancelled:
-                break
+                if !meanwhile.isEmpty { notice = .arrived(meanwhile) }
             }
         } catch {
-            notice = .failed(error)
+            if error != .cancelled { notice = .failed(error) }
         }
     }
 
@@ -123,7 +133,7 @@ public final class StoreModel {
             await refreshEntitlements()
             notice = entitlements.products.isEmpty ? .nothingToRestore : .restored
         } catch {
-            notice = .failed(error)
+            if error != .cancelled { notice = .failed(error) }
         }
     }
 
@@ -136,7 +146,7 @@ public final class StoreModel {
         do {
             try await backend.redeemCode()
         } catch {
-            notice = .failed(error)
+            if error != .cancelled { notice = .failed(error) }
         }
     }
 
@@ -158,10 +168,14 @@ public final class StoreModel {
     private func ownershipChanged() async {
         let before = entitlements.products
         await refreshEntitlements()
-        let new = entitlements.products.subtracting(before)
-        // A purchase made here says so itself.
-        if case .purchasing = activity { return }
-        if !new.isEmpty { notice = .arrived(new) }
+        var new = entitlements.products.subtracting(before)
+        if case .purchasing(let id) = activity {
+            // What is being bought here says so itself, and the rest is told together with it.
+            new.remove(id)
+            meanwhile.formUnion(new)
+        } else if !new.isEmpty {
+            notice = .arrived(new)
+        }
     }
 
     /// Stops listening. The model can be thrown away afterwards.

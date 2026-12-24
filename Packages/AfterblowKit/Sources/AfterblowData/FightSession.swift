@@ -36,15 +36,15 @@ public struct FightPlan: Sendable, Equatable {
         return plan
     }
 
-    public static func story(_ chapter: Chapter, difficulty: StoryDifficulty, seed: UInt64) -> FightPlan {
+    /// `losses` is how often in a row the player has lost this chapter: see `StoryDifficulty.vigor`.
+    public static func story(_ chapter: Chapter, difficulty: StoryDifficulty, losses: Int = 0, seed: UInt64) -> FightPlan {
         var setup = MatchSetup(
             first: chapter.player, second: chapter.opponent, roundsToWin: chapter.roundsToWin,
             roundSeconds: 60, powerUps: !chapter.isTutorial, seed: seed)
+        let vigor = difficulty.vigor(chapter.vigor, losses: losses)
         // The keeper is a little more than the others.
-        if chapter.opponent == .warden {
-            setup.secondHealth = 1.15
-            setup.secondPower = 1.05
-        }
+        setup.secondHealth = vigor * (chapter.opponent == .warden ? 1.15 : 1)
+        setup.secondPower = vigor * (chapter.opponent == .warden ? 1.05 : 1)
         return FightPlan(
             kind: .story(chapter: chapter.id), setup: setup,
             skill: difficulty.adjusted(chapter.skill), stage: chapter.stage)
@@ -101,6 +101,8 @@ public struct FightSession: Sendable {
     public private(set) var surges = 0
     public private(set) var knockouts = 0
     public private(set) var bestCombo = 0
+    /// What stood out on the player's side, for a word of advice.
+    public private(set) var notes = FightNotes()
 
     public init(plan: FightPlan, teaching: Bool = false) {
         self.plan = plan
@@ -121,6 +123,8 @@ public struct FightSession: Sendable {
 
     public var isTeaching: Bool { lessons != nil }
     public var lesson: Lesson? { lessons?.lesson }
+    /// What the player reads: another hint once the first one has not helped.
+    public var hint: String? { lessons?.hint }
 
     /// Ends the lessons at once and starts the real fight.
     public mutating func skipLessons() {
@@ -149,6 +153,7 @@ public struct FightSession: Sendable {
         }
         match.step(inputs)
         tally(match.events)
+        if !isTeaching { notes.watch(match, buttons: inputs[0]) }
 
         guard var tracker = lessons else { return match.events }
         if match.phase == .fighting {
@@ -187,6 +192,8 @@ public struct FightSession: Sendable {
     }
 
     public var isOver: Bool { match.phase == .matchOver }
+    /// Somebody has all the rounds they need. What is left is falling over and cheering.
+    public var isDecided: Bool { isOver || match.wins.contains { $0 >= plan.setup.roundsToWin } }
     /// Did the player's side take the match?
     public var won: Bool { match.winner == 0 }
 

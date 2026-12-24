@@ -51,7 +51,13 @@ struct PlanTests {
         let first = profile.record(daily: "2026-12-22", score: 900)
         let second = profile.record(daily: "2026-12-22", score: 800)
         #expect(first && !second && profile.bestDaily == 900)
+    }
 
+    @Test func theBestDailyScoreEverIsNeverForgotten() {
+        var profile = PlayerProfile()
+        _ = profile.record(daily: "2026-01-01", score: 2500)
+        for day in 1...400 { _ = profile.record(daily: "2027-\(String(format: "%04d", day))", score: 900 + day) }
+        #expect(profile.daily.count == 366 && profile.bestDaily == 2500 && profile.daily["2027-0400"] == 1300)
     }
 }
 
@@ -142,6 +148,25 @@ struct NightTests {
         #expect(!short && profile.bestNight == 2 && profile.bestNight(of: .juno) == 1)
     }
 
+    /// Walking out used to be a free new try.
+    @Test func leavingABoutNeverHelps() {
+        var profile = PlayerProfile()
+        profile.startNight(as: .wen, seed: 21)
+        _ = profile.nightBout(won: true, healthLeft: 0.5)
+        profile.night?.take(.hide)
+        let before = profile.night
+        profile.leaveNightBout(healthLeft: 0.3)
+        #expect(profile.night?.health == 0.3 && profile.night?.opponent == before?.opponent && profile.night?.wins == 1)
+        // Neither does leaving in better health than one came in, or with nothing left.
+        profile.leaveNightBout(healthLeft: 1)
+        #expect(profile.night?.health == 0.3)
+        profile.leaveNightBout(healthLeft: 0)
+        #expect(profile.night?.health == 0.01)
+        profile.night = nil
+        profile.leaveNightBout(healthLeft: 0.5)
+        #expect(profile.night == nil)
+    }
+
     @Test func theLastBoutOfANightCanBeFoughtOnceMore() throws {
         var profile = PlayerProfile()
         profile.startNight(as: .wen, seed: 21)
@@ -215,6 +240,19 @@ struct SessionTests {
         finish(&two)
         #expect(one.isOver && one.match.digest == two.match.digest && one.record == two.record)
         #expect(!one.countsForRecords)
+    }
+
+    /// From the last blow on there is nothing left to pause, restart or walk away from.
+    @Test func aFightIsDecidedBeforeItIsOver() {
+        var session = FightSession(plan: plan())
+        #expect(!session.isDecided)
+        var decided = 0, over = 0
+        while !session.isOver, over < 36_000 {
+            session.advance([])
+            over += 1
+            if session.isDecided, decided == 0 { decided = over }
+        }
+        #expect(session.isOver && over - decided >= Match.roundOverTicks)
     }
 
     @Test func theOtherSideFightsBackOnlyOutsideTraining() {

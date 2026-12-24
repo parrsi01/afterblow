@@ -37,6 +37,50 @@ private func play(
     }
 }
 
+/// Leaning puts the fight left of the middle, but never shows what lies beyond the stage.
+@Test func theCameraMakesRoomForTheButtons() {
+    var match = Match(setup: MatchSetup(first: .juno, second: .bram, seed: 4))
+    var plain = Director(looks: [Look(), Look()], weather: .clear), leaning = plain
+    let limit = Double(StageArt.width - view.width) / 2 / ArtScale.density
+    for tick in 0..<900 {
+        // To the right wall and back to the left one.
+        let buttons: Buttons = tick < 450 ? .right : .left
+        match.step([buttons, buttons])
+        plain.advance(match, view: view)
+        leaning.advance(match, view: view, lean: 57)
+        #expect(abs(leaning.camera) <= limit + 0.001 && leaning.camera >= plain.camera - 0.001)
+        if tick == 60 { #expect(abs((leaning.camera - plain.camera) * ArtScale.density - 57) < 1) }
+    }
+}
+
+/// People with photosensitive epilepsy can be hurt by more than three flashes in a second over a
+/// large part of the screen. A flash is there and back again, by a tenth of the full brightness.
+/// https://www.w3.org/WAI/WCAG22/Understanding/three-flashes-or-below-threshold.html
+@Test func theScreenNeverFlashesMoreThanThreeTimesASecond() {
+    for (index, first) in FighterID.allCases.enumerated() {
+        for seed in 1...3 as ClosedRange<UInt64> {
+            var changes: [Int] = [], low = 1.0, high = 0.0, direction = 0, tick = 0, worst = 0
+            play(first, FighterID.allCases[(index + 7) % 20], seed: seed, ticks: 6000) { director, _ in
+                // A bright stage, and what lies over all of it.
+                let tint = director.glare.tint
+                let glare = [(tint.r, 0.2126), (tint.g, 0.7152), (tint.b, 0.0722)].reduce(0.0) { sum, part in
+                    let value = Double(part.0) / 255
+                    return sum + value * value * part.1
+                }
+                let light = 0.62 * (1 - director.dusk * 0.72) * (1 - director.glare.alpha) + glare * director.glare.alpha
+                low = min(low, light)
+                high = max(high, light)
+                if direction >= 0, high - light >= 0.1 { changes.append(tick); direction = -1; low = light }
+                if direction <= 0, light - low >= 0.1 { changes.append(tick); direction = 1; high = light }
+                changes.removeAll { $0 <= tick - 60 }
+                worst = max(worst, changes.count)
+                tick += 1
+            }
+            #expect(worst <= 6, "\(first), seed \(seed): \(worst) changes in a second")
+        }
+    }
+}
+
 @Test func reducedMotionKeepsThePictureStill() {
     var sawTrace = false
     play(.vesper, .mika, seed: 9, ticks: 3000, reducedMotion: true) { director, match in

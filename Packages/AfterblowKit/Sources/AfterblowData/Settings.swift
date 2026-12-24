@@ -68,7 +68,8 @@ public struct Freestyle: Codable, Sendable, Equatable {
     /// Nil picks someone at random.
     public var opponent: FighterID?
     public var stage: StageID?
-    public var skill = Skill.normal
+    /// Whoever comes here first has not held a stick yet. The result offers a harder rival.
+    public var skill = Skill.easy
     public var roundsToWin = 2
     public var seconds = 60
     public var powerUps = true
@@ -81,7 +82,7 @@ public struct Freestyle: Codable, Sendable, Equatable {
         player = values.value(.player, or: .juno)
         opponent = values.value(.opponent, or: nil)
         stage = values.value(.stage, or: nil)
-        skill = values.value(.skill, or: .normal)
+        skill = values.value(.skill, or: .easy)
         roundsToWin = min(3, max(1, values.value(.roundsToWin, or: 2)))
         seconds = values.value(.seconds, or: 60)
         powerUps = values.value(.powerUps, or: true)

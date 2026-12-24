@@ -228,8 +228,14 @@ struct StoryTests {
         for _ in 0..<3 { _ = tracker.observe(x: x, buttons: .light, events: [.attack(side: 0, slot: .light1)]) }
         for _ in 0..<40 { _ = tracker.observe(x: x, buttons: .block, events: []) }
         _ = tracker.observe(x: x, buttons: .special, events: [.special(side: 0, name: "Parcel Toss")])
+        // Calling the echo is not enough: it has to hit. After a miss there is another hint.
+        let first = tracker.hint
         _ = tracker.observe(x: x, buttons: .echo, events: [.echo(side: 0)])
-        #expect(!tracker.isFinished)
+        #expect(tracker.lesson?.goal == .echo && tracker.hint == first)
+        _ = tracker.observe(x: x, buttons: [], events: [.echoEnded(side: 0)])
+        #expect(tracker.lesson?.goal == .echo && tracker.hint != first)
+        _ = tracker.observe(x: x, buttons: [], events: [.hit(victim: 1, x: 0, y: 0, damage: 20, heavy: false, fromEcho: true, slot: .light1)])
+        #expect(tracker.lesson?.goal == .surge)
         _ = tracker.observe(x: x, buttons: .surge, events: [.surge(side: 0, name: "Last Delivery")])
         #expect(tracker.isFinished)
     }

@@ -39,6 +39,8 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     public var settings = GameSettings()
     public var freestyle = Freestyle()
     public var completedChapters: Set<Int> = []
+    /// Defeats in a row in a chapter. Its rival gets tired: see `StoryDifficulty.vigor`.
+    public private(set) var chapterLosses: [Int: Int] = [:]
     public var seenPrologue = false
     public var records: [String: FighterRecord] = [:]
     public var matches = 0
@@ -70,6 +72,7 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         settings = values.value(.settings, or: GameSettings())
         freestyle = values.value(.freestyle, or: Freestyle())
         completedChapters = values.value(.completedChapters, or: [])
+        chapterLosses = values.value(.chapterLosses, or: [:])
         seenPrologue = values.value(.seenPrologue, or: false)
         records = values.value(.records, or: [:])
         matches = values.value(.matches, or: 0)
@@ -102,15 +105,22 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         record.matches += 1
         record.wins += result.won ? 1 : 0
         records[result.fighter.rawValue] = record
-        if result.won, let chapter = result.chapter { completedChapters.insert(chapter) }
+        guard let chapter = result.chapter else { return }
+        if result.won {
+            completedChapters.insert(chapter)
+            chapterLosses[chapter] = nil
+        } else {
+            chapterLosses[chapter, default: 0] += 1
+        }
     }
 
     /// Keeps the best of the day. Returns true when it is a new best.
     public mutating func record(daily day: String, score: Int) -> Bool {
         guard score > (daily[day] ?? -1) else { return false }
         daily[day] = score
-        // A year of days is plenty to keep.
-        while daily.count > 366, let oldest = daily.keys.min() { daily[oldest] = nil }
+        // A year of days is plenty to keep, and the best one of all.
+        let best = bestDaily
+        while daily.count > 366, let oldest = daily.filter({ $0.value < best }).keys.min() ?? daily.keys.min() { daily[oldest] = nil }
         return true
     }
 
@@ -143,6 +153,9 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         bestNights[night.player.rawValue] = max(bestNight(of: night.player), night.wins)
         return isRecord
     }
+
+    /// The player walks out of a bout before it is decided.
+    public mutating func leaveNightBout(healthLeft: Double) { night?.leave(healthLeft: healthLeft) }
 
     /// Whether the bout that ended the last night can be fought once more.
     public var canTryNightAgain: Bool { night == nil && fallenNight != nil }
