@@ -192,13 +192,13 @@ func filmANight() throws {
     try reel.close()
 }
 
-/// Where everybody is, in pixels right of the middle of the picture and above the floor, how
-/// they are doing, and what happened: separated by tabs.
+/// Where everybody is, in pixels right of the middle of the picture and above the floor, what
+/// is left of their health and in their bars, and what happened: separated by tabs.
 private func line(_ tick: Int, _ match: Match, _ director: Director) -> String {
     func column(_ x: Double) -> Int { ArtScale.pixels(x) - ArtScale.pixels(director.camera) }
     var parts = ["\(tick)", "\(match.phase)", "\(match.secondsLeft ?? 0)"]
     for fighter in match.fighters {
-        parts += ["\(column(fighter.x))", "\(ArtScale.pixels(fighter.y))", "\(max(0, fighter.health / fighter.maxHealth))",
+        parts += ["\(column(fighter.x))", "\(ArtScale.pixels(fighter.y))", "\(max(0, fighter.health))",
                   "\(fighter.surge)", "\(min(100, fighter.charge))"]
     }
     let ghosts = match.echoes.map { "\($0.owner):\(column($0.pose.x)):\(ArtScale.pixels($0.pose.y))" }
@@ -245,6 +245,33 @@ func scoutRounds() {
         }
         let left = fight.match.fighters.map { Int(100 * max(0, $0.health) / $0.maxHealth) }
         print("\(changes)\tseed \(seed)\tends \(fight.match.tick)\tleft \(left)\tapart \(Int(apart))")
+    }
+}
+
+/// Rounds won with next to nothing left. `AFTERBLOW_NARROW` is the number of fights for each
+/// pair, `WHO` limits it to pairs of these fighters. Prints for how many seconds the winner
+/// held out on the last points of health, how many there were, and the tick of the knockout.
+@Test(.enabled(if: settings["AFTERBLOW_NARROW"] != nil))
+func scoutNarrowWins() {
+    let all = FighterID.allCases, wanted: [FighterID] = chosen("WHO", all)
+    for (index, first) in all.enumerated() {
+        for second in all[(index + 1)...] where wanted.contains(first) && wanted.contains(second) {
+            for seed in 1...UInt64(settings["AFTERBLOW_NARROW"]!)! {
+                var fight = Fight(first, second, seed: seed, weather: .clear), hurt = [0, 0], tick = 0
+                while fight.match.phase != .matchOver, tick < 12000 {
+                    let before = fight.match.fighters.map(\.health)
+                    fight.step()
+                    tick += 1
+                    for side in 0...1 where fight.match.fighters[side].health != before[side] { hurt[side] = tick }
+                    for case .knockedOut(let side) in fight.match.events {
+                        let left = fight.match.fighters[1 - side].health
+                        guard left > 0, left < fight.match.fighters[1 - side].maxHealth * 0.05 else { continue }
+                        let seconds = (Double(tick - hurt[1 - side]) / 6).rounded() / 10
+                        print("\(seconds) s\t\(first.rawValue),\(second.rawValue)\tseed \(seed)\tKO \(tick)\tleft \(Int(left.rounded(.up))) of side \(1 - side)")
+                    }
+                }
+            }
+        }
     }
 }
 

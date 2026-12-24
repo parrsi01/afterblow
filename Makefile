@@ -13,7 +13,7 @@ SWIFT_TEST = swift test --package-path Packages/AfterblowKit --scratch-path "$(B
 # The reports and pictures below draw or play a lot, so they run optimised.
 FAST = -c release -Xswiftc -enable-testing
 
-.PHONY: help run test test-sim test-ui check balance sprites clean
+.PHONY: help run test test-sim test-ui check balance sprites film clean
 
 help: ## Show this list
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "make %-10s %s\n", $$1, $$2 }' Makefile
@@ -47,6 +47,9 @@ balance: ## Every fighter against every other, both sides played by the computer
 sprites: ## Write sprite sheets as .rgba files; Tools/topng.py makes PNGs of them
 	AFTERBLOW_PREVIEW="$(BUILD)/sprites" WHO=$(or $(WHO),juno) $(SWIFT_TEST) $(FAST) --filter preview
 	@echo "python3 Tools/topng.py $(BUILD)/sprites 3   # needs numpy and Pillow"
+
+film: ## Make a video of a fight: FILM=Tools/films/one-health.json. Needs ffmpeg, numpy and OpenCV
+	python3 Tools/film.py $(or $(FILM),Tools/films/one-health.json) $(ARGS)
 
 clean: ## Delete everything that was built
 	rm -rf "$(BUILD)"

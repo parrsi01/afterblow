@@ -79,10 +79,12 @@ Launch arguments, all off in the shared scheme (debug builds only):
 
 ## Films and pictures of fights
 
-The tools in `AfterblowArtTests/Film.swift` and `Preview.swift` run on demand, on a Mac or on
-Linux, and paint exactly what the app shows. `filmAFight` writes frames for ffmpeg in any
-size, `scoutHighlights` finds the good moments, `KEYS` scripts the buttons. The comments
-there list the settings.
+`make film FILM=Tools/films/last-boss.json` makes a finished video of a real fight, with the
+game's lettering, sounds and music; `Tools/films/README.md` explains the file. Underneath are
+the tools in `AfterblowArtTests/Film.swift` and `Preview.swift`. They run on demand, on a Mac
+or on Linux, and paint exactly what the app shows: `filmAFight` writes frames for ffmpeg in
+any size, `scoutHighlights` and `scoutNarrowWins` find good moments, `KEYS` scripts the
+buttons. The comments there list the settings.
 
 ## iOS 15
 
