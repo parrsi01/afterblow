@@ -119,8 +119,9 @@ final class FightScene: SKScene {
         // Wide enough for both fighters at their furthest apart, tall enough for a jump, and in
         // half a screen for the buttons below it as well.
         let fitting = seat.isShared ? min(pixels.width / 560, pixels.height / 540) : min(pixels.width / 636, pixels.height / 352)
-        // Whole numbers keep every pixel the same size. Only the smallest phones need less.
-        let k = fitting >= (seat.isShared ? 1 : 2) ? fitting.rounded(.down) : max(0.5, fitting)
+        // Whole numbers keep every pixel the same size. Below two of them the picture would get
+        // too small, so small phones do without.
+        let k = fitting >= 2 ? fitting.rounded(.down) : max(0.5, fitting)
         size = CGSize(width: pixels.width / k, height: pixels.height / k)
         let perUnit = scale / k / 2
         insets = Insets(
