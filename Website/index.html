@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Afterblow: your last 3 seconds hit back</title>
-<meta name="description" content="A pixel-art fighting game for iPhone with one new idea: everything you did in the last three seconds happens again and hits again. 20 fighters, a story, free to play. Coming in 2027.">
+<title>Afterblow: a pixel art fighting game for iPhone</title>
+<meta name="description" content="A 2D pixel art fighting game for iPhone. It records your last 3 seconds, and one button makes a copy of you do them again. 20 fighters, a story, two players on one iPhone. Free, coming 2027.">
 <meta name="theme-color" content="#1d1440">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Afterblow: your last 3 seconds hit back">
-<meta property="og:description" content="A pixel-art fighting game for iPhone. 20 fighters, a story, free to play. Coming in 2027.">
+<meta property="og:title" content="Afterblow: a pixel art fighting game for iPhone">
+<meta property="og:description" content="Your last 3 seconds hit again. 20 fighters, a story, two players on one iPhone. Free, coming 2027.">
 <meta property="og:url" content="https://example.org/">
 <meta property="og:image" content="https://example.org/media/link.jpg">
 <meta property="og:image:width" content="1200">
@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#echo">Skip to the content</a>
+<a class="skip" href="#how">Skip to the content</a>
 <header class="hero" id="hero">
 <video class="film" muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1">
 <source src="media/echo-tall.mp4" type="video/mp4" media="(max-aspect-ratio: 1/1)">
@@ -28,91 +28,111 @@
 </video>
 <div class="head">
 <p class="logo">Afterblow</p>
-<h1>Your last 3 seconds hit back.</h1>
+<h1>Your last 3 seconds hit again.</h1>
 </div>
 <div class="more">
-<p class="lead">A pixel-art fighting game for iPhone. It remembers everything you just did, and on your word it happens again.</p>
+<p class="lead">A pixel art fighting game for iPhone. It records your last 3 seconds. Tap one button and a copy of you does them once more, punches included, while you keep fighting.</p>
 <!-- When the game moves on, change these two lines: first the test version, then the pre-order, then the App Store. -->
 <p class="when">Coming to iPhone in 2027</p>
-<div class="buttons"><a class="button" href="#echo">See how it works</a><a class="button quiet" href="#trailer">Trailer</a></div>
+<div class="buttons"><a class="button" href="#how">See how it works</a><a class="button quiet" href="#trailer">Trailer</a></div>
 </div>
 <p class="hint">Tap here and wait three seconds.</p>
 <button class="pause" type="button" aria-label="Pause the film" hidden></button>
 </header>
 <main>
-<section class="echo" id="echo">
-<h2>Here is how that works</h2>
+<section class="echo" id="how">
+<h2>How the 3 second skill works</h2>
 <ol class="steps">
-<li><img src="media/step-1.webp" width="600" height="450" alt="A courier hits a man in a bowler hat." loading="lazy"><h3>You fight.</h3><p>The game keeps your last three seconds.</p></li>
-<li><img src="media/step-2.webp" width="600" height="450" alt="She has jumped over him." loading="lazy"><h3>You move on.</h3><p>Over his head, for example.</p></li>
-<li><img src="media/step-3.webp" width="600" height="450" alt="A see-through blue copy of her appears on his other side." loading="lazy"><h3>You tap ECHO.</h3><p>Your past steps back in where you were.</p></li>
-<li><img src="media/step-4.webp" width="600" height="450" alt="The copy and the courier hit him from both sides at once." loading="lazy"><h3>It hits again.</h3><p>Every step, every punch. And you keep going.</p></li>
+<li><img src="media/step-1.webp" width="600" height="450" alt="A courier hits a man in a bowler hat." loading="lazy"><h3>You hit him</h3><p>The game always records the last 3 seconds.</p></li>
+<li><img src="media/step-2.webp" width="600" height="450" alt="She has jumped over him." loading="lazy"><h3>You jump over him</h3><p>It keeps recording.</p></li>
+<li><img src="media/step-3.webp" width="600" height="450" alt="A see-through blue copy of her appears on his other side." loading="lazy"><h3>You tap AGAIN</h3><p>A copy of you shows up where you stood 3 seconds ago.</p></li>
+<li><img src="media/step-4.webp" width="600" height="450" alt="The copy and the courier hit him from both sides at once." loading="lazy"><h3>The copy does it all again</h3><p>You keep fighting, so he gets hit from both sides.</p></li>
 </ol>
 </section>
 <section class="watch" id="trailer">
-<h2>Afterblow in 35 seconds</h2>
+<h2>The trailer</h2>
 <video controls playsinline preload="none" poster="media/trailer.jpg" width="1280" height="720">
 <source src="media/trailer.mp4" type="video/mp4">
 </video>
-<p class="follow">New fights, fighters and news: <a href="https://www.youtube.com/@afterblowgame">Afterblow on YouTube</a> <a href="https://www.instagram.com/afterblowgame/">and on Instagram</a></p>
+<p class="follow">There is a new video every evening <a href="https://www.youtube.com/@afterblowgame">on YouTube</a> and <a href="https://www.instagram.com/afterblowgame/">on Instagram</a>.</p>
 </section>
 <section class="people" id="fighters">
-<div class="top"><div><h2>20 fighters. One is a baker.</h2>
-<p>Nobody here has trained on a mountain. They have jobs, and each of them has three seconds they would like back.</p></div>
+<div class="top"><div><h2>20 fighters</h2>
+<p>They all live in the same town and have normal jobs. Each of them has two special moves and one super.</p></div>
 <div class="arrows"><button type="button" data-go="-1" aria-label="Previous fighters">◀</button><button type="button" data-go="1" aria-label="Next fighters">▶</button></div></div>
 <ul class="row" tabindex="0" aria-label="All 20 fighters">
-<li><span class="who juno"></span><h3>Juno Vale</h3><p class="job">Courier</p><p>Knows every rooftop in Tollhaven. Has never once delivered late, except the one time.</p></li>
-<li><span class="who bram"></span><h3>Bram Okafor</h3><p class="job">Baker</p><p>Up at three every morning. Hugs like a closing oven and means it kindly.</p></li>
-<li><span class="who sable"></span><h3>Sable Quinn</h3><p class="job">Clockmender</p><p>The only person allowed to touch the great clock. She will not say what she did to it.</p></li>
-<li><span class="who rook"></span><h3>Rook Halloran</h3><p class="job">Night Guard</p><p>Twenty-two years on the tower door. He has read every paperback in the city.</p></li>
-<li><span class="who mika"></span><h3>Mika Tanabe</h3><p class="job">Skater</p><p>Fastest thing on the harbor steps. Allergic to standing still.</p></li>
-<li><span class="who ines"></span><h3>Ines Marlowe</h3><p class="job">Chemist</p><p>Mixes remedies behind the night market. Most of them are only slightly explosive.</p></li>
-<li><span class="who tobias"></span><h3>Tobias Fen</h3><p class="job">Fisherman</p><p>Patient as the tide. Will wait all night for one bite, and one opening.</p></li>
-<li><span class="who vesper"></span><h3>Vesper Lune</h3><p class="job">Stage Magician</p><p>Sold out the Orpheum for a decade with one trick nobody has solved.</p></li>
-<li><span class="who kato"></span><h3>Kato Brightwater</h3><p class="job">Lineman</p><p>Keeps the lamps lit across nine districts. Talks to transformers. They hum back.</p></li>
-<li><span class="who nova"></span><h3>Nova Ortiz</h3><p class="job">Astronomer</p><p>Maps the sky from a shed on the hill. Noticed first that the stars had stopped too.</p></li>
-<li><span class="who wen"></span><h3>Grandmother Wen</h3><p class="job">Gardener</p><p>Has tended the tower garden longer than the Warden has guarded it.</p></li>
-<li><span class="who dex"></span><h3>Dex Mallory</h3><p class="job">Drummer</p><p>Plays for coins under the bridge. Counts everything in fours.</p></li>
-<li><span class="who ysolde"></span><h3>Ysolde Karr</h3><p class="job">Fencer</p><p>Teaches the foil to merchants&#x27; children. Has not lost a touch in two years.</p></li>
-<li><span class="who bolt"></span><h3>Bolt</h3><p class="job">Delivery Robot</p><p>Postal unit 77. Its last parcel has no address. It has started to wonder about that.</p></li>
-<li><span class="who odile"></span><h3>Captain Odile</h3><p class="job">Ferry Captain</p><p>Crosses the harbor twelve times a day and has opinions about every passenger.</p></li>
-<li><span class="who pim"></span><h3>Pim Sorrel</h3><p class="job">Kite Maker</p><p>Builds kites that stay up without wind. Nobody has asked how.</p></li>
-<li><span class="who ash"></span><h3>Ash Delacroix</h3><p class="job">Firefighter</p><p>Runs toward it. Always has. Would like one evening where nothing is on fire.</p></li>
-<li><span class="who silas"></span><h3>Silas Crane</h3><p class="job">Debt Collector</p><p>Every debt in Tollhaven is in his ledger, including one he owes.</p></li>
-<li><span class="who lumen"></span><h3>Lumen</h3><p class="job">Lamplighter</p><p>Lights the old quarter by hand. Some say Lumen was never born, only struck.</p></li>
-<li><span class="who warden"></span><h3>The Warden</h3><p class="job">Keeper of the Clock</p><p>Stopped the clock at 11:59:57 and has stood between it and everyone since.</p></li>
+<li><span class="who juno"></span><h3>Juno Vale</h3><p class="job">Courier</p><p>Delivers letters, mostly over the rooftops. One in her bag is a week late.</p></li>
+<li><span class="who bram"></span><h3>Bram Okafor</h3><p class="job">Baker</p><p>Runs the bakery up on the hill. Gets up at three and hugs everybody.</p></li>
+<li><span class="who sable"></span><h3>Sable Quinn</h3><p class="job">Clockmender</p><p>Looks after the tower clock. It stopped on her shift and she won't say why.</p></li>
+<li><span class="who rook"></span><h3>Rook Halloran</h3><p class="job">Night Guard</p><p>Night guard at the tower for 22 years. Always has a paperback with him.</p></li>
+<li><span class="who mika"></span><h3>Mika Tanabe</h3><p class="job">Skater</p><p>Skates the harbor steps all day. Nobody in town is faster.</p></li>
+<li><span class="who ines"></span><h3>Ines Marlowe</h3><p class="job">Chemist</p><p>Sells her own medicine behind the night market. Some of it explodes.</p></li>
+<li><span class="who tobias"></span><h3>Tobias Fen</h3><p class="job">Fisherman</p><p>Fishes off the pier, usually at night. Very hard to annoy.</p></li>
+<li><span class="who vesper"></span><h3>Vesper Lune</h3><p class="job">Stage Magician</p><p>Ten years at the Orpheum with the same trick, and it still sells out.</p></li>
+<li><span class="who kato"></span><h3>Kato Brightwater</h3><p class="job">Lineman</p><p>Fixes the power lines in all nine districts. Talks to the transformers.</p></li>
+<li><span class="who nova"></span><h3>Nova Ortiz</h3><p class="job">Astronomer</p><p>Has a telescope in a shed on the hill. First to notice that the stars stopped.</p></li>
+<li><span class="who wen"></span><h3>Grandmother Wen</h3><p class="job">Gardener</p><p>Has looked after the tower garden for longer than most people can remember.</p></li>
+<li><span class="who dex"></span><h3>Dex Mallory</h3><p class="job">Drummer</p><p>Plays for coins under the bridge. Drums on anything, all day long.</p></li>
+<li><span class="who ysolde"></span><h3>Ysolde Karr</h3><p class="job">Fencer</p><p>Teaches fencing to merchants' kids. Hasn't lost a bout in two years.</p></li>
+<li><span class="who bolt"></span><h3>Bolt</h3><p class="job">Delivery Robot</p><p>Postal robot, unit 77. One parcel left, and there's no address on it.</p></li>
+<li><span class="who odile"></span><h3>Captain Odile</h3><p class="job">Ferry Captain</p><p>Runs the harbor ferry, twelve trips a day. Doesn't wait for latecomers.</p></li>
+<li><span class="who pim"></span><h3>Pim Sorrel</h3><p class="job">Kite Maker</p><p>Builds kites. They fly without any wind and nobody has asked how.</p></li>
+<li><span class="who ash"></span><h3>Ash Delacroix</h3><p class="job">Firefighter</p><p>Firefighter in the old quarter. Could really use a night off.</p></li>
+<li><span class="who silas"></span><h3>Silas Crane</h3><p class="job">Debt Collector</p><p>Collects debts and writes all of them in his ledger. He owes one himself.</p></li>
+<li><span class="who lumen"></span><h3>Lumen</h3><p class="job">Lamplighter</p><p>Lights the street lamps in the old quarter every evening, all by hand.</p></li>
+<li><span class="who warden"></span><h3>The Warden</h3><p class="job">Keeper of the Clock</p><p>Keeper of the tower. He stopped the clock and won't let anybody near it.</p></li>
+</ul>
+</section>
+<section class="drops" id="power-ups">
+<h2>12 power-ups</h2>
+<p>They show up in the middle of a fight, and whoever gets there first has them. You can also turn them off.</p>
+<ul>
+<li><h3>Mill Cat</h3><p>A cat runs at your opponent and trips them.</p></li>
+<li><h3>Double Take</h3><p>Your copy plays twice.</p></li>
+<li><h3>Borrowed Time</h3><p>Your next copy is your opponent’s last 3 seconds.</p></li>
+<li><h3>Spring Heels</h3><p>One more jump in the air.</p></li>
+<li><h3>Thistle Coat</h3><p>Whoever hits you gets hurt too.</p></li>
+<li><h3>Slow Hour</h3><p>Your opponent is slow for a while.</p></li>
+<li><h3>Warm Bun</h3><p>Heals you until you get hit.</p></li>
+<li><h3>Mend</h3><p>Some health back.</p></li>
+<li><h3>Overdrive</h3><p>You hit harder.</p></li>
+<li><h3>Quicksilver</h3><p>You move faster.</p></li>
+<li><h3>Bulwark</h3><p>You take less damage.</p></li>
+<li><h3>Surge Spark</h3><p>Fills most of the bar for your super.</p></li>
 </ul>
 </section>
 <section class="places" id="places">
-<h2>Six places where time got stuck</h2>
-<p>One night, three seconds before midnight, the great clock of Tollhaven stopped. Since then every corner of the city has kept an hour of its own.</p>
+<h2>6 stages</h2>
+<p>In the story the clock in the tower stops 3 seconds before midnight. After that each part of town is stuck at its own time of day.</p>
 <ul>
-<li><img src="media/place-mill.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Miller&#x27;s Hill</h3><p>It has been morning here for days.</p></div></li>
-<li><img src="media/place-cove.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Lantern Cove</h3><p>Always noon. Bring a hat.</p></div></li>
-<li><img src="media/place-fair.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Moonrise Fair</h3><p>The night that never closes.</p></div></li>
-<li><img src="media/place-garden.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Maple Garden</h3><p>The same leaf is still falling.</p></div></li>
-<li><img src="media/place-frost.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Comet Peak</h3><p>The comet has been waiting all week.</p></div></li>
-<li><img src="media/place-clock.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Heart of the Clock</h3><p>This is where it stopped.</p></div></li>
+<li><img src="media/place-mill.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Miller&#x27;s Hill</h3><p>It’s always morning here.</p></div></li>
+<li><img src="media/place-cove.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Lantern Cove</h3><p>Always noon, out on the pier.</p></div></li>
+<li><img src="media/place-fair.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Moonrise Fair</h3><p>Always night.</p></div></li>
+<li><img src="media/place-garden.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Maple Garden</h3><p>Always fall.</p></div></li>
+<li><img src="media/place-frost.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Comet Peak</h3><p>The comet up there doesn’t move.</p></div></li>
+<li><img src="media/place-clock.webp" width="1520" height="660" alt="" loading="lazy"><div><h3>Heart of the Clock</h3><p>This is the clock that stopped, at 11:59:57.</p></div></li>
 </ul>
 </section>
 <section class="modes" id="play">
-<h2>Five minutes or all night</h2>
+<h2>What you can play</h2>
 <ul>
-<li><img src="media/screen-story.webp" width="1311" height="603" alt="Two people of the town talk before a fight." loading="lazy"><div><h3>Story</h3><p>16 chapters about a courier, a letter that was late, and the man who stopped the clock. The first one teaches you to fight.</p></div></li>
-<li><img src="media/screen-night.webp" width="1311" height="603" alt="Bout 5 of a Long Night with 60 percent of the health left." loading="lazy"><div><h3>The Long Night</h3><p>One bar of health against the whole town. Every win brings a gift and the next neighbor.</p></div></li>
-<li><img src="media/screen-daily.webp" width="1311" height="603" alt="The Daily Bout screen with today&#x27;s two fighters." loading="lazy"><div><h3>Daily Bout</h3><p>The same fight for everybody, a new one every day. One score to compare.</p></div></li>
-<li><img src="media/screen-freestyle.webp" width="1311" height="603" alt="Two fighters chosen for a freestyle match." loading="lazy"><div><h3>Freestyle</h3><p>Any two of the 20, any place, your rules.</p></div></li>
+<li><img src="media/screen-story.webp" width="1311" height="603" alt="Two people of the town talk before a fight." loading="lazy"><div><h3>Story</h3><p>16 chapters about a courier, a letter that is a week late, and the man who stopped the clock. The first one teaches you the controls.</p></div></li>
+<li><img src="media/screen-two.webp" width="1311" height="603" alt="One iPhone lying flat: the same fight twice, once for each end, with a stick and buttons for both." loading="lazy"><div><h3>Two players</h3><p>Put the iPhone flat between you. Each of you gets one end, with your own stick and buttons.</p></div></li>
+<li><img src="media/screen-night.webp" width="1311" height="603" alt="The next opponent in the Long Night, and the health that is left." loading="lazy"><div><h3>The Long Night</h3><p>Survival. You fight everybody in town with one health bar, and after every win you pick one of three gifts.</p></div></li>
+<li><img src="media/screen-daily.webp" width="1311" height="603" alt="The Daily Bout screen with today&#x27;s two fighters." loading="lazy"><div><h3>Daily Bout</h3><p>One fight a day, the same for everybody, so you can compare scores with friends.</p></div></li>
+<li><img src="media/screen-freestyle.webp" width="1311" height="603" alt="Two fighters chosen for a freestyle match." loading="lazy"><div><h3>Freestyle</h3><p>Pick two fighters, a stage and the rules. You can play it yourself or watch the computer.</p></div></li>
 </ul>
 </section>
 <section class="fair" id="free">
-<h2>Free, and it stays fair</h2>
+<h2>It’s free</h2>
 <ul><li>Free to play</li><li>No pop-up ads</li><li>No account</li><li>Plays offline</li></ul>
-<p>The shop sells colors and echoes to wear. Nothing in it makes a fighter stronger.</p>
+<p>The shop sells colors for the fighters and styles for the copy. They only change looks, nobody gets stronger.</p>
 </section>
 </main>
 <footer class="foot">
 <p class="stopped">11:59:57</p>
-<p>Afterblow is still being made. Everything on this page comes from the game itself.</p>
+<p>Afterblow isn’t finished yet. Every picture on this page is from the game.</p>
+<p>Made with AI: Claude does the code, art and sound, I direct.</p>
 <nav aria-label="More"><a href="index.html">Home</a><a href="support.html">Help</a><a href="privacy.html">Privacy</a><a href="https://www.youtube.com/@afterblowgame">YouTube</a><a href="https://www.instagram.com/afterblowgame/">Instagram</a><a href="https://github.com/parrsi01/afterblow">Source code</a></nav>
 </footer>
 <script src="site.js"></script>

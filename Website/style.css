@@ -105,6 +105,11 @@ h1 { font-size: 40px; text-wrap: balance; margin-top: 18px; text-shadow: 4px 0 v
 /* They do not all breathe in step. */
 .row li:nth-child(3n + 1) .who { animation-delay: -.4s; } .row li:nth-child(3n + 2) .who { animation-delay: -.75s; }
 
+/* What drops into a fight */
+.drops ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px 28px; margin-top: 34px; }
+.drops p { color: var(--soft); }
+.drops li p { margin-top: 5px; }
+
 /* The six places */
 .places { background: var(--deep); }
 .places ul { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 36px; }
