@@ -28,6 +28,30 @@ struct PlanTests {
         #expect(plan.setup.second == .mika && plan.setup.training && plan.setup.roundSeconds == 0 && plan.kind == .training)
     }
 
+    /// Two people: no computer player touches a button, and nothing goes on record.
+    @Test func aDuelHasTwoPlayers() {
+        var choice = Freestyle()
+        choice.mode = .duel
+        choice.opponent = .rook
+        choice.roundsToWin = 1
+        let plan = FightPlan.freestyle(choice, unlocked: FighterID.allCases, seed: 3)
+        #expect(plan.kind == .duel && plan.setup.span < Arena.maxSeparation && !plan.setup.training)
+        var session = FightSession(plan: plan)
+        for _ in 0..<(Match.introTicks + 120) { session.advance([]) }
+        let start = session.match.fighters.map(\.x)
+        #expect(session.match.phase == .fighting && start == [-Arena.startOffset, Arena.startOffset])
+        for _ in 0..<30 { session.advance(.left, .right) }
+        #expect(session.match.fighters[0].x < start[0] && session.match.fighters[1].x > start[1])
+        for _ in 0..<400 { session.advance(.left, .right) }
+        #expect(session.match.fighters[1].x - session.match.fighters[0].x <= plan.setup.span + 0.001)
+        // The second player wins alone against nobody.
+        for tick in 0..<9000 where !session.isOver {
+            let ahead: Buttons = session.match.fighters[0].x < session.match.fighters[1].x ? .left : .right
+            session.advance([], tick % 12 < 2 ? .heavy : ahead)
+        }
+        #expect(session.isOver && !session.won && session.match.winner == 1 && !session.countsForRecords)
+    }
+
     @Test func theDailyBoutIsTheSameForTheSameDay() {
         let today = DailyBout(day: "2026-12-22")
         #expect(today == DailyBout(day: "2026-12-22"))

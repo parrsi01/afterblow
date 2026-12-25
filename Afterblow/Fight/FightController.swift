@@ -18,7 +18,11 @@ final class FightController: ObservableObject {
     @Published private(set) var dummyFightsBack = false
 
     let plan: FightPlan
-    let input = FightInput()
+    /// The buttons of both sides. The second one is only used by two people on one screen.
+    let inputs = [FightInput(), FightInput()]
+    var input: FightInput { inputs[0] }
+    /// The picture for the second player. The first one's keeps the time for both.
+    weak var follower: FightScene?
     private(set) var session: FightSession
     private weak var model: AppModel?
     /// What came of it. It is on record at once, and shown after the winner has taken a bow.
@@ -35,13 +39,14 @@ final class FightController: ObservableObject {
 
     var isWatching: Bool { plan.kind == .watch }
     var isTraining: Bool { plan.kind == .training }
+    var isDuel: Bool { plan.kind == .duel }
     /// The player's buttons belong to the fight, not to a menu on top of it.
     var isRunning: Bool { !isPaused && outcome == nil }
 
     /// One sixtieth of a second. Returns what happened, for the scene to show.
     func tick() -> [FightEvent] {
         guard !isPaused else { return [] }
-        let events = session.advance(input.take())
+        let events = session.advance(inputs[0].take(), inputs[1].take())
         react(to: events)
 
         if session.lesson != lesson {
@@ -67,8 +72,8 @@ final class FightController: ObservableObject {
     private func show() {
         guard let model, let result else { return }
         model.pads.wait(0.9)
-        model.sound.play(result.won || isWatching ? .victory : .defeat)
-        if result.won { model.haptics.play(.success) }
+        model.sound.play(result.won || isWatching || isDuel ? .victory : .defeat)
+        if result.won || isDuel { model.haptics.play(.success) }
         outcome = result
     }
 
@@ -90,12 +95,12 @@ final class FightController: ObservableObject {
 
     func pause() {
         guard !session.isDecided, !isPaused else { return }
-        input.reset()
+        inputs.forEach { $0.reset() }
         isPaused = true
     }
 
     func resume() {
-        input.reset()
+        inputs.forEach { $0.reset() }
         isPaused = false
     }
 
@@ -115,12 +120,12 @@ final class FightController: ObservableObject {
         guard let model else { return }
         for event in events {
             // Pressing in vain is the player's own business.
-            if case .denied(let side) = event, side != 0 || isWatching { continue }
+            if case .denied(let side) = event, isWatching || (side != 0 && !isDuel) { continue }
             if let cue = event.cue { model.sound.play(cue.effect, volume: cue.volume) }
             guard !isWatching else { continue }
             switch event {
             case .surge, .knockedOut, .echo(side: 0): model.haptics.play(.heavy)
-            case .hit(let victim, _, _, _, _, _, _): model.haptics.play(victim == 0 ? .hurt : .landed)
+            case .hit(let victim, _, _, _, _, _, _): model.haptics.play(victim == 0 && !isDuel ? .hurt : .landed)
             default: break
             }
         }

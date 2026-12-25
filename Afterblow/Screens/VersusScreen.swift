@@ -26,12 +26,16 @@ struct VersusScreen: View {
                             PixelText(plan.stage.title, scale: 1.5, outline: Theme.night, width: 140, alignment: .center)
                             PixelText("\(plan.skill.title) rival", scale: 1.5, outline: Theme.night, width: 140,
                                       alignment: .center)
-                                .opacity(plan.kind == .watch ? 0 : 1)
+                                .opacity(plan.kind == .watch || plan.kind == .duel ? 0 : 1)
                         }
                         .padding(.top, compact ? 34 : 56)
                         .frame(maxWidth: 150)
                         card(side: 1, compact: compact)
                             .offset(x: arrived ? 0 : proxy.size.width / 2)
+                    }
+                    if plan.kind == .duel {
+                        PixelText("Put the phone flat between you: \(plan.setup.first.spec.short) on the left, \(plan.setup.second.spec.short) on the right",
+                                  scale: 1.5, outline: Theme.night)
                     }
                     PixelText(isReady ? "Tap to fight" : "Getting ready…", scale: 1.5, color: Theme.cyan, outline: Theme.night)
                 }
@@ -46,8 +50,8 @@ struct VersusScreen: View {
         .task {
             await model.textures.prepare(plan)
             isReady = true
-            // Long enough to read the names and moves.
-            await Task.pause(3.2)
+            // Long enough to read the names and moves, and to put down the phone.
+            await Task.pause(plan.kind == .duel ? 6 : 3.2)
             if !Task.isCancelled { start() }
         }
         .onPad(.confirm) { if isReady { start() } }
@@ -60,6 +64,7 @@ struct VersusScreen: View {
         case .freestyle: plan.setup.roundsToWin == 1 ? "Exhibition · One round" : "Exhibition · First to \(plan.setup.roundsToWin)"
         case .training: "Training"
         case .watch: "Watch"
+        case .duel: plan.setup.roundsToWin == 1 ? "Two players · One round" : "Two players · First to \(plan.setup.roundsToWin)"
         case .daily(let day): "Daily Bout · \(day)"
         case .night(let wins): "The Long Night · Bout \(wins + 1)"
         }

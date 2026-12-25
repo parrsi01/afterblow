@@ -434,6 +434,62 @@ final class GameTests: XCTestCase {
         game.expect("Light")
     }
 
+    /// Two people at the two ends of one phone: each half has its own stick, buttons and verdict.
+    @MainActor
+    func testTwoPlayersShareTheScreen() {
+        let menu = Game(self, "-unlockAll")
+        menu.tap("Freestyle")
+        menu.expect("You: Juno")
+        menu.tap("Mode")
+        menu.expect("Player 1: Juno")
+        menu.expect("Player 2: Random")
+        XCTAssertFalse(menu.button("Skill").exists, "Nobody needs to know how good the computer is")
+        menu.photograph("Two players - choosing")
+        menu.tap("Fight!")
+        menu.wait(1.5)
+        menu.photograph("Two players - versus")
+        menu.app.terminate()
+
+        let game = Game(self, "-duel", "-bout", "juno,rook,fair")
+        game.expect("Player 1 Light", within: 25)
+        game.expect("Player 2 Light")
+        game.wait(2.5)
+        game.photograph("Two players - start")
+        // To the right as the first player sees it, which is down on the screen.
+        game.push(game.place(of: "Player 1 Stick"), up: -1, for: 1.2)
+        for _ in 0..<4 { game.tap("Player 1 Heavy") }
+        game.photograph("Two players - first one hits")
+        // The other way round for the second.
+        game.push(game.place(of: "Player 2 Stick"), up: -1, for: 1.2)
+        game.tap("Player 2 Special")
+        game.wait(0.3)
+        game.photograph("Two players - second one hits")
+        game.tap("Pause")
+        game.expect("Resume")
+        game.photograph("Two players - pause")
+        game.tap("Resume")
+        let light = game.place(of: "Player 1 Light")
+        game.push(game.place(of: "Player 1 Stick"), up: -1, for: 2)
+        for _ in 0..<60 where !game.button("Rematch").exists { light.tap() }
+        game.expect("Rematch", within: 60)
+        game.wait(0.5)
+        game.photograph("Two players - result")
+        game.tap("Rematch")
+        game.expect("Player 2 Light", within: 25)
+    }
+
+    /// From the smallest phone the game runs on to the largest one.
+    @MainActor
+    func testTwoPlayersFitOnEveryScreen() {
+        for size in ["568x320", "667x375", "812x375", "956x440", "1024x768"] {
+            let game = Game(self, "-canvas", size, "-duel", "-bout", "silas,warden,clock")
+            game.expect("Player 2 Light", within: 25)
+            game.wait(2.5)
+            game.photograph("Two players - \(size)")
+            game.app.terminate()
+        }
+    }
+
     @MainActor
     func testAFightWaitsWhileThePlayerIsAway() {
         let game = Game(self, "-bout", "rook,dex,fair")

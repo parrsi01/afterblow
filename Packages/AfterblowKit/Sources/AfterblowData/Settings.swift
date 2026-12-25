@@ -52,12 +52,13 @@ public struct GameSettings: Codable, Sendable, Equatable {
 /// What was last picked for an exhibition match.
 public struct Freestyle: Codable, Sendable, Equatable {
     public enum Mode: String, Codable, Sendable, CaseIterable {
-        case fight, watch, training
+        case fight, duel, watch, training
 
         public var title: String {
             switch self {
-            case .fight: "Fight the CPU"
-            case .watch: "Watch CPU vs CPU"
+            case .fight: "Fight"
+            case .duel: "2 players"
+            case .watch: "Watch"
             case .training: "Training"
             }
         }

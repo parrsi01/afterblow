@@ -10,9 +10,13 @@ import UIKit
 /// everything stays sharp. What goes where is worked out by the `Director`; this class puts
 /// it on SpriteKit nodes. The game advances in fixed sixtieths of a second however often
 /// the screen refreshes.
+///
+/// Two people on one phone get a scene each, both of the same fight. The first one moves it on
+/// and tells the second.
 final class FightScene: SKScene {
     let controller: FightController
     let textures: Textures
+    let seat: Seat
     private(set) var settings: GameSettings
     private var director: Director
     private let stage: Textures.Stage
@@ -22,6 +26,10 @@ final class FightScene: SKScene {
     private let scenery: StageNode
     private let hud: FightHUD
     private let controls: TouchControls
+    /// Under the stick and the buttons of somebody who has half a screen: their thumbs would
+    /// cover too much of such a small picture.
+    private let deck = SKSpriteNode(color: Theme.night.uiColor, size: .zero)
+    private let deckEdge = SKSpriteNode(color: Theme.edge.uiColor, size: .zero)
 
     /// Where the floor is, in pixels above the bottom edge.
     private var floorY: CGFloat = 67
@@ -41,15 +49,16 @@ final class FightScene: SKScene {
     /// Told about every touch, wherever it is.
     var onTouch: (() -> Void)?
 
-    init(controller: FightController, textures: Textures, settings: GameSettings) {
+    init(controller: FightController, textures: Textures, settings: GameSettings, seat: Seat) {
         self.controller = controller
         self.textures = textures
         self.settings = settings
+        self.seat = seat
         stage = textures.stage(controller.plan.stage)
         scenery = StageNode(stage, textures: textures)
         director = Director(looks: controller.plan.looks, weather: stage.scene.plan.weather)
-        hud = FightHUD(textures: textures, controller: controller)
-        controls = TouchControls(textures: textures, controller: controller)
+        hud = FightHUD(textures: textures, controller: controller, seat: seat)
+        controls = TouchControls(textures: textures, controller: controller, side: seat.side)
         super.init(size: CGSize(width: 852, height: 393))
         scaleMode = .aspectFill
         anchorPoint = .zero
@@ -64,6 +73,14 @@ final class FightScene: SKScene {
             node.alpha = 0
             addChild(node)
         }
+        if seat.isShared {
+            for (piece, z) in [(deck, 90), (deckEdge, 91)] as [(SKSpriteNode, CGFloat)] {
+                piece.anchorPoint = .zero
+                piece.zPosition = z
+                addChild(piece)
+            }
+        }
+        if seat == .end(1) { controller.follower = self }
         // The bars and buttons are laid out in units of two pixels.
         hud.setScale(2)
         hud.zPosition = 100
@@ -84,7 +101,7 @@ final class FightScene: SKScene {
         director.reducedMotion = settings.reducedMotion
         hud.reducedMotion = settings.reducedMotion
         scenery.flicker(!settings.reducedMotion)
-        controls.configure(scale: CGFloat(settings.controlSize.scale), opacity: CGFloat(settings.controlOpacity))
+        if !seat.isShared { controls.configure(scale: CGFloat(settings.controlSize.scale), opacity: CGFloat(settings.controlOpacity)) }
         layout()
     }
 
@@ -99,10 +116,11 @@ final class FightScene: SKScene {
     /// Picks how many screen pixels each pixel of the art gets.
     func arrange(in view: CGSize, scale: CGFloat, insets safeArea: UIEdgeInsets) {
         let pixels = CGSize(width: view.width * scale, height: view.height * scale)
-        // Wide enough for both fighters at their furthest apart, tall enough for a jump.
-        let fitting = min(pixels.width / 636, pixels.height / 352)
+        // Wide enough for both fighters at their furthest apart, tall enough for a jump, and in
+        // half a screen for the buttons below it as well.
+        let fitting = seat.isShared ? min(pixels.width / 560, pixels.height / 540) : min(pixels.width / 636, pixels.height / 352)
         // Whole numbers keep every pixel the same size. Only the smallest phones need less.
-        let k = fitting >= 2 ? fitting.rounded(.down) : max(0.5, fitting)
+        let k = fitting >= (seat.isShared ? 1 : 2) ? fitting.rounded(.down) : max(0.5, fitting)
         size = CGSize(width: pixels.width / k, height: pixels.height / k)
         let perUnit = scale / k / 2
         insets = Insets(
@@ -114,20 +132,36 @@ final class FightScene: SKScene {
     /// What can be touched, in points of the view and from its top left corner.
     func targets(in view: CGSize) -> [(name: String, frame: CGRect)] {
         let k = view.width / size.width * 2
-        let all = (hud.pauseTarget.map { [("Pause", $0)] } ?? []) + (controls.isHidden ? [] : controls.targets)
-        return all.map { name, frame in
+        let buttons = (controls.isHidden ? [] : controls.targets).map { name, frame in
+            (seat.isShared ? "Player \(seat.side + 1) \(name)" : name, frame)
+        }
+        return ((hud.pauseTarget.map { [("Pause", $0)] } ?? []) + buttons).map { name, frame in
             (name, CGRect(x: frame.minX * k, y: view.height - frame.maxY * k, width: frame.width * k, height: frame.height * k))
         }
     }
 
     private func layout() {
-        // Never higher than the floor painted on the stage reaches, or a gap shows under it.
-        floorY = min((size.height * 0.17).rounded(), CGFloat(StageArt.bottomRow - StageArt.floorRow))
         let units = CGSize(width: size.width / 2, height: size.height / 2)
-        hud.layout(size: units, insets: insets)
+        // As much of the ground as there is painted on the stage, or a gap shows under it.
+        let ground = CGFloat(StageArt.bottomRow - StageArt.floorRow)
+        var base: CGFloat = 0
+        if seat.isShared {
+            // The picture comes first. The buttons take what it leaves, up to a comfortable size.
+            let wide = (units.width - insets.left - insets.right - 38) / 189
+            let share = min(1.3, max(0.75, min(wide, (units.height - insets.bottom - 173) / 108)))
+            controls.configure(scale: share, opacity: 0.95)
+            base = (108 * share).rounded() + max(insets.bottom, 4)
+            deck.size = CGSize(width: size.width, height: base * 2)
+            deckEdge.size = CGSize(width: size.width, height: 4)
+            deckEdge.position = CGPoint(x: 0, y: base * 2)
+            floorY = base * 2 + min(44, ground)
+        } else {
+            floorY = min((size.height * 0.17).rounded(), ground)
+        }
+        hud.layout(size: units, insets: insets, base: base)
         controls.layout(size: units, insets: insets)
         // A unit is two pixels, so the sum of both edges is the middle between them.
-        lean = controls.isHidden ? 0 : Int((size.width / 2 - controls.clear.left - controls.clear.right).rounded())
+        lean = controls.isHidden || seat.isShared ? 0 : Int((size.width / 2 - controls.clear.left - controls.clear.right).rounded())
         for cover in [dusk, glare] {
             cover.size = CGSize(width: size.width + 64, height: size.height + 64)
             cover.position = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -138,11 +172,17 @@ final class FightScene: SKScene {
     // MARK: Time
 
     override func update(_ currentTime: TimeInterval) {
+        guard seat != .end(1) else {
+            if !controller.isPaused { render() }
+            return
+        }
         let elapsed = min(currentTime - (lastTime ?? currentTime), 0.1)
         lastTime = currentTime
         if !shownOpening {
             shownOpening = true
-            hear(controller.open())
+            let events = controller.open()
+            hear(events)
+            controller.follower?.hear(events)
         }
         guard !controller.isPaused else {
             accumulator = 0
@@ -154,13 +194,19 @@ final class FightScene: SKScene {
             accumulator -= 1.0 / 60
             steps += 1
             let events = controller.tick()
-            director.advance(controller.session.match, view: (Int(size.width), Int(size.height)), lean: lean)
-            hear(events)
-            hud.tick()
+            follow(events)
+            controller.follower?.follow(events)
         }
         // A long stall is skipped, not replayed.
         if steps == 4 { accumulator = 0 }
         render()
+    }
+
+    /// One tick of the fight has passed.
+    private func follow(_ events: [FightEvent]) {
+        director.advance(controller.session.match, view: (Int(size.width), Int(size.height)), lean: lean)
+        hear(events)
+        hud.tick()
     }
 
     private func hear(_ events: [FightEvent]) {
@@ -186,7 +232,7 @@ final class FightScene: SKScene {
         hud.update(match)
         // Nothing left to press: the winner gets the whole stage.
         controls.alpha += ((controller.session.isDecided ? 0 : 1) - controls.alpha) * 0.12
-        controls.update(match, bodies: controls.isHidden ? [] : bodies(match))
+        controls.update(match, bodies: controls.isHidden || seat.isShared ? [] : bodies(match))
     }
 
     /// Where the two fighters are on the screen, in the units of the buttons.
@@ -206,7 +252,7 @@ final class FightScene: SKScene {
     }
 
     private func placeProps(_ match: Match) {
-        let props = director.props(match, marker: !controller.isWatching)
+        let props = director.props(match, marker: controller.isWatching ? nil : seat.side)
         let middle = (size.width / 2 - CGFloat(director.camera * ArtScale.density)).rounded()
         let light = Tint(stage.scene.plan.tint).uiColor, share = CGFloat(stage.scene.plan.tintAmount)
         while pool.count < props.count {

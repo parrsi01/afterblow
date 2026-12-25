@@ -39,6 +39,8 @@ final class AppModel: ObservableObject {
     /// Something to say, or to ask before it is done. The root view shows it. A second alert
     /// further down the tree would never appear, so every question goes through here.
     @Published var question: Question?
+    /// Matches two players on this screen have won against each other, since they picked their fighters.
+    @Published private(set) var duels = [0, 0]
 
     let configuration: AppConfiguration
     let store: StoreModel
@@ -130,6 +132,7 @@ final class AppModel: ObservableObject {
         if configuration.startsWatching || configuration.bout != nil {
             var choice = configuration.bout ?? profile.freestyle
             if configuration.startsWatching { choice.mode = .watch }
+            if configuration.startsDuel { choice.mode = .duel }
             // Dressed in what the store has sold: it has to answer before they walk in.
             if configuration.outfit != nil { await store.refreshEntitlements() }
             fight(freestyle: choice)
@@ -426,6 +429,7 @@ final class AppModel: ObservableObject {
 
     func fight(freestyle choice: Freestyle) {
         update { $0.freestyle = choice }
+        duels = [0, 0]
         let plan = dressed(.freestyle(choice, unlocked: availableFighters, seed: freshSeed()))
         click(.confirm)
         show(.versus(plan))
@@ -470,7 +474,7 @@ final class AppModel: ObservableObject {
         switch plan.kind {
         case .daily, .night: break
         case .story(let id): if let chapter = Story.chapter(id) { next = self.plan(for: chapter) }
-        case .freestyle, .training, .watch: next.setup.seed = freshSeed()
+        case .freestyle, .training, .watch, .duel: next.setup.seed = freshSeed()
         }
         if let skill {
             update { $0.freestyle.skill = skill }
@@ -483,7 +487,7 @@ final class AppModel: ObservableObject {
     func leave(_ session: FightSession) {
         switch session.plan.kind {
         case .story: go(.story, .back)
-        case .freestyle, .training, .watch: go(.freestyle, .back)
+        case .freestyle, .training, .watch, .duel: go(.freestyle, .back)
         case .daily: go(.daily, .back)
         case .night:
             // The night waits, but it does not heal anybody who steps outside for a moment.
@@ -500,6 +504,7 @@ final class AppModel: ObservableObject {
             plan: session.plan, winner: side == 0 ? setup.first : setup.second,
             loser: side == 0 ? setup.second : setup.first, winnerSide: side, won: session.won,
             record: session.record)
+        if session.plan.kind == .duel { duels[side] += 1 }
         if session.countsForRecords {
             let before = (profile: profile, fighters: availableFighters)
             var newBest = false

@@ -8,6 +8,8 @@ public enum FightKind: Sendable, Equatable {
     case training
     /// Both sides played by the computer.
     case watch
+    /// Both sides played by people, on the same device.
+    case duel
     case daily(day: String)
     /// The bout after this many wins in a row.
     case night(wins: Int)
@@ -56,17 +58,22 @@ public struct FightPlan: Sendable, Equatable {
         let opponent = choice.opponent ?? dice.pick(unlocked.filter { $0 != choice.player })
         let stage = choice.stage ?? dice.pick(StageID.allCases)
         let training = choice.mode == .training
-        let setup = MatchSetup(
+        var setup = MatchSetup(
             first: choice.player, second: opponent, roundsToWin: choice.roundsToWin,
             roundSeconds: training ? 0 : choice.seconds, powerUps: choice.powerUps && !training,
             training: training, seed: dice.next())
+        if choice.mode == .duel { setup.span = duelSpan }
         let kind: FightKind = switch choice.mode {
         case .fight: .freestyle
+        case .duel: .duel
         case .watch: .watch
         case .training: .training
         }
         return FightPlan(kind: kind, setup: setup, skill: choice.skill, stage: stage)
     }
+
+    /// Two people share the screen, so each of them sees less of the stage.
+    public static let duelSpan = 250.0
 
     public static func night(_ night: LongNight) -> FightPlan {
         FightPlan(kind: .night(wins: night.wins), setup: night.setup, skill: night.skill, stage: night.stage)
@@ -106,7 +113,7 @@ public struct FightSession: Sendable {
 
     public init(plan: FightPlan, teaching: Bool = false) {
         self.plan = plan
-        let second = Pilot(skill: plan.skill, seed: plan.setup.seed ^ 0x5EED)
+        let second = plan.kind == .duel ? nil : Pilot(skill: plan.skill, seed: plan.setup.seed ^ 0x5EED)
         let first = plan.kind == .watch ? Pilot(skill: plan.skill, seed: plan.setup.seed ^ 0xF1A5) : nil
         pilots = [first, second]
         if teaching {
@@ -135,14 +142,14 @@ public struct FightSession: Sendable {
     }
 
     /// One tick. `buttons` is what the player holds, including anything tapped since the
-    /// last tick.
+    /// last tick, and `others` the same for a second player.
     @discardableResult
-    public mutating func advance(_ buttons: Buttons) -> [FightEvent] {
+    public mutating func advance(_ buttons: Buttons, _ others: Buttons = []) -> [FightEvent] {
         if isOpening {
             isOpening = false
             return match.events
         }
-        var inputs: [Buttons] = [buttons, []]
+        var inputs: [Buttons] = [buttons, plan.kind == .duel ? others : []]
         for side in 0..<2 {
             guard var pilot = pilots[side] else { continue }
             let passive = side == 1 && (isTeaching || (plan.setup.training && !dummyFightsBack))
@@ -219,7 +226,7 @@ public struct FightSession: Sendable {
     public var countsForRecords: Bool {
         switch plan.kind {
         case .story, .freestyle, .daily, .night: true
-        case .training, .watch: false
+        case .training, .watch, .duel: false
         }
     }
 }

@@ -46,7 +46,7 @@ struct TitleScreen: View {
         MenuButton(title: "Story", detail: "\(done)/\(Story.chapters.count)", primary: true, width: width, height: height) {
             model.openStory()
         }
-        MenuButton(title: "Freestyle", detail: "Exhibition", width: width, height: height) {
+        MenuButton(title: "Freestyle", detail: "1 or 2 players", width: width, height: height) {
             model.go(.freestyle, .confirm)
         }
         MenuButton(title: "Long Night", detail: nightNote, width: width, height: height) {

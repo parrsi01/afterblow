@@ -38,6 +38,8 @@ struct AppConfiguration {
     var unlocksEverything = false
     /// Opens straight into a fight between two computer players.
     var startsWatching = false
+    /// Makes the fight given with `-bout` one for two players.
+    var startsDuel = false
     /// Opens straight into this fight, given as in `-bout juno,bram,mill`.
     var bout: Freestyle?
     #endif
@@ -76,6 +78,7 @@ struct AppConfiguration {
         configuration.usesTemporaryProfile = arguments.contains("-temporaryProfile")
         configuration.unlocksEverything = arguments.contains("-unlockAll")
         configuration.startsWatching = arguments.contains("-watch")
+        configuration.startsDuel = arguments.contains("-duel")
         configuration.bout = value(after: "-bout").flatMap(bout)
         #endif
         return configuration

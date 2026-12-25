@@ -10,6 +10,8 @@ import SpriteKit
 final class TouchControls: SKNode {
     private let textures: Textures
     private let controller: FightController
+    private let side: Int
+    private var input: FightInput { controller.inputs[side] }
     private var area = CGSize(width: 480, height: 234)
     private var scale: CGFloat = 1
     private var opacity: CGFloat = 0.65
@@ -56,16 +58,17 @@ final class TouchControls: SKNode {
     private var ticks = 0
     private var deniedEcho = 0
 
-    init(textures: Textures, controller: FightController) {
+    init(textures: Textures, controller: FightController, side: Int) {
         self.textures = textures
         self.controller = controller
+        self.side = side
         super.init()
         addChild(stickBase)
         stickKnob.zPosition = 0.1
         addChild(stickKnob)
         for index in pads.indices {
             // The button looks like what it calls.
-            if pads[index].button == .echo { pads[index].color = controller.plan.looks[0].echo.tint }
+            if pads[index].button == .echo { pads[index].color = controller.plan.looks[side].echo.tint }
             addChild(pads[index].node)
             pads[index].picture.zPosition = 0.1
             addChild(pads[index].picture)
@@ -151,7 +154,7 @@ final class TouchControls: SKNode {
     func begin(_ touch: ObjectIdentifier, at point: CGPoint) {
         if let button = pad(at: point, slack: 9) {
             buttonTouches[touch] = button
-            controller.input.set(touch: touch, to: button)
+            input.set(touch: touch, to: button)
         } else if stickTouch == nil, point.x < area.width * 0.45, point.y < area.height * 0.72 {
             stickTouch = touch
             let margin = (30 * scale).rounded() + 2
@@ -168,7 +171,7 @@ final class TouchControls: SKNode {
             let next = pad(at: point, slack: 9) ?? []
             if next != current {
                 buttonTouches[touch] = next
-                controller.input.set(touch: touch, to: next)
+                input.set(touch: touch, to: next)
             }
         }
     }
@@ -176,11 +179,11 @@ final class TouchControls: SKNode {
     func end(_ touch: ObjectIdentifier) {
         if touch == stickTouch {
             stickTouch = nil
-            controller.input.setStick([])
+            input.setStick([])
             restStick()
         }
         buttonTouches[touch] = nil
-        controller.input.release(touch: touch)
+        input.release(touch: touch)
     }
 
     private func steer(to point: CGPoint) {
@@ -196,7 +199,7 @@ final class TouchControls: SKNode {
             dx = point.x - stickOrigin.x
             dy = point.y - stickOrigin.y
         }
-        controller.input.setStick(Buttons(stick: dx / reach, dy / reach))
+        input.setStick(Buttons(stick: dx / reach, dy / reach))
         let limited = min(1, reach / max(0.001, hypot(dx, dy)))
         stickKnob.position = CGPoint(
             x: (stickOrigin.x + dx * limited).rounded(), y: (stickOrigin.y + dy * limited).rounded())
@@ -205,7 +208,7 @@ final class TouchControls: SKNode {
     // MARK: State
 
     func handle(_ events: [FightEvent]) {
-        for case .denied(let side) in events where side == 0 { deniedEcho = 18 }
+        for case .denied(let who) in events where who == side { deniedEcho = 18 }
     }
 
     /// `bodies` is where the fighters are, in units of the layout.
@@ -213,11 +216,11 @@ final class TouchControls: SKNode {
         guard !isHidden else { return }
         ticks = match.tick
         deniedEcho = max(0, deniedEcho - 1)
-        let held = controller.input.held
-        let me = match.fighters[0]
-        let ready = match.canEcho(0)
+        let held = input.held
+        let me = match.fighters[side]
+        let ready = match.canEcho(side)
         // A nudge when the echo would land.
-        let connects = ready && ticks % 4 == 0 ? match.echoWouldConnect(0) != nil : nil
+        let connects = ready && ticks % 4 == 0 ? match.echoWouldConnect(side) != nil : nil
         if let connects { echoConnects = connects }
         if !ready { echoConnects = false }
 
