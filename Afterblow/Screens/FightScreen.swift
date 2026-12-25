@@ -10,6 +10,9 @@ struct FightScreen: View {
     @StateObject private var controller: FightController
     @Environment(\.scenePhase) private var scenePhase
     @State private var shareImage: UIImage?
+    /// The buttons below a result wait for a moment: thumbs still hammer LIGHT when a fight
+    /// ends, and with two players MENU would lie right under one of them.
+    @State private var takesAnswers = false
 
     init(plan: FightPlan, model: AppModel) {
         self.plan = plan
@@ -30,7 +33,13 @@ struct FightScreen: View {
                 pauseMenu
             }
             if let outcome = controller.outcome {
-                if plan.kind == .duel { duel(outcome) } else { results(outcome) }
+                Group {
+                    if plan.kind == .duel { duel(outcome) } else { results(outcome) }
+                }
+                .task {
+                    await Task.pause(1)
+                    withAnimation(.easeOut(duration: model.settings.reducedMotion ? 0 : 0.2)) { takesAnswers = true }
+                }
             }
         }
         .onAppear {
@@ -227,8 +236,7 @@ struct FightScreen: View {
         return ZStack {
             Theme.night.color.opacity(0.72).ignoresSafeArea()
             HStack(spacing: narrow ? 12 : 20) {
-                PortraitFrame(fighter: outcome.winner, scale: portrait, colors: plan.looks[outcome.winnerSide].colors,
-                              expression: .happy)
+                PortraitFrame(fighter: outcome.winner, scale: portrait, colors: colors(of: outcome.winnerSide), expression: .happy)
                 VStack(spacing: 8) {
                     PixelText(headline(outcome), scale: 4, color: outcome.won || plan.kind == .watch ? Theme.gold : Theme.rose,
                               outline: Theme.night)
@@ -252,19 +260,38 @@ struct FightScreen: View {
                     if case .night(let wins) = plan.kind {
                         PixelText(night(wins + (outcome.won ? 1 : 0), outcome), scale: 2, color: Theme.cyan)
                     }
-                    ForEach(outcome.unlocked, id: \.self) { news in
-                        PixelText("★ \(news)", scale: 1.5, color: Theme.gold)
-                    }
+                    ForEach(outcome.unlocked, id: \.self) { arrival($0) }
                     actions(outcome)
                         .padding(.top, 4)
                 }
-                PortraitFrame(fighter: outcome.loser, scale: portrait, colors: plan.looks[1 - outcome.winnerSide].colors,
-                              expression: .hurt)
+                PortraitFrame(fighter: outcome.loser, scale: portrait, colors: colors(of: 1 - outcome.winnerSide), expression: .hurt)
                     .saturation(0.4)
             }
             .padding(12)
         }
         .accessibilityAddTraits(.isModal)
+    }
+
+    /// The player's fighter changes as soon as something new is put on.
+    private func colors(of side: Int) -> ColorSet { side == 0 ? model.look(of: plan.setup.first).colors : plan.looks[side].colors }
+
+    /// Something earned with this fight, and the way to put it on without looking for it.
+    private func arrival(_ news: Arrival) -> some View {
+        let fighter = plan.setup.first
+        let isWorn = news.isWorn(in: model.look(of: fighter))
+        return HStack(spacing: 10) {
+            PixelText("★ \(news.text)", scale: 1.5, color: Theme.gold)
+            if news.isWearable {
+                MenuButton(title: isWorn ? "Wearing it" : "Wear it", centered: true, width: 104, height: 28, scale: 1.5) {
+                    guard !isWorn else { return }
+                    model.click(.confirm)
+                    if let colors = news.colors { model.wear(colors, on: [fighter]) }
+                    if let echo = news.echo { model.wear(echo) }
+                }
+                .disabled(isWorn)
+                .held(back: !takesAnswers)
+            }
+        }
     }
 
     private func night(_ wins: Int, _ outcome: Outcome) -> String {
@@ -344,10 +371,16 @@ struct FightScreen: View {
                 .fixedSize()
         }
         .buttonStyle(PixelButtonStyle(fill: primary ? Theme.gold : Theme.raised))
-        .onPad(.confirm, if: primary && onPad, run)
+        .onPad(.confirm, if: primary && onPad && takesAnswers, run)
         .accessibilityLabel(title)
         .accessibilityIdentifier(title)
+        .held(back: !takesAnswers)
     }
+}
+
+private extension View {
+    /// Keeps its place, but is not there yet: for eyes, fingers and VoiceOver.
+    func held(back isHeld: Bool) -> some View { opacity(isHeld ? 0 : 1).disabled(isHeld).accessibilityHidden(isHeld) }
 }
 
 /// Stands upright in front of somebody at one end of a phone that lies flat.

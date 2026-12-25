@@ -292,9 +292,10 @@ struct StandingFighter: View {
 struct Matchup: View {
     let stage: StageID
     let left: FighterID
-    /// `nil` while it is anybody's guess.
+    /// `nil` while it is anybody's guess, and then `guess` stands there instead of a name.
     let right: FighterID?
-    /// A line below each name.
+    var guess = "Random"
+    /// A line below each name. Empty for none.
     var notes: (left: String, right: String)
     let size: CGSize
 
@@ -317,7 +318,8 @@ struct Matchup: View {
                     )
                     .offset(x: aside)
                 } else {
-                    PixelText("?", scale: 6, color: Theme.gold, outline: Theme.night).offset(x: aside, y: -14)
+                    // On the smallest phones a large one would reach up into the words.
+                    PixelText("?", scale: size.width < 260 ? 4 : 6, color: Theme.gold, outline: Theme.night).offset(x: aside, y: -14)
                 }
             }
         }
@@ -329,11 +331,13 @@ struct Matchup: View {
     private func caption(_ fighter: FighterID?, _ note: String, _ side: HorizontalAlignment) -> some View {
         // The words stay beside the heads. A long name gives way to the short one.
         let room = size.width / 2 - aside - 34
-        let full = fighter?.spec.name ?? "Anybody"
+        let full = fighter?.spec.name ?? guess
         let name = CGFloat(PixelFont.width(of: full)) * 1.5 <= room ? full : fighter?.spec.short ?? full
         return VStack(alignment: side, spacing: 1) {
             PixelText(name, scale: 1.5, outline: Theme.night)
-            PixelText(note, scale: 1, color: Theme.gold, outline: Theme.night, width: room, alignment: side == .leading ? .leading : .trailing)
+            if !note.isEmpty {
+                PixelText(note, scale: 1, color: Theme.gold, outline: Theme.night, width: room, alignment: side == .leading ? .leading : .trailing)
+            }
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 5)

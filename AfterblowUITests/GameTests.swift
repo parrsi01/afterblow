@@ -340,6 +340,23 @@ final class GameTests: XCTestCase {
 
     // MARK: Fights
 
+    /// The seventh day of Daily Bouts brings a new look, and the result offers to put it on.
+    @MainActor
+    func testWhatAFightBringsIsWornAtOnce() {
+        let game = Game(self, "-days", "6")
+        game.tap("Daily Bout")
+        game.tap("Fight!")
+        // Nobody plays: one round and the words around it.
+        game.expect("Wear it", within: 150)
+        game.wait(0.5)
+        game.photograph("Result - something new")
+        game.tap("Wear it")
+        game.expect("Wearing it")
+        game.photograph("Result - wearing it")
+        game.tap("Menu")
+        game.expect("Daily Bout")
+    }
+
     /// Fists, feet, a special, a throw and an echo, until somebody has won.
     @MainActor
     func testAWholeFightFromTheFirstBellToTheRematch() {

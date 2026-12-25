@@ -116,7 +116,7 @@ struct FreestyleScreen: View {
             Matchup(
                 stage: choice.stage ?? StageID.allCases[shuffle % StageID.allCases.count], left: choice.player,
                 right: choice.opponent,
-                notes: (choice.player.spec.title, choice.opponent?.spec.title ?? "Drawn by lot"),
+                notes: (choice.player.spec.title, choice.opponent?.spec.title ?? ""),
                 size: CGSize(width: width, height: window))
             CycleRow(label: "Mode", choices: Self.modes.map { ($0, $0.title) }, selection: choice.mode, labelWidth: 96) { set(\.mode, $0) }
             if isDuel {

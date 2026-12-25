@@ -87,6 +87,7 @@ Launch arguments, all off in the shared scheme (debug builds only):
 | `-watch` | Opens straight into two computer players fighting; also with `-bout` |
 | `-duel` | Together with `-bout`: the same fight for two players on one screen |
 | `-night juno,4` | A Long Night that has been going on for four bouts |
+| `-days 6` | The Daily Bout was played on six days before today: the next one brings a new look |
 | `-mockStore succeeds` | A pretend store: `pending`, `cancelled`, `offline`, `notAllowed`, `unverified` |
 | `-owned premium` | What that store has sold already; also `midnight,ink,candy,phosphor,echoes` |
 | `-mockAds watched` | Offers ads and shows none; also `closed`, `nothingToShow`, `offline`, `broken` |

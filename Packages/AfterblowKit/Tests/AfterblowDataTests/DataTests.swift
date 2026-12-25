@@ -155,10 +155,17 @@ struct WardrobeTests {
         before.add(MatchRecord(fighter: .wen, won: true, echoHits: 98))
         var after = before
         after.add(MatchRecord(fighter: .wen, won: true, echoHits: 3))
-        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: nothing) == ["Second colors for \(FighterID.wen.spec.short)", "Clockwork afterblow"])
+        let news = Unlocks.news(for: .wen, from: before, to: after, bought: nothing)
+        #expect(news.map(\.text) == ["Second colors for \(FighterID.wen.spec.short)", "Clockwork afterblow"])
         #expect(Unlocks.news(for: .wen, from: after, to: after, bought: nothing).isEmpty)
         // What was bought is no news.
-        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Costumes(colors: [.second])) == ["Clockwork afterblow"])
+        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Costumes(colors: [.second])).map(\.text) == ["Clockwork afterblow"])
+
+        // Each can be put on by itself, and says so once it is on.
+        #expect(news.allSatisfy(\.isWearable) && !Arrival("The Warden joins the roster").isWearable)
+        #expect(news.map { $0.isWorn(in: Look()) } == [false, false])
+        #expect(news.map { $0.isWorn(in: Look(colors: .second)) } == [true, false])
+        #expect(news.map { $0.isWorn(in: Look(colors: .gold, echo: .clockwork)) } == [false, true])
     }
 
     @Test func twinsNeverLookTheSameAndTheRivalsEchoIsAlwaysRose() {

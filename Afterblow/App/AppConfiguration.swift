@@ -28,6 +28,8 @@ struct AppConfiguration {
     var mockAds: MockAds.Scenario?
     /// A Long Night that has been going on for a while, as in `-night juno,4`.
     var night: LongNight?
+    /// On how many days the Daily Bout was played before today, as in `-days 6`.
+    var days = 0
     /// Lays the game out for a screen of this size, as in `-canvas 667x375`.
     var canvas: CGSize?
     /// Shows Apple's controller on the screen, to play with it as if it were a real one.
@@ -70,6 +72,7 @@ struct AppConfiguration {
         }
         configuration.mockAds = value(after: "-mockAds").flatMap(MockAds.Scenario.init)
         configuration.night = value(after: "-night").flatMap(night)
+        configuration.days = value(after: "-days").flatMap(Int.init) ?? 0
         configuration.canvas = value(after: "-canvas").flatMap { text in
             let sides = text.split(separator: "x").compactMap { Double($0) }
             return sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil

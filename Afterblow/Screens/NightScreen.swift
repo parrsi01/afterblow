@@ -53,7 +53,7 @@ struct NightScreen: View {
             }
             VStack(alignment: .leading, spacing: 9) {
                 Matchup(
-                    stage: .clock, left: fighter, right: nil, notes: (bestNote, "Everybody"),
+                    stage: .clock, left: fighter, right: nil, guess: "Everybody", notes: (bestNote, ""),
                     size: CGSize(width: room - 20, height: min(170, max(100, size.height - 236))))
                 PixelText("Fight everybody in town with one health bar. After every win you pick one of three gifts.",
                           scale: 1.5, width: room - 20)
@@ -70,7 +70,7 @@ struct NightScreen: View {
 
     private var bestNote: String {
         let best = model.profile.bestNight(of: fighter)
-        return best == 0 ? "No record yet" : "Best \(best)"
+        return best == 0 ? "" : "Best \(best)"
     }
 
     private func cell(_ id: FighterID, tile: CGFloat) -> some View {

@@ -77,6 +77,7 @@ final class AppModel: ObservableObject {
             profile.seenPrologue = true
         }
         if let night = configuration.night { profile.night = night }
+        for day in 0..<configuration.days { _ = profile.record(daily: "2020-01-\(day + 10)", score: 100) }
         if let outfit = configuration.outfit {
             for fighter in FighterID.allCases { profile.wardrobe[fighter] = outfit.colors }
             profile.wardrobe.echoStyle = outfit.echo
@@ -480,7 +481,8 @@ final class AppModel: ObservableObject {
             update { $0.freestyle.skill = skill }
             next.skill = skill
         }
-        show(.fight(next, UUID()))
+        // Something new may have been put on between the two.
+        show(.fight(next.kind == .duel ? next : dressed(next), UUID()))
     }
 
     /// Out of a fight before it is decided.
@@ -521,7 +523,7 @@ final class AppModel: ObservableObject {
                 outcome.score = session.score
                 gameCenter.submit(daily: session.score)
             }
-            if availableFighters.count > before.fighters.count { outcome.unlocked.append("The Warden joins the roster") }
+            if availableFighters.count > before.fighters.count { outcome.unlocked.append(Arrival("The Warden joins the roster")) }
             outcome.unlocked += Unlocks.news(for: setup.first, from: before.profile, to: profile, bought: bought)
             if !session.won { outcome.advice = session.notes.advice(for: setup.first) }
             if case .story(let id) = session.plan.kind, let chapter = Story.chapter(id) {

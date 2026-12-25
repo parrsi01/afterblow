@@ -52,7 +52,7 @@ struct Outcome: Equatable {
     /// The best Daily Bout or the longest night so far.
     var isNewBest = false
     /// What was just earned.
-    var unlocked: [String] = []
+    var unlocked: [Arrival] = []
     /// After a defeat: the one thing that would have helped most.
     var advice: String?
     /// The rival is easier to beat next time, and why.
