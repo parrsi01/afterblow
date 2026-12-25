@@ -27,7 +27,7 @@ fighter or a button, an empty screen, a color nobody chose.
 ## Play one round by hand
 
 `-bout juno,bram,mill` starts a fight, `-temporaryProfile` starts like a new player. Walk,
-jump, guard, throw, call the echo, win once and lose once. Then try to break it: leave the
+jump, guard, throw, tap AGAIN, win once and lose once. Then the same with `-duel`, for two. Then try to break it: leave the
 app in the middle, pull down the Control Center, lock the phone, erase the progress.
 
 ## What counts as a pass

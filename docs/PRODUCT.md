@@ -18,9 +18,10 @@ hit back.
 
 | | |
 |---|---|
-| The echo | A ghost repeats what you just did, blows included. Everything else supports this idea |
+| The afterblow | A ghost repeats what you just did, blows included. Everything else supports this idea. The code calls it an echo |
 | Story | 16 chapters that teach the game and end it |
-| Freestyle | Any two fighters, any stage, your rules, training |
+| Freestyle | Any two fighters, any stage, your rules, training, and two people on one phone |
+| Power-ups | Twelve. The best ones play with time, like the idea itself |
 | Long Night, Daily Bout | Reasons to come back tomorrow |
 | Wardrobe | Earned with wins, or bought once |
 
@@ -29,7 +30,8 @@ hit back.
 - Sell strength. What is sold is worn, and the whole game is free without it.
 - Show an ad nobody asked for, sell a subscription, coins or anything random.
 - Need an account, a server or a connection.
-- Copy anybody else's characters, stages, moves or lettering.
+- Copy anybody else's characters, stages, moves or lettering. Before a new mode, power-up or name
+  goes in, somebody looks for games that have it already, and says what is different here.
 - Take away progress: no lives to wait for, no streaks to lose *(guess)*.
 
 ## How to tell that it works

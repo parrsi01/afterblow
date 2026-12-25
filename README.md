@@ -4,11 +4,10 @@
 
 A pixel-art fighting game for iPhone with one new idea: your last three seconds can hit back.
 
-![Juno calls her echo: a ghost repeats her last three seconds while she keeps fighting](docs/images/echo.gif)
+![Juno calls her afterblow: a ghost repeats her last three seconds while she keeps fighting](docs/images/echo.gif)
 
-The game remembers everything you did in the last three seconds. Tap **ECHO** and a ghost
-does it again, blows included, while you keep fighting. Set a trap, step aside, and let your
-past arrive from the other side.
+The game records your last three seconds. Tap **AGAIN** and a ghost does them once more, blows
+included, while you keep fighting. That is your afterblow; in the code it is called an echo.
 
 Swift 6, SwiftUI, SpriteKit and StoreKit 2. No third-party code and no server. Runs on iOS 15
 and later. In development, not on the App Store yet.
@@ -21,6 +20,7 @@ and later. In development, not on the App Store yet.
 moves in steps of a sixtieth of a second, brings its own dice and never asks the clock. The
 same start and the same buttons give the same fight, on every device. The echo, the daily
 fight that is equal for everybody, the balance reports and the picture above depend on it.
+Two people on one phone get a picture each of one and the same fight.
 
 **The echo is a recording that can still hurt.** Each fighter keeps a ring of 180 snapshots:
 position, pose, the box a blow covers and whatever was thrown. Calling the echo plays them
@@ -33,7 +33,7 @@ fights can be painted, filmed and tested on a Linux machine without a phone.
 
 **The computer plays by the player's rules.** It presses the same buttons and sees the same
 state. 15,200 matches of everybody against everybody take two minutes and show who is too
-strong: now 19 fighters win between 46% and 52%, and the boss 61%, as he should.
+strong: now 19 fighters win between 44% and 52%, and the boss 63%, as he should.
 
 **Beginners are simulated too.** One hammers every button, one only knows LIGHT, one has
 understood the lessons, and all three are far worse than any computer player. In the first
@@ -79,10 +79,10 @@ flowchart TD
 
 | Folder | Holds | Lines |
 |---|---|---|
-| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 6,300 |
-| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 8,400 |
-| `Packages/AfterblowKit/Tests/` | 151 tests, and tools that film and draw fights | 3,200 |
-| `AfterblowUITests/` | 18 tests that play the game on a simulator and take pictures | 580 |
+| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 6,500 |
+| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 8,600 |
+| `Packages/AfterblowKit/Tests/` | 161 tests, and tools that film and draw fights | 3,400 |
+| `AfterblowUITests/` | 20 tests that play the game on a simulator and take pictures | 640 |
 | `Website/` | The game's website: HTML, CSS, and the scripts that publish it | 530 |
 | `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 8,500 |
 | `Config/`, `docs/` | Build settings, StoreKit test file; what the game wants to be, purchases, store page | |
@@ -91,9 +91,13 @@ flowchart TD
 
 - **20 fighters** with their own speed, reach, two specials and a surge move
 - **Story** with 16 chapters, **Freestyle** with your own rules, and training
+- **Two players on one iPhone:** it lies flat between them, and each half of the screen faces
+  one of them, with a stick and buttons of its own
 - **The Long Night:** one bar of health against everybody, with a gift after every win
 - **Daily Bout:** the same fight for everyone, one new each day
-- **Six stages** that move, six power-ups, eight color sets and eight kinds of echo
+- **Twelve power-ups,** from a warm bun that heals until somebody hits you to a cat that trips
+  your rival, and one that calls your rival's last three seconds instead of yours
+- **Six stages** that move, eight color sets and eight kinds of afterblow
 
 ![The six stages](docs/images/stages.png)
 
@@ -115,7 +119,7 @@ your bundle identifier and team. Without a simulator the game also runs on a Mac
 | Special (hold down for the second one) | SPECIAL | L | A |
 | Guard (add down against low attacks) | GUARD | H or Space | Left shoulder or trigger |
 | Throw | GUARD + LIGHT | H + J | Left shoulder + X |
-| Echo, surge | ECHO, SURGE | U, I | B, right shoulder or trigger |
+| Afterblow, surge | AGAIN, SURGE | U, I | B, right shoulder or trigger |
 | Pause | Button under the clock | Esc or P | Menu |
 
 Outside of a fight, A does what the golden button does and B goes back.

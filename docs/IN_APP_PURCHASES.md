@@ -11,12 +11,12 @@ Copy the values exactly. A product ID can never be changed or used again.
 
 | Reference name | Product ID | Display name (max 30) | Description (max 45) | Price (USD) |
 |---|---|---|---|---|
-| Premium | `afterblow.premium` | Afterblow Premium | Every color set and echo in the shop. | 0.99 |
+| Premium | `afterblow.premium` | Afterblow Premium | Every color set and afterblow in the shop. | 0.99 |
 | Midnight Colors | `afterblow.colors.midnight` | Midnight Colors | Navy and gold for all 20 fighters. | 0.99 |
 | Ink Colors | `afterblow.colors.ink` | Ink Colors | Black, white and red for all 20 fighters. | 0.99 |
 | Candy Colors | `afterblow.colors.candy` | Candy Colors | Pink and mint for all 20 fighters. | 0.99 |
 | Phosphor Colors | `afterblow.colors.phosphor` | Phosphor Colors | An old green screen, for all 20 fighters. | 0.99 |
-| Echo Styles | `afterblow.echoes` | Echo Styles | Ember, Prism, Static and Void echoes. | 0.99 |
+| Afterblow Styles | `afterblow.echoes` | Afterblow Styles | Ember, Prism, Static and Void afterblows. | 0.99 |
 
 For each one also:
 
@@ -65,7 +65,7 @@ Until step 5 a release build has no shop and never contacts StoreKit.
 | Products, their names and what is in them | `AfterblowStore/Products.swift` |
 | State for the screens, notices | `AfterblowStore/StoreModel.swift` |
 | StoreKit 2, codes, purchases started in the App Store | `AfterblowStore/StoreKitBackend.swift` |
-| Which colors and echoes exist | `AfterblowEngine/Looks.swift` |
+| Which colors and afterblows exist | `AfterblowEngine/Looks.swift` |
 | How they are earned, what is worn | `AfterblowData/Wardrobe.swift` |
 | What they look like | `AfterblowArt/Dye.swift`, `EffectArt.ghost` |
 | The shop, the wardrobe | `Screens/ShopScreen.swift`, `Screens/FightersScreen.swift` |

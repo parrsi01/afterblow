@@ -30,14 +30,14 @@ first change, and change them when a decision changes.
 
 | Change | Place |
 |---|---|
-| Rules, damage, echo, power-ups, computer player | `AfterblowEngine` |
+| Rules, damage, afterblow (`Echo` in the code), power-ups, computer player | `AfterblowEngine` |
 | A fighter's numbers and moves | `AfterblowEngine/Roster.swift` |
 | Which drawing shows when, and for how long | `AfterblowArt/Animation.swift` |
 | Shaking, flashes, after-images, camera, weather | `AfterblowArt/Director.swift` |
 | Sparks, beams, bursts, echoes | `AfterblowArt/Effects.swift` |
 | The pictures on the buttons | `AfterblowArt/ControlArt.swift` |
 | How a fighter looks or moves, stages, objects, the icon | `Tools/Blender` (its README) |
-| Color sets and echo styles | `AfterblowEngine/Looks.swift`, `AfterblowArt/Dye.swift` |
+| Color sets and afterblow styles | `AfterblowEngine/Looks.swift`, `AfterblowArt/Dye.swift` |
 | How a look is earned, and what everybody wears | `AfterblowData/Wardrobe.swift` |
 | What is sold | `AfterblowStore/Products.swift`; steps in `docs/IN_APP_PURCHASES.md` |
 | Ads the player asks for | `AfterblowStore/Ads.swift`; rules and steps in `docs/ADS.md` |
@@ -45,6 +45,7 @@ first change, and change them when a decision changes.
 | How hard it is for somebody new | `StoryDifficulty` and `Chapter.vigor` in `Story.swift`; measured by `Beginners.swift` |
 | What a defeat teaches | `AfterblowData/Advice.swift` |
 | What a moment of a fight sounds like, and how loud | `AfterblowSound/Cues.swift` |
+| Two players on one screen | `Seat` in `Fight/FightInput.swift`; the first picture moves the fight on, the second follows |
 | Game controllers | `Services/GamePads.swift`. A golden button (`primary`) is A by itself; other places use `onPad` |
 | Anything with UIKit, SwiftUI or SpriteKit | the app target |
 
@@ -70,7 +71,9 @@ New files in `Afterblow/` join the build by themselves. Build settings live in
    default when missing (see the decoders).
 7. **Purchases:** ownership is always read from the store, never saved in the profile. A look
    that is no longer owned comes off. Nothing bought may change a fight.
-8. **The game's English is American** (color, honor), on screen and in the store.
+8. **The game's English is American** (color, honor), on screen and in the store. It is also
+   plain: say what a thing is or does, the way you would tell a friend. No slogans, no moods in
+   threes, no riddles. On screen the skill is the afterblow and its button AGAIN, never "echo".
 
 ## Debug switches
 
@@ -82,11 +85,12 @@ Launch arguments, all off in the shared scheme (debug builds only):
 | `-temporaryProfile` | Starts empty and saves nothing |
 | `-bout juno,bram,mill` | Opens straight into one short round: two fighters and a stage |
 | `-watch` | Opens straight into two computer players fighting; also with `-bout` |
+| `-duel` | Together with `-bout`: the same fight for two players on one screen |
 | `-night juno,4` | A Long Night that has been going on for four bouts |
 | `-mockStore succeeds` | A pretend store: `pending`, `cancelled`, `offline`, `notAllowed`, `unverified` |
 | `-owned premium` | What that store has sold already; also `midnight,ink,candy,phosphor,echoes` |
 | `-mockAds watched` | Offers ads and shows none; also `closed`, `nothingToShow`, `offline`, `broken` |
-| `-wear ink,ember` | Everybody starts in this color set and echo, if owned |
+| `-wear ink,ember` | Everybody starts in this color set and afterblow, if owned |
 | `-canvas 667x375` | Lays the game out for a screen of this size |
 | `-virtualPad` | Shows Apple's game controller on the screen, to play with it without a real one |
 | `-window 667x375` | Size of the Mac preview window |
