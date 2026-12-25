@@ -68,7 +68,7 @@ struct TitleScreen: View {
     private var nightNote: String {
         if let night = model.profile.night { return "\(night.wins) \(night.wins == 1 ? "win" : "wins")" }
         let best = model.profile.bestNight
-        return best == 0 ? "How long?" : "Best \(best)"
+        return best == 0 ? "Survival" : "Best \(best)"
     }
 
     private var dailyNote: String {

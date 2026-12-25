@@ -27,7 +27,7 @@ public struct Lesson: Sendable, Equatable {
         Lesson(title: "Special", hint: "Tap SPECIAL. Holding down changes it.", goal: .special),
         Lesson(title: "Afterblow", hint: "Hit Bram, then tap AGAIN: your last three seconds hit him once more.",
                again: "That one missed. Walk up to Bram, hit him, and tap AGAIN at once.", goal: .echo),
-        Lesson(title: "Surge", hint: "Your bar is full. Tap SURGE for your finest move.", goal: .surge),
+        Lesson(title: "Surge", hint: "Your bar is full. Tap SURGE for your strongest move.", goal: .surge),
     ]
 }
 

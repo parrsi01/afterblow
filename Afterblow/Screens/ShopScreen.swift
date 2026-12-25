@@ -58,8 +58,8 @@ struct ShopScreen: View {
                         }
                         shelves(width: plan.shelf, height: plan.window + plan.offer + 7)
                     }
-                    PixelText(plan.isNarrow ? "Paid once, yours for good. Only looks, never strength."
-                                : "Paid once, yours for good. Only looks: nothing here makes a fighter stronger.",
+                    PixelText(plan.isNarrow ? "You pay once. It only changes looks."
+                                : "You pay once and keep it. It only changes looks, nobody gets stronger.",
                               scale: 1.5, outline: Theme.night)
                 }
                 .padding(.horizontal, 14)

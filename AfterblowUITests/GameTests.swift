@@ -27,7 +27,7 @@ final class GameTests: XCTestCase {
         game.tap("Back")
 
         game.tap("Long Night")
-        game.expect("Into the night")
+        game.expect("Start")
         game.photograph("Long Night")
         game.tap("Back")
 
@@ -120,7 +120,7 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(game.button("Music").value as? String, "Off")
         game.tap("Back")
         game.tap("Long Night")
-        game.expect("Into the night")
+        game.expect("Start")
     }
 
     // MARK: Shop and wardrobe
@@ -393,7 +393,7 @@ final class GameTests: XCTestCase {
         game.tap("Give up")
         game.photograph("Long Night - giving up")
         game.answer("Give up")
-        game.expect("Into the night")
+        game.expect("Start")
     }
 
     /// Losing without lifting a thumb: the bout can be fought once more for an ad, but only once.

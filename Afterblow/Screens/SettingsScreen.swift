@@ -108,7 +108,7 @@ struct SettingsScreen: View {
 
     @ViewBuilder
     private func purchases(_ textWidth: CGFloat) -> some View {
-        PixelText("New looks for your fighter and your afterblow. Paid once, and nothing that changes a fight.", scale: 1.5, width: textWidth)
+        PixelText("New looks for your fighter and your afterblow. You pay once, and none of it changes a fight.", scale: 1.5, width: textWidth)
         HStack(spacing: 7) {
             MenuButton(title: "Shop", primary: true, centered: true, width: 82, height: 32) { model.openShop() }
             MenuButton(title: "Restore purchases", centered: true, width: 214, height: 32) {
