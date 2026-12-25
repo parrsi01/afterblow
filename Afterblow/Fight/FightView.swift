@@ -44,11 +44,15 @@ struct FightView: UIViewRepresentable {
 /// towards whoever sits at one end of the screen.
 final class FightFrame: UIView {
     let fight: FightSKView
+    /// What is really turned. `SKView` goes by its own frame, and draws everything too wide
+    /// and too high if that lies on its side.
+    private let turntable = UIView()
 
     init(_ fight: FightSKView) {
         self.fight = fight
         super.init(frame: .zero)
-        addSubview(fight)
+        addSubview(turntable)
+        turntable.addSubview(fight)
     }
 
     @available(*, unavailable)
@@ -59,12 +63,13 @@ final class FightFrame: UIView {
         let seat = fight.fightScene.seat
         if seat.isShared {
             fight.edges = seat.edges(safeAreaInsets)
-            fight.bounds = CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width)
-            fight.center = CGPoint(x: bounds.midX, y: bounds.midY)
-            fight.transform = CGAffineTransform(rotationAngle: seat.turn)
+            turntable.bounds = CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width)
+            turntable.center = CGPoint(x: bounds.midX, y: bounds.midY)
+            turntable.transform = CGAffineTransform(rotationAngle: seat.turn)
         } else {
-            fight.frame = bounds
+            turntable.frame = bounds
         }
+        fight.frame = turntable.bounds
         fight.layoutIfNeeded()
         describeControls()
     }
