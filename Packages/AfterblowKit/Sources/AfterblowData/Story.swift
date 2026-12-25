@@ -80,12 +80,12 @@ public enum StoryDifficulty: String, Sendable, Codable, CaseIterable {
 
 public enum Story {
     public static let prologue: [Line] = [
-        Line(nil, "Tollhaven. A harbor city with one very tall clock."),
-        Line(nil, "One night, three seconds before midnight, it stopped."),
-        Line(nil, "The hours came loose. Morning caught on the mill, noon on the harbor, and the fair never stopped being night."),
-        Line(nil, "Only one thing kept moving: everyone's last three seconds, replaying beside them like a second shadow."),
-        Line(nil, "People call it the afterblow."),
-        Line(nil, "And they say whoever reaches the top of the tower can take their three seconds back."),
+        Line(nil, "Tollhaven is a harbor town with one big clock tower."),
+        Line(nil, "A week ago, three seconds before midnight, the clock stopped."),
+        Line(nil, "Since then it's always sunrise at the mill, noon at the harbor and night at the fair."),
+        Line(nil, "And the last three seconds of whatever you do happen again, right next to you."),
+        Line(nil, "People call that the afterblow."),
+        Line(nil, "They also say that whoever gets to the top of the tower can do three seconds of their life over."),
     ]
 
     public static let epilogue: [Line] = [

@@ -37,7 +37,7 @@ struct StoryScreen: View {
 
     private var summary: String {
         Unlocks.isStoryFinished(model.profile)
-            ? "Midnight has rung. Play any chapter again."
+            ? "Story finished. You can play any chapter again."
             : "Sixteen chapters. Winning one opens the next."
     }
 

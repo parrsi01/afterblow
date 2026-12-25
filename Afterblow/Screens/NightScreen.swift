@@ -55,7 +55,7 @@ struct NightScreen: View {
                 Matchup(
                     stage: .clock, left: fighter, right: nil, notes: (bestNote, "Everybody"),
                     size: CGSize(width: room - 20, height: min(170, max(100, size.height - 236))))
-                PixelText("One bar of health against all of Tollhaven, one after the other. After every win you choose one of three gifts.",
+                PixelText("Fight everybody in town with one health bar. After every win you pick one of three gifts.",
                           scale: 1.5, width: room - 20)
                 MenuButton(title: "Into the night", primary: true, centered: true, width: min(220, room - 20)) { model.startNight(as: fighter) }
                 if model.profile.bestNight > 0 {
@@ -94,7 +94,7 @@ struct NightScreen: View {
         let gap: CGFloat = 10, width = min(230, ((size.width - 28 - gap * 2) / 3).rounded(.down))
         return VStack(spacing: 12) {
             Spacer(minLength: 0)
-            PixelText("\(night.wins) in a row. Take something along:", scale: 2, outline: Theme.night)
+            PixelText("\(night.wins) in a row. Pick one:", scale: 2, outline: Theme.night)
             HStack(spacing: gap) {
                 ForEach(night.offer, id: \.self) { gift in
                     Button {

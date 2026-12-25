@@ -70,11 +70,11 @@ public enum ProductID: String, Sendable, Hashable, CaseIterable {
     public var pitch: String {
         switch self {
         case .premium: "All color sets, all echoes, and second colors for everybody at once."
-        case .midnight: "Dressed for three seconds to twelve: navy cloth, brass trim. All 20 fighters."
-        case .ink: "Straight off the page: black, white and one red. All 20 fighters."
-        case .candy: "Pink, mint and no mercy. All 20 fighters."
-        case .phosphor: "As if the arcade had only green to spare. All 20 fighters."
-        case .echoes: "Your last three seconds, made of Ember, Prism, Static or Void."
+        case .midnight: "Navy clothes with brass trim, for all 20 fighters."
+        case .ink: "Black and white with a bit of red, for all 20 fighters."
+        case .candy: "Pink and mint, for all 20 fighters."
+        case .phosphor: "Green on black like an old monitor, for all 20 fighters."
+        case .echoes: "Four new looks for your echo: Ember, Prism, Static and Void."
         }
     }
 }

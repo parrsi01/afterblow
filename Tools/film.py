@@ -209,7 +209,7 @@ class Film:
         self.words = [(*line, "white")[:4] for line in plan["words"]]
         if plan["layout"] == "wide":        # the bar has room for one line
             self.words = [(a, b, text.replace("/", " "), color) for a, b, text, color in self.words]
-        self.music, self.end = plan["music"], plan["end"]
+        self.music, self.end = plan["music"], plan.get("end")
         self.call = plan.get("call", "Coming 2027/on iPhone").split("/")
         self.ticks = []         # which tick every picture of the video shows
         for shot in plan["shots"]:
@@ -221,7 +221,7 @@ class Film:
         self.card = round(plan.get("card", 2.2) * FPS)
         self.length = len(self.ticks) + self.card
         self.letters = Letters(self.lettering())
-        for text, color in [(w[2], w[3]) for w in self.words] + [(self.end, "white")]:
+        for text, color in [(w[2], w[3]) for w in self.words] + ([(self.end, "white")] if self.end else []):
             wide = self.letters(text, 3 if text == self.end else self.layout.size, color).shape[1] * 3
             if wide > self.layout.canvas[0] - 40:
                 sys.exit(f"Too wide: {text}. A / starts a new line.")
@@ -230,8 +230,8 @@ class Film:
         """Everything that will be written, so that it can be drawn in one go."""
         size = self.layout.size
         wanted = [(text, size, COLORS[color], NIGHT) for _, _, text, color in self.words]
-        wanted += [(self.end, 3, COLORS["white"], NIGHT), (self.call[0], 4, COLORS["gold"], NIGHT)]
-        wanted += [(text, 3, COLORS["white"], NIGHT) for text in self.call[1:]]
+        wanted += [(self.call[0], 4, COLORS["gold"], NIGHT)]
+        wanted += [(text, 3, COLORS["white"], NIGHT) for text in [self.end, *self.call[1:]] if text]
         wanted += [("AFTERBLOW", 6, COLORS["white"], NIGHT), ("AFTERBLOW", 6, COLORS["cyan"], "-")]
         if self.numbers:
             wanted += [(name.capitalize(), 2, COLORS["violet"], NIGHT) for name in self.fight.names]
@@ -274,7 +274,8 @@ class Film:
         for step, alpha in ((14, 0.3), (7, 0.55)):
             self.write(canvas, "AFTERBLOW", middle + step * zoom * 0.43 * away, 6, "cyan", alpha * share, "-", canvas.shape[1] / 2 - step * zoom * away, zoom)
         self.write(canvas, "AFTERBLOW", middle, 6, alpha=share, zoom=zoom)
-        self.write(canvas, self.end, middle - 90 * zoom, 3, alpha=(i + 1) / 4)
+        if self.end:
+            self.write(canvas, self.end, middle - 90 * zoom, 3, alpha=(i + 1) / 4)
         self.write(canvas, self.call[0], middle + 51 * zoom, 4, "gold", alpha=(i - 5) / 4)
         for n, text in enumerate(self.call[1:]):
             self.write(canvas, text, middle + (82 + 24 * n) * zoom, 3, alpha=(i - 9) / 4)

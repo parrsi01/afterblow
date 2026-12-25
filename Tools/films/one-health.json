@@ -7,12 +7,11 @@
     {"from": 740, "to": 868}
   ],
   "words": [
-    [0, 1.9, "He has/1 health left"],
-    [2, 4.2, "One more hit/and it is over"],
-    [4.3, 6.5, "It never comes"],
-    [6.6, 9.6, "He is a/debt collector"],
-    [10.2, 13.5, "Paid in full", "gold"]
+    [0, 1.9, "Silas has 1 HP"],
+    [2, 4.2, "still 1 HP"],
+    [4.3, 6.5, "still 1 HP"],
+    [6.6, 9.6, "still 1 HP"],
+    [10.2, 13.5, "and he wins it", "gold"]
   ],
-  "end": "Never give up/on your last point",
   "music": "midnight"
 }
