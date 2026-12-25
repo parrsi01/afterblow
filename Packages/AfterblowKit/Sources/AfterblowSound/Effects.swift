@@ -3,7 +3,7 @@ public enum SoundEffect: String, CaseIterable, Sendable {
     case swing, light, heavy, block, counter, clash
     case jump, land, knockdown
     case special, launch, surge, echo, warp, denied
-    case pickup, heal
+    case pickup, heal, meow, sting, slow
     case bell, fight, knockout, victory, defeat
 }
 
@@ -100,6 +100,29 @@ extension Synth {
             return level(mix(0.36, [72, 76, 79, 84].enumerated().map { index, number in
                 (Double(index) * 0.06, voice(.triangle, pitch: note(number), length: 0.18, decay: 0.12))
             }), peak: 0.5)
+        case .meow:
+            // Up, and down again: the mouth opens and closes on the way.
+            return level(mix(0.46, [
+                (0, voice(.saw, pitch: 520, end: 860, length: 0.16, volume: 0.5, attack: 0.05, release: 0.004)),
+                (0.156, voice(.saw, pitch: 860, end: 560, length: 0.26, volume: 0.5, release: 0.1, vibrato: 0.012)),
+                (0, voice(.sine, pitch: 1040, end: 2580, length: 0.16, volume: 0.6, attack: 0.05, release: 0.004)),
+                (0.156, voice(.sine, pitch: 2580, end: 1120, length: 0.24, volume: 0.6, release: 0.1, vibrato: 0.012)),
+            ]), peak: 0.5)
+        case .sting:
+            return level(mix(0.16, [
+                (0, voice(.pulse(0.125), pitch: 2300, end: 1500, length: 0.05, decay: 0.03)),
+                (0.05, voice(.pulse(0.125), pitch: 2700, end: 1700, length: 0.05, volume: 0.8, decay: 0.03)),
+                (0, voice(.noise, pitch: 7000, end: 3000, length: 0.08, volume: 0.6, decay: 0.03)),
+            ]), peak: 0.42)
+        case .slow:
+            // A clock that is running down.
+            var parts: [(Double, [Float])] = []
+            for (time, pitch) in [(0.0, 1500.0), (0.11, 1200), (0.25, 960), (0.43, 770), (0.66, 615)] {
+                parts.append((time, voice(.triangle, pitch: pitch, length: 0.05, volume: 1.2, decay: 0.02)))
+                parts.append((time, voice(.noise, pitch: pitch * 4, length: 0.03, volume: 0.4, decay: 0.01)))
+            }
+            parts.append((0, voice(.sine, pitch: 420, end: 105, length: 0.78, volume: 0.55, attack: 0.05, release: 0.2)))
+            return level(mix(0.82, parts), peak: 0.5)
         case .bell:
             return level(mix(0.7, [
                 (0, voice(.sine, pitch: note(76), length: 0.7, decay: 0.25)),

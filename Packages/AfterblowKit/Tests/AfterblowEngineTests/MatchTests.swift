@@ -478,6 +478,142 @@ func blocked(_ events: [FightEvent]) -> Bool {
         #expect(me.boosts.overdrive > 0 && me.boosts.quicksilver > 0 && me.boosts.bulwark > 0)
         #expect(me.boosts.doubleEcho && me.charge == 100 && me.surge >= 65)
     }
+
+    @Test func aWarmBunHealsUntilABlowLands() {
+        var match = ready(.juno, .rook, gap: 6)
+        match.fighters[0].health = 300
+        match.collect(.warmBun, by: 0)
+        run(&match, 100)
+        let better = match.fighters[0].health
+        #expect(better > 350)
+        tap(&match, [], .light)
+        #expect(match.fighters[0].health < better && match.fighters[0].boosts.warmth == 0)
+        // Undisturbed, it gives back almost a third and stops.
+        match = ready(gap: 200)
+        match.fighters[0].health = 300
+        match.collect(.warmBun, by: 0)
+        run(&match, 600)
+        #expect(abs(match.fighters[0].health - 300 - match.fighters[0].maxHealth * 0.3) < 1)
+    }
+
+    @Test func springHeelsAllowOneMoreJump() {
+        func height(_ springs: Bool, jumps: Int) -> Double {
+            var match = ready(gap: 200), top = 0.0
+            if springs { match.collect(.springHeels, by: 0) }
+            for _ in 0..<jumps {
+                run(&match, 2, .up)
+                for _ in 0..<14 { run(&match, 1); top = max(top, match.fighters[0].y) }
+            }
+            for _ in 0..<60 { run(&match, 1); top = max(top, match.fighters[0].y) }
+            #expect(match.fighters[0].y == 0 && match.fighters[0].isFree)
+            return top
+        }
+        let once = height(false, jumps: 1)
+        #expect(height(false, jumps: 2) == once)
+        #expect(height(true, jumps: 2) > once + 40)
+        #expect(height(true, jumps: 3) == height(true, jumps: 2))
+    }
+
+    @Test func thistlesStingWhoeverPunchesThem() {
+        var match = ready(.juno, .rook, gap: 6)
+        match.collect(.thistleCoat, by: 1)
+        let before = match.fighters[0].health
+        let events = tap(&match, .light)
+        let blow = damage(in: events, to: 1)
+        #expect(blow > 0 && before - match.fighters[0].health == (blow * 0.3).rounded())
+        #expect(events.contains { if case .stung(0, _, _, _) = $0 { true } else { false } })
+        // Not from afar, and never to the last point.
+        match = ready(.kato, .rook, gap: 120)
+        match.collect(.thistleCoat, by: 1)
+        #expect(damage(in: tap(&match, .special, then: 100), to: 1) > 0)
+        #expect(match.fighters[0].health == match.fighters[0].maxHealth)
+        match = ready(.juno, .rook, gap: 6)
+        match.collect(.thistleCoat, by: 1)
+        match.fighters[0].health = 1
+        tap(&match, .light)
+        #expect(match.fighters[0].health == 1 && match.phase == .fighting)
+    }
+
+    @Test func aSlowHourHalvesTheRival() {
+        func walked(slow: Bool, ticks: Int) -> Double {
+            var match = ready(gap: 260)
+            if slow { match.collect(.slowHour, by: 0) }
+            let from = match.fighters[1].x
+            run(&match, ticks, [], .left)
+            return from - match.fighters[1].x
+        }
+        #expect(abs(walked(slow: true, ticks: 100) / walked(slow: false, ticks: 100) - 0.5) < 0.03)
+        // It ends after three seconds.
+        #expect(walked(slow: true, ticks: 200) > walked(slow: false, ticks: 200) - walked(slow: false, ticks: 100))
+    }
+
+    @Test func nobodyIsStunnedForLongerBecauseTheyAreSlow() {
+        func stunned(slow: Bool) -> Int {
+            var match = ready(.juno, .rook, gap: 6)
+            if slow { match.collect(.slowHour, by: 0) }
+            tap(&match, .light, then: 0)
+            var ticks = 0
+            while !match.fighters[1].isFree || match.fighters[1].comboHits > 0, ticks < 200 { run(&match, 1); ticks += 1 }
+            return ticks
+        }
+        #expect(abs(stunned(slow: true) - stunned(slow: false)) <= 2)
+    }
+
+    /// The rival's own punch, called back by the one it was meant for.
+    @Test func aBorrowedEchoIsTheRivalsPast() {
+        var match = ready(.juno, .rook, gap: 6)
+        run(&match, 100)
+        tap(&match, [], .heavy, then: 30)
+        // They change places: Rook stands where Juno was when he hit her.
+        let spot = match.fighters[0].x
+        run(&match, 40, .left, .left)
+        match.fighters[1].x = spot
+        match.fighters[0].x = spot - 90
+        match.collect(.borrowedEcho, by: 0)
+        #expect(match.echoBody(0) == 1 && match.canEcho(0) && match.echoWouldConnect(0) != nil)
+        let events = run(&match, 1, .echo) + run(&match, Arena.echoTicks + 20)
+        #expect(damage(in: events, to: 1) > 0 && damage(in: events, to: 0) == 0)
+        #expect(!match.fighters[0].boosts.borrowedEcho && match.echoBody(0) == 0)
+    }
+
+    @Test func whatABorrowedEchoThrowsBelongsToItsOwner() {
+        var match = ready(.juno, .kato, gap: 200)
+        run(&match, 100)
+        tap(&match, [], .special, then: 60)
+        match.collect(.borrowedEcho, by: 0)
+        run(&match, 1, .echo)
+        var ghosts = 0
+        for _ in 0..<Arena.echoTicks {
+            run(&match, 1)
+            for shot in match.projectiles where shot.fromEcho { ghosts += 1; #expect(shot.owner == 0) }
+        }
+        #expect(ghosts > 0)
+    }
+
+    @Test func theCatTripsWhoeverDoesNotJump() {
+        func caught(_ buttons: Buttons) -> Double {
+            var match = ready(gap: 120)
+            match.collect(.millCat, by: 0)
+            return damage(in: run(&match, 200, [], buttons), to: 1)
+        }
+        #expect(caught([]) == 55)
+        #expect(caught(.block) == 55)
+        #expect(caught([.block, .down]) == 0)
+        var match = ready(gap: 120)
+        match.collect(.millCat, by: 0)
+        var events: [FightEvent] = []
+        while let cat = match.projectiles.first {
+            // Up as soon as it is close, and it is gone from the stage after that.
+            events += run(&match, 1, [], abs(cat.x - match.fighters[1].x) < 50 ? .up : [])
+        }
+        #expect(damage(in: events, to: 1) == 0 && damage(in: events, to: 0) == 0)
+    }
+
+    @Test func theCatIsCalledFromEitherSide() {
+        var match = ready(gap: 120)
+        match.collect(.millCat, by: 1)
+        #expect(damage(in: run(&match, 200), to: 0) == 55)
+    }
 }
 
 @Suite struct Determinism {

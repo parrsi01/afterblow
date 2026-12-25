@@ -13,6 +13,8 @@ public struct MatchSetup: Sendable, Equatable {
     public var secondHealth = 1.0
     public var firstPower = 1.0
     public var secondPower = 1.0
+    /// How far apart the two can get, which is as much as the screen shows.
+    public var span = Arena.maxSeparation
     /// What the first fighter brings into the first round: a share of their health, and what
     /// is in the two bars. It counts again if nobody wins that round and it is fought once more.
     public var firstStart = Start()
@@ -103,9 +105,13 @@ public struct Match: Sendable {
         setup.roundSeconds == 0 ? nil : (clock + Arena.ticksPerSecond - 1) / Arena.ticksPerSecond
     }
 
+    /// Whose past an echo of this side would be if it were called now.
+    public func echoBody(_ side: Int) -> Int { fighters[side].boosts.borrowedEcho ? 1 - side : side }
+
     /// Where an echo would begin if it were called now.
     public func echoStart(_ side: Int) -> Snapshot? {
-        history[side].count >= 90 ? history[side][0] : nil
+        let past = history[echoBody(side)]
+        return past.count >= 90 ? past[0] : nil
     }
 
     public func canEcho(_ side: Int) -> Bool {
@@ -122,7 +128,7 @@ public struct Match: Sendable {
     public func echoWouldConnect(_ side: Int) -> Int? {
         let target = fighters[1 - side].hurtbox
         let wide = Box(minX: target.minX - 6, minY: target.minY, maxX: target.maxX + 6, maxY: target.maxY)
-        let past = history[side]
+        let past = history[echoBody(side)]
         var index = 0
         while index < past.count {
             let frame = past[index]
@@ -199,8 +205,11 @@ public struct Match: Sendable {
 
     private mutating func fight() {
         let before = fighters.map(\.x)
-        for side in 0..<2 { control(side) }
-        for side in 0..<2 { advance(side) }
+        let waits = (fighters[0].isWaiting(at: tick), fighters[1].isWaiting(at: tick))
+        if !waits.0 { control(0) }
+        if !waits.1 { control(1) }
+        if waits.0 { linger(0) } else { advance(0) }
+        if waits.1 { linger(1) } else { advance(1) }
         advanceEchoes()
         advanceProjectiles()
         resolveHits()

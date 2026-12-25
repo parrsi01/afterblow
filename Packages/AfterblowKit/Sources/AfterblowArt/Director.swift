@@ -128,6 +128,7 @@ public struct Director: Sendable {
 
         for event in match.events { react(to: event, match) }
         watchArcs(match)
+        if match.phase == .fighting, match.freeze == 0 { showBoosts(match) }
 
         isCheering = cheering > 0 && !reducedMotion
         pace = slow > 0 && !reducedMotion ? 0.4 : 1
@@ -183,7 +184,8 @@ public struct Director: Sendable {
             let at = chest(side)
             spark(.echo, at.0, at.1)
             glow(looks[side].echo.tint, 0.24)
-        case .jump(let side): spark(.dust, match.fighters[side].x, 12)
+        case .jump(let side): spark(.dust, match.fighters[side].x, match.fighters[side].y + 12)
+        case .stung(_, let x, let y, _): spark(.sting, x, y)
         case .land(let side):
             landing[side] = 5
             spark(.dust, match.fighters[side].x, 12)
@@ -214,6 +216,16 @@ public struct Director: Sendable {
             traces = [[], []]
             hasCamera = false
         default: break
+        }
+    }
+
+    /// A meal, and a clock that runs slow, can be seen on whoever has them.
+    private mutating func showBoosts(_ match: Match) {
+        for fighter in match.fighters {
+            if fighter.boosts.warmth > 0, fighter.boosts.warmth % 48 == 0 { spark(.heal, fighter.x, fighter.y + 46) }
+            if fighter.boosts.slowed > 0, fighter.boosts.slowed % (EffectArt.Spark.slow.frames * EffectArt.Spark.slow.pace) == 0 {
+                spark(.slow, fighter.x, fighter.y + 44)
+            }
         }
     }
 
@@ -341,8 +353,9 @@ public struct Director: Sendable {
 
     // MARK: The picture
 
-    /// Everything that is not scenery, in no particular order.
-    public func props(_ match: Match, marker: Bool = false) -> [Prop] {
+    /// Everything that is not scenery, in no particular order. `marker` is the side that sees
+    /// where its echo would begin.
+    public func props(_ match: Match, marker: Int? = nil) -> [Prop] {
         var props: [Prop] = []
         func pixels(_ units: Double) -> Int { ArtScale.pixels(units) }
         let hold = match.hold
@@ -392,20 +405,21 @@ public struct Director: Sendable {
             }
         }
 
-        if marker, match.phase == .fighting, match.canEcho(0), let start = match.echoStart(0) {
+        if let marker, match.phase == .fighting, match.canEcho(marker), let start = match.echoStart(marker) {
             // A faint outline where the player's echo would begin.
-            let spec = match.fighters[0].spec
+            let body = match.echoBody(marker), spec = match.fighters[body].spec, style = looks[marker].echo
             props.append(Prop(
-                picture: .ghost(spec.id, PoseKey.of(spec, start), looks[0].colors, looks[0].echo, phase: stageTick / 8 % looks[0].echo.phases),
+                picture: .ghost(spec.id, PoseKey.of(spec, start), looks[body].colors, style, phase: stageTick / 8 % style.phases),
                 x: pixels(start.x), y: pixels(start.y), mirrored: start.facing < 0, alpha: 0.28, z: 2))
         }
         for echo in match.echoes {
-            let spec = match.fighters[echo.owner].spec, now = echo.pose, look = looks[echo.owner]
+            // Somebody else's past still shines in the colour of whoever called it.
+            let spec = match.fighters[echo.body].spec, now = echo.pose, style = looks[echo.owner].echo
             props.append(Prop(
-                picture: .ghost(spec.id, PoseKey.of(spec, now), look.colors, look.echo, phase: stageTick / 4 % look.echo.phases),
+                picture: .ghost(spec.id, PoseKey.of(spec, now), looks[echo.body].colors, style, phase: stageTick / 4 % style.phases),
                 x: pixels(now.x), y: pixels(now.y), mirrored: now.facing < 0, z: 10))
             if now.stance == .attacking, let slot = now.slot {
-                lasting(&props, spec.move(for: slot), now, width: spec.width, echo: look.echo, riposte: now.riposte)
+                lasting(&props, spec.move(for: slot), now, width: spec.width, echo: style, riposte: now.riposte)
             }
         }
 

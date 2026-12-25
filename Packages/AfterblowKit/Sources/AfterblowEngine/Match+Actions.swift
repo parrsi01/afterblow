@@ -6,9 +6,7 @@ extension Match {
         let foe = fighters[1 - side]
         me.activeHit = nil
         me.spawned = []
-        if me.boosts.overdrive > 0 { me.boosts.overdrive -= 1 }
-        if me.boosts.quicksilver > 0 { me.boosts.quicksilver -= 1 }
-        if me.boosts.bulwark > 0 { me.boosts.bulwark -= 1 }
+        me.wearOff()
 
         switch me.stance {
         case .idle, .crouching, .guarding, .victory, .defeat:
@@ -56,6 +54,13 @@ extension Match {
         }
         me.x = clampX(me.x, me)
         fighters[side] = me
+    }
+
+    /// A tick that passes a slowed fighter by: they stay as they are.
+    mutating func linger(_ side: Int) {
+        fighters[side].wearOff()
+        // Let go on the last tick already.
+        fighters[side].spawned = []
     }
 
     private func recover(_ me: inout Fighter) {

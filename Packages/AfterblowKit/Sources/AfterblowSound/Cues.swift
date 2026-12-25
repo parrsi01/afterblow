@@ -23,6 +23,7 @@ extension FightEvent {
         case .blocked: Cue(effect: .block, volume: 1)
         case .countered: Cue(effect: .counter, volume: 1)
         case .knockdown: Cue(effect: .knockdown, volume: 1)
+        case .launch(.cat, _): Cue(effect: .meow, volume: 1)
         case .launch: Cue(effect: .launch, volume: 0.8)
         case .clash: Cue(effect: .clash, volume: 1)
         case .warp: Cue(effect: .warp, volume: 1)
@@ -30,7 +31,9 @@ extension FightEvent {
         case .echo: Cue(effect: .echo, volume: 1)
         case .denied: Cue(effect: .denied, volume: 1)
         case .pickupAppeared: Cue(effect: .select, volume: 0.6)
+        case .pickup(_, .slowHour): Cue(effect: .slow, volume: 1)
         case .pickup: Cue(effect: .pickup, volume: 1)
+        case .stung: Cue(effect: .sting, volume: 1)
         case .knockedOut: Cue(effect: .knockout, volume: 1)
         case .echoEnded, .roundEnd, .matchEnd: nil
         }

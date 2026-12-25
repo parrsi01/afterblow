@@ -405,6 +405,49 @@ def spark(m, f):
             m.tube([p - vec(0, 2, 0), q - vec(0, 2, 0)], [w * 0.42, w * 0.3], core, sides=5)
 
 
+def cat(m, f):
+    """Box 22 high: the mill's cat at a gallop."""
+    t = 2 * PI * f / 6
+    fur, ginger, dark, pink = Mat(0xFFFAF0, rough=0.9), Mat(0xF08A34, rough=0.9), Mat(0x54485E, rough=0.9), Mat(0xF48AA0, rough=0.6)
+    lift, stretch = 1.5 * max(0.0, math.sin(t)), 1.6 * math.sin(t + 0.5)
+    tip = 0.10 * math.cos(t)
+    fr = world((0, 0, -1.2 + lift)).pitched(-tip)
+    c = Clay(0.45)
+    c.ball(fr.at(0, 0, 0), (10.4 + stretch * 0.5, 4.6, 4.7), fur, k=1.0, frame=fr)
+    c.ball(fr.at(-7.6 - stretch, 0, 0.3), (5.6, 4.8, 5.2), fur, k=2.0, frame=fr)
+    c.ball(fr.at(7.6 + stretch, 0, 0.4), (5.0, 4.6, 5.4), fur, k=2.0, frame=fr)
+    c.cone(fr.at(9 + stretch, 0, 2), fr.at(13 + stretch, 0, 6), 3.8, 3.4, fur, k=1.5)
+    c.ball(fr.at(-5.4 - stretch, 1.4, 2.6), (5.8, 4.8, 3.4), ginger, k=0.4, frame=fr)
+    c.ball(fr.at(4.6, 1.8, 2.6), (3.4, 3.9, 2.8), dark, k=0.4, frame=fr)
+    head = fr.moved(15 + stretch, 0, 8.6)
+    c.ball(head.o, (6.8, 6.2, 6.2), fur, k=1.0, frame=head)
+    c.ball(head.at(-2.6, 1.8, 2.8), (4.8, 5.0, 4.0), ginger, k=0.4, frame=head)
+    c.ball(head.at(5.2, 0.8, -1.9), (3.0, 3.4, 2.6), fur, k=1.0, frame=head)
+    m.clay(c)
+    for s, mat in ((1, ginger), (-1, fur)):
+        a, b, top = head.at(-4.0, s * 3.2, 3.8), head.at(2.0, s * 3.2, 4.4), head.at(-1.6 - s * 0.8, s * 4.0, 12.0)
+        e = Clay(0.35)
+        e.cone((a + b) / 2, top, 3.1, 0.6, mat)
+        m.clay(e)
+    m.ball(head.at(3.3, 5.3, 0.9), (1.7, 1.0, 2.3), Mat(0x2E2438, rough=0.2, spec=1.0), head, sides=12)
+    m.ball(head.at(3.8, 6.1, 1.9), 0.8, lit(0xFFFFFF, 2.0), sides=8)
+    m.ball(head.at(7.9, 1.0, -0.7), (1.0, 1.2, 0.9), pink, head, sides=8)
+    m.tube([fr.at(8.6 + stretch, 4.4, 4.6), fr.at(11.4 + stretch, 5.0, 2.6), fr.at(13.6 + stretch, 3.4, 1.8)], 1.2, Mat(0xE8402E, rough=0.5), sides=8)
+    m.ball(fr.at(12.4 + stretch, 5.6, 1.0), 1.7, Mat(0xFFC83A, rough=0.25, metal=0.4, spec=0.9, glow=0.3), sides=10)
+    # Both hind legs push together, then both front legs reach.
+    for along, phase in ((-8.4 - stretch, 0.0), (8.0 + stretch, 2.5)):
+        for s, late in ((1, 0.45), (-1, 0.0)):
+            swing = math.sin(t + phase - late)
+            hip = fr.at(along, -s * 2.8, -2.4)
+            foot = vec(hip[0] + 9.0 * swing, s * 2.9 - 0.4, -10.2 + 3.4 * max(0.0, math.cos(t + phase - late)))
+            knee = (hip + foot) / 2 + vec(-1.8 if along < 0 else 1.0, 0, 0.8)
+            m.tube([hip, knee, foot], [2.5, 1.9, 1.5], fur if s < 0 or along > 0 else dark, sides=10)
+            m.ball(foot + vec(0.8, 0, 0), (2.1, 1.6, 1.3), fur, sides=10)
+    sway = 2.4 * math.sin(t + 1.2)
+    m.tube([fr.at(-12 - stretch, 0, 2.4), fr.at(-18 - stretch, 0, 4.6 + sway * 0.4), fr.at(-22.5 - stretch, 0, 9.4 + sway), fr.at(-22.0 - stretch, 0, 14.4 + sway)],
+           [2.0, 1.9, 1.8, 1.5], dark, sides=10)
+
+
 def badge(m, f, color, build):
     """A thick coin with a sign on it, rocking from side to side."""
     a = 0.62 * math.sin(2 * PI * f / 6)
@@ -465,13 +508,68 @@ def surgeSpark(m, fr, w):
         poly(m, [fr.at(0, 0, 4.2), fr.at(*a, 2.0), fr.at(*b, 2.0)], w, fr.u)
 
 
+def warmBun(m, fr, w):
+    from scenery import poly
+    dome = [(6.8 * math.cos(PI * i / 10), -4.4 + 6.4 * math.sin(PI * i / 10)) for i in range(11)]
+    poly(m, [fr.at(x, z, 2.8) for x, z in dome], w, fr.u)
+    bar(m, fr, (-6.4, -4.6), (6.4, -4.6), 1.1, w)
+    for x in (-3.0, 0.4, 3.8):
+        m.tube([fr.at(x, 3.4, 2.6), fr.at(x + 1.1, 5.0, 2.6), fr.at(x - 0.6, 6.4, 2.6), fr.at(x + 0.6, 8.0, 2.6)], 0.75, w, sides=7)
+    for x in (-3.0, 0.4, 3.6):
+        bar(m, fr, (x - 0.9, -1.8), (x + 0.9, 0.2), 0.75, Mat(0xC8743A, rough=0.5))
+
+
+def springHeels(m, fr, w):
+    turns = [(-4.2, -6.8), (4.2, -5.0), (-4.2, -3.0), (4.2, -1.0), (-4.2, 1.0)]
+    for a, b in zip(turns, turns[1:]):
+        bar(m, fr, a, b, 1.15, w)
+    bar(m, fr, (-4.6, 3.2), (0, 7.8), 1.5, w)
+    bar(m, fr, (4.6, 3.2), (0, 7.8), 1.5, w)
+
+
+def thistleCoat(m, fr, w):
+    from scenery import poly
+    for i in range(9):
+        a = 2 * PI * i / 9
+        far, half = 8.4, 0.24
+        poly(m, [fr.at(far * math.sin(a), far * math.cos(a), 2.4), fr.at(3.2 * math.sin(a - half * 2), 3.2 * math.cos(a - half * 2), 3.0),
+                 fr.at(3.2 * math.sin(a + half * 2), 3.2 * math.cos(a + half * 2), 3.0)], w, fr.u)
+    m.ball(fr.at(0, 0, 2.6), (3.6, 3.6, 1.6), w, fr, sides=16)
+
+
+def slowHour(m, fr, w):
+    from scenery import poly
+    for s in (-1, 1):
+        poly(m, [fr.at(-4.4, s * 5.8, 2.8), fr.at(4.4, s * 5.8, 2.8), fr.at(0.7, 0, 2.8), fr.at(-0.7, 0, 2.8)], w, fr.u)
+        bar(m, fr, (-5.4, s * 6.6), (5.4, s * 6.6), 1.2, w)
+    poly(m, [fr.at(-2.0, 4.0, 3.3), fr.at(2.0, 4.0, 3.3), fr.at(0, 1.4, 3.3)], Mat(0x5A6478, rough=0.5), fr.u)
+
+
+def borrowedEcho(m, fr, w):
+    for z, s in ((3.0, 1), (-3.0, -1)):
+        bar(m, fr, (-6.0 * s, z), (5.4 * s, z), 1.2, w)
+        bar(m, fr, (6.4 * s, z), (2.8 * s, z + 3.2), 1.2, w)
+        bar(m, fr, (6.4 * s, z), (2.8 * s, z - 3.2), 1.2, w)
+
+
+def millCat(m, fr, w):
+    from scenery import poly
+    m.ball(fr.at(0, -1.2, 2.2), (6.4, 5.4, 1.4), w, fr, sides=20)
+    for s in (-1, 1):
+        poly(m, [fr.at(s * 6.2, 0.6, 2.9), fr.at(s * 5.8, 8.0, 2.9), fr.at(s * 1.2, 3.4, 2.9)], w, fr.u)
+        m.ball(fr.at(s * 2.6, -0.6, 3.6), (1.1, 1.6, 0.6), Mat(0x2E3A5E, rough=0.4), fr, sides=10)
+    m.ball(fr.at(0, -3.4, 3.6), (0.9, 0.7, 0.5), Mat(0xF48AA0, rough=0.4), fr, sides=8)
+
+
 # name: (builder, canvas in pixels)
 THINGS = {f.__name__: (f, size) for f, size in (
     (parcel, (72, 72)), (dough, (80, 72)), (flask, (80, 80)), (gas, (112, 120)), (gear, (64, 64)), (card, (80, 64)), (wire, (96, 56)), (meteor, (80, 128)),
     (soundRing, (80, 64)), (piston, (128, 56)), (kite, (136, 136)), (lantern, (80, 88)), (coin, (56, 56)), (thorns, (112, 72)), (wave, (176, 192)),
-    (vines, (128, 160)), (water, (80, 96)), (hook, (120, 64)), (chain, (120, 56)), (clockHand, (104, 104)), (blast, (128, 144)), (spark, (80, 80)))}
+    (vines, (128, 160)), (water, (80, 96)), (cat, (128, 96)), (hook, (120, 64)), (chain, (120, 56)), (clockHand, (104, 104)), (blast, (128, 144)), (spark, (80, 80)))}
 SIGNS = dict(mend=(0x2EC45A, mend), overdrive=(0xF0402E, overdrive), quicksilver=(0x22B4F0, quicksilver), bulwark=(0x3E6AF0, bulwark),
-             doubleEcho=(0x9A4CF0, doubleEcho), surgeSpark=(0xFF9A1E, surgeSpark))
+             doubleEcho=(0x9A4CF0, doubleEcho), surgeSpark=(0xFF9A1E, surgeSpark), warmBun=(0xC8743A, warmBun),
+             springHeels=(0x18B4A0, springHeels), thistleCoat=(0xC83AB4, thistleCoat), slowHour=(0x5A6478, slowHour),
+             borrowedEcho=(0xF05A8C, borrowedEcho), millCat=(0x2E3A5E, millCat))
 
 
 def main():

@@ -74,6 +74,12 @@ public struct Pilot: Sendable {
             idle = 8
         }
 
+        // With springs on, a jump that is about to end can go on.
+        if me.canLeapAgain, me.vy < 0.6, dice.chance(skill.combos * 0.1) {
+            press([.up, dice.chance(0.7) ? toward : away])
+            return input(side: side, match: match)
+        }
+
         if idle > 0 {
             idle -= 1
             return []
@@ -155,10 +161,10 @@ public struct Pilot: Sendable {
             judgedShot = shot.id
             if dice.chance(skill.guarding) {
                 plan.removeAll()
-                if shot.flight == .straight, dice.chance(0.25) {
+                if (shot.flight == .straight && dice.chance(0.25)) || (shot.flight == .run && dice.chance(0.5)) {
                     press([.up, away == .left ? .right : .left], then: 14)
                 } else {
-                    guardButtons = shot.flight == .wave ? [.block, .down] : [.block]
+                    guardButtons = shot.flight == .wave || shot.flight == .run ? [.block, .down] : [.block]
                     guardTicks = 16
                     return guardButtons
                 }

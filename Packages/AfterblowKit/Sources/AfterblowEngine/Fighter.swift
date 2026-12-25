@@ -23,8 +23,24 @@ public struct Boosts: Sendable, Equatable {
     public var quicksilver = 0
     public var bulwark = 0
     public var doubleEcho = false
+    /// Healing, for as long as nobody lands a blow.
+    public var warmth = 0
+    /// One more jump in the air.
+    public var springs = 0
+    /// Whoever hits this fighter with their own body gets some of it back.
+    public var thistles = 0
+    /// At half speed, because the rival has taken a Slow Hour.
+    public var slowed = 0
+    /// The next echo is the rival's.
+    public var borrowedEcho = false
 
     public static let duration = 480
+    /// How long a Slow Hour lasts, which is as long as an echo.
+    public static let slowness = 180
+    /// What a Warm Bun gives back if nobody disturbs the meal, as a share of the full health.
+    static let meal = 0.3
+    /// How much of a blow the thistles give back.
+    static let sting = 0.3
 }
 
 public struct Fighter: Sendable, Equatable {
@@ -62,6 +78,8 @@ public struct Fighter: Sendable, Equatable {
     var stun = 0
     var knockdown = false
     var juggle = 0
+    /// Has used up the jump in the air that Spring Heels allow.
+    var sprung = false
     /// Set by heavy blows, for the way the body reacts.
     var jolted = false
     var hitKeys: [Int] = []
@@ -92,6 +110,31 @@ public struct Fighter: Sendable, Equatable {
         switch stance {
         case .idle, .walking, .crouching, .guarding: true
         default: false
+        }
+    }
+
+    /// In the air, with one more jump to go.
+    public var canLeapAgain: Bool { stance == .airborne && slot == nil && boosts.springs > 0 && !sprung }
+
+    /// Every second tick is lost to somebody who has been slowed down. Never while they
+    /// are being hit: a stun of twice the length would be a combo without an end.
+    func isWaiting(at tick: Int) -> Bool {
+        guard boosts.slowed > 0, tick % 2 == 0 else { return false }
+        return isFree || stance == .airborne || stance == .attacking
+    }
+
+    /// One tick less of everything that wears off.
+    mutating func wearOff() {
+        func less(_ ticks: inout Int) { if ticks > 0 { ticks -= 1 } }
+        less(&boosts.overdrive)
+        less(&boosts.quicksilver)
+        less(&boosts.bulwark)
+        less(&boosts.springs)
+        less(&boosts.thistles)
+        less(&boosts.slowed)
+        if boosts.warmth > 0 {
+            boosts.warmth -= 1
+            health = min(maxHealth, health + maxHealth * Boosts.meal / Double(Boosts.duration))
         }
     }
 

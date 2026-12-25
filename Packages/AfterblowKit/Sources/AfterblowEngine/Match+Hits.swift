@@ -21,6 +21,7 @@ extension Match {
                 var ghost = shot
                 let serial = nextSerial()
                 ghost.id = serial
+                ghost.owner = echo.owner
                 ghost.fromEcho = true
                 ghost.hit.key = serial * 64
                 ghost.hit.damage *= Arena.echoDamage
@@ -46,7 +47,7 @@ extension Match {
             shot.age += 1
             shot.life -= 1
             switch shot.flight {
-            case .straight, .wave, .pull:
+            case .straight, .wave, .pull, .run:
                 shot.x += shot.vx
             case .arc:
                 shot.x += shot.vx
@@ -168,7 +169,7 @@ extension Match {
         case .echo: fromEcho = true
         case .projectile(let index):
             fromEcho = projectiles[index].fromEcho
-            projectiles[index].hitsLeft -= 1
+            if projectiles[index].flight != .run { projectiles[index].hitsLeft -= 1 }
         }
 
         if victim.isCountering, !hit.isThrow {
@@ -229,7 +230,9 @@ extension Match {
         }
         victim.crouched = false
         victim.jolted = hit.heavy || hit.hitstun >= 21
+        victim.boosts.warmth = 0
         fighters[side] = victim
+        if direct, victim.boosts.thistles > 0 { sting(attacker, with: damage, x: contact.x, y: contact.y) }
         if pulls { pull(side, toward: attacker) }
         if direct { fighters[attacker].connected = true }
         gain(attacker: attacker, victim: side, damage: damage)
@@ -240,6 +243,13 @@ extension Match {
         }
         events.append(.hit(victim: side, x: contact.x, y: contact.y, damage: damage, heavy: hit.heavy, fromEcho: fromEcho, slot: hit.slot))
         return direct && !pulls ? hit.push : 0
+    }
+
+    /// Thistles hurt, but nobody is knocked out by a coat.
+    private mutating func sting(_ side: Int, with blow: Double, x: Double, y: Double) {
+        let pain = (blow * Boosts.sting).rounded()
+        fighters[side].health = max(min(fighters[side].health, 1), fighters[side].health - pain)
+        events.append(.stung(side: side, x: x, y: y, damage: pain))
     }
 
     private func remember(_ key: Int, on victim: inout Fighter) {
@@ -331,8 +341,8 @@ extension Match {
         }
         // Neither can leave the other behind the edge of the screen.
         let apart = abs(a.x - b.x)
-        if apart > Arena.maxSeparation {
-            let excess = apart - Arena.maxSeparation
+        if apart > setup.span {
+            let excess = apart - setup.span
             let aMoved = abs(a.x - previous[0])
             let bMoved = abs(b.x - previous[1])
             let share = aMoved + bMoved > 0 ? aMoved / (aMoved + bMoved) : 0.5
@@ -393,8 +403,31 @@ extension Match {
             me.boosts.doubleEcho = true
             me.charge = 100
         case .surgeSpark: me.surge = min(100, me.surge + 65)
+        case .warmBun: me.boosts.warmth = Boosts.duration
+        case .springHeels: me.boosts.springs = Boosts.duration
+        case .thistleCoat: me.boosts.thistles = Boosts.duration
+        case .slowHour: fighters[1 - side].boosts.slowed = Boosts.slowness
+        case .borrowedEcho:
+            me.boosts.borrowedEcho = true
+            me.charge = 100
+        case .millCat: callCat(for: side)
         }
         fighters[side] = me
         events.append(.pickup(side: side, kind: kind))
+    }
+
+    /// The cat of the mill comes running from behind whoever called it. It trips up the other
+    /// one, unless they jump or guard low, and goes on to wherever it was going.
+    private mutating func callCat(for side: Int) {
+        let me = fighters[side], ahead: Double = fighters[1 - side].x >= me.x ? 1 : -1
+        let edge = Arena.halfWidth + 36, serial = nextSerial()
+        let cat = Projectile(
+            id: serial, flight: .run, visual: .cat, owner: side, x: min(max(me.x - ahead * 150, -edge), edge), y: 0,
+            vx: ahead * 4.2, vy: 0, width: 30, height: 22, life: 200,
+            hit: Hit(
+                box: Box(minX: 0, minY: 0, maxX: 0, maxY: 0), key: serial * 64, damage: 55, guardType: .low, push: 1.8, launch: 3.4,
+                hitstun: 18, blockstun: 12, knockdown: true, chips: true, direction: ahead, heavy: false, slot: .special))
+        projectiles.append(cat)
+        events.append(.launch(visual: .cat, side: side))
     }
 }

@@ -14,7 +14,7 @@ public enum Guard: Sendable, Equatable {
 public enum Visual: String, Sendable, CaseIterable {
     case none
     case parcel, dough, flask, gas, gear, wire, card, spark, meteor, thorns, leaf, soundRing
-    case piston, chain, water, kite, coin, lantern, clockHand, hook, net, wave, vines
+    case piston, chain, water, kite, coin, lantern, clockHand, hook, net, wave, vines, cat
     case flame, blast, lightBeam, goldBeam, cyanBeam
 }
 
