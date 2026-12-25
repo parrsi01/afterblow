@@ -1,7 +1,8 @@
 # Videos of real fights
 
 A JSON file here is a video: a stretch of a fight, how fast it runs, and the words over it.
-Fights are deterministic, so the same file always gives the same video.
+Fights are deterministic, so the same file always gives the same video, until somebody changes
+the rules or a number in the engine: then look at the stills again.
 
 ```
 make film FILM=Tools/films/last-boss.json ARGS=--stills   # a sheet of pictures: look at it first
@@ -21,6 +22,7 @@ The tools print a pair of fighters, a seed and a tick (60 to a second). Run them
 | `AFTERBLOW_NARROW=6 … scoutNarrowWins` | Rounds won with almost nothing left, and for how long |
 | `AFTERBLOW_HIGHLIGHTS=3 … scoutHighlights` | Stretches where both stay close together and a lot lands |
 | `AFTERBLOW_SURGES=3 … scoutSurges` | Surges that hit from close by |
+| `AFTERBLOW_POWERUPS=2 WHAT=millCat … scoutPowerUps` | Power-ups that change a round |
 
 `WHO=juno,bram` limits all of them to these fighters.
 

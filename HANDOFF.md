@@ -1,11 +1,26 @@
 # Hand-off
 
-State on 24 December 2026, version 0.1.0 (1). Read `AGENTS.md` before changing things.
+State on 25 December 2026, version 0.1.0 (1). Read `AGENTS.md` before changing things.
 
 ## Done
 
 Everything listed in `README.md` exists in code. Latest pass:
 
+- **Two players on one iPhone.** Freestyle > Mode > 2 players. The phone lies between them, each
+  end shows the same fight upright, with a stick and buttons of its own. No records, no health
+  help, its own running score. `Seat` in `FightInput.swift`; try it with `-duel -bout juno,rook,fair`.
+- **Six more power-ups,** twelve now: Warm Bun, Spring Heels, Thistle Coat, Slow Hour, Borrowed
+  Time (the next afterblow is made of the rival's last three seconds) and the Mill Cat, which
+  runs across the stage and trips the rival.
+- **The skill has its own name.** The button says AGAIN and what it calls is an afterblow. Another
+  fighting game has an ECHO button with a related idea, so the word is gone from the screen;
+  the code still says `echo`. What is ours: it always records, the copy starts where you
+  really were three seconds ago, and a power-up takes the rival's past instead.
+- **Plain words** on every screen, in the story's opening, the fighters' lines and the store page.
+- **Game controllers** work in every fight, and in the menus for the golden button and Back.
+- **Easier for beginners.** Weaker rivals in the first chapters and after defeats, tips that fit
+  the defeat, shorter lessons. `Beginners.swift` measures it, `DifficultyTests.swift` guards it.
+- **The thirteen bugs** listed here on 24 December are fixed.
 - **In-app purchases.** Six one-time products at $0.99 (`docs/IN_APP_PURCHASES.md`): four color sets,
   the echo styles, and Premium with everything. A shop with a fitting room, a wardrobe for
   every fighter, restore, codes, and purchases started in the App Store. On in debug builds,
@@ -17,7 +32,7 @@ Everything listed in `README.md` exists in code. Latest pass:
   story, clockwork and meadow echoes for echo hits and daily days.
 - **The Long Night:** one bar of health against everybody, a gift after every win, the Warden
   every tenth bout.
-- **Balance.** Health values adjusted: 19 fighters now win 46 to 52% on Hard (before: 40 to 60%).
+- **Balance.** Health values adjusted: 19 fighters now win 44 to 52% on Hard (first version: 40 to 60%).
 - **For the store:** texts and answers in `docs/APP_STORE.md`, `PRIVACY.md`, links to both
   addresses in the settings.
 - **Questions** ("Give up", "Erase progress") go through `AppModel.question`: SwiftUI showed
@@ -34,17 +49,14 @@ Everything listed in `README.md` exists in code. Latest pass:
 
 | What | Result |
 |---|---|
-| Package tests, Swift 6.1 on Linux, 23 December | 116 of 116 pass; the 19 on-demand tools skip |
-| App compiled against Apple's SDK, Debug and Release | No errors, no warnings |
-| UI tests compiled against stand-ins for XCTest | No errors |
-| Computer against computer, 15,200 matches on Hard (`SEEDS=40`; with 6, chance alone moves a rate by 6 points) | 46 to 52%, the Warden 61%. Rounds 32 s, one timeout |
-| Package tests again after the bug hunt, 24 December | 121 of 121 pass; the 19 on-demand tools skip |
-| Long Night played by the computer | Median wins: Easy 3, Normal 5, Hard 8, Master 9 |
-| `AfterblowUITests` on the iPhone 18 Pro simulator, 23 December 17:03 | 16 of 17 pass (18 minutes) |
-| The 17th, a whole fight played by the test | Took longer than the test allowed. It now has time for three full rounds: pass |
-| The shop and test-store tests again at $0.99, 23 December 12:59 | Both pass |
+| Package tests, Swift 6.1 on Linux, 25 December | All 161 pass; the 22 on-demand tools skip |
+| App compiled against Apple's SDK, Debug and Release, 25 December | No errors, no warnings |
+| `AfterblowUITests` on the iPhone 18 Pro simulator, 25 December 20:44 | 20 of 20 pass (21 minutes) |
+| Two players again after the picture grew on small phones, 20:47 | Pass, from 568 x 320 to 1024 x 768 points |
+| Pictures of those runs: two players in five sizes, the menus on the smallest, shop, lesson, pause | Looked at |
+| Computer against computer, 7,600 matches on Hard (`SEEDS=20`) with the new power-ups | 44 to 52%, the Warden 63% |
+| All twelve power-ups in 150 fights | Each between 29 and 53 times |
 | Buying in Xcode's test store | Buy, still owned after a restart, refund takes it back: pass |
-| All pictures of that run | Looked at; every screen fits from 667 x 375 to 832 x 419 points |
 
 ## Not checked yet
 
@@ -52,35 +64,20 @@ Everything listed in `README.md` exists in code. Latest pass:
 - Daily Bout > Share > Save Image. The text iOS wants for it (`NSPhotoLibraryAddUsageDescription`)
   was missing until 24 December; without it iOS may end the app. Try it on a simulator or an iPhone.
 - Nothing has run on a real iPhone. Frame rate, heat, memory in long sessions, haptics
-  and the feel of the stick need one.
+  and the feel of the stick need one. Above all two players: does the glass of a real phone
+  follow both sticks and four buttons at once, and do two people have room for their thumbs?
 - Nobody has judged the sound.
 - iOS 15 and 16: use `-olderSystem` on a current system; an old iPhone is the real test.
 
 ## Known bugs
 
-Found on 24 December and not fixed yet. T: a test showed it. R: read in the app's code, not seen running.
-
-| What happens | Where | What would fix it |
-|---|---|---|
-| For five seconds after the last blow, Quit or Restart in the pause menu throws the result away (T, R) | `FightController.pause` | No pause once somebody has the rounds |
-| Leaving a Long Night bout and starting again repeats it for free (T, R) | `FightScreen.leave` | Count it as lost, after a question |
-| On Relaxed, a player as good as the Easy computer wins chapter 16 in 0 of 100 tries (T) | `StoryDifficulty`, `FightPlan.story` | Weaker rivals on Relaxed: 75% of their health and power give 41 of 100 |
-| Whoever only watches a fight sees the screen go dark (R) | `FightScreen` | `isIdleTimerDisabled` while watching |
-| A game left open overnight still shows yesterday's Daily Bout (R) | `AppModel.didBecomeActive` | Announce the change |
-| After erasing progress, a locked Warden can go into the Long Night (R) | `AppModel.resetProgress` | `shownFighter = favorite` |
-| A fight can begin behind the Control Center (R) | `FightScreen.onAppear` | Pause if the scene is not active |
-| The best score of the Daily Bout can fall after 366 days (T) | `Profile.swift`, `daily` | Never drop the best day |
-| Shop: canceling the sign-in of Restore is reported as a failure (R) | `StoreKitBackend`, `userCancelled` | Say nothing |
-| Shop: an approval that arrives during another purchase is not announced (T) | `StoreModel`, `.arrived` | Announce all but the product being bought |
-| Shop: a product tapped on the App Store page while the shop is open waits for Back (R) | `AppModel.followRequest` | Follow it in the shop too |
-| Shop: a product the App Store does not return stays on the shelf without a price (R) | `ShopScreen.actions` | Leave it out, unless it is owned |
-| Shop texts are wider than their box on phones of 667 x 375 points and less (T) | `ShopScreen` | Shorter texts there |
+None that anybody has written down.
 
 ## Next priorities
 
 1. Play it on a real iPhone, then a TestFlight round.
 2. Sound: per-fighter hits and voices, and a listen on phone speakers.
-3. Game controllers, then two players on one device or online. The fight is already deterministic.
+3. Two controllers for two players; then two phones or online. The fight is already deterministic.
 4. App size: the art is 20 MB of the download. `pack.py` could share colors between
    drawings if that matters.
 

@@ -1,17 +1,17 @@
 {
   "layout": "apart",
-  "fight": {"who": "juno,warden", "where": "clock", "seed": 4, "from": 3661, "ticks": 642},
+  "fight": {"who": "nova,warden", "where": "clock", "seed": 2, "from": 5300, "ticks": 420},
   "shots": [
-    {"from": 0, "to": 430},
-    {"from": 430, "to": 466, "speed": 0.35},
-    {"from": 466, "to": 604}
+    {"from": 0, "to": 165},
+    {"from": 165, "to": 236, "speed": 0.6},
+    {"from": 236, "to": 262, "speed": 0.35},
+    {"from": 262, "to": 380}
   ],
   "words": [
-    [0, 1.2, "Juno has 1 HP"],
-    [1.3, 2.9, "the boss fires/his beam"],
-    [3, 4.7, "she blocks it"],
-    [5.4, 7, "and his echo/does it again", "cyan"],
-    [8, 11.2, "she wins", "gold"]
+    [0, 1.5, "the boss fires/his beam"],
+    [1.6, 3.2, "Nova has/3 HP left"],
+    [3.3, 5.6, "so she drops/8 meteors", "cyan"],
+    [5.7, 7.9, "she wins", "gold"]
   ],
   "music": "midnight"
 }
