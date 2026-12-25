@@ -93,7 +93,7 @@ struct FightScreen: View {
                               scale: 1.5, color: Theme.gold)
                     PixelText(controller.hint ?? lesson.hint, scale: 2, width: 330)
                     #if targetEnvironment(macCatalyst)
-                    PixelText("Keys: A D walk · W jump · J light · H guard · L special · U echo · I surge",
+                    PixelText("Keys: A D walk · W jump · J light · H guard · L special · U again · I surge",
                               scale: 1, color: Theme.muted)
                     #else
                     if model.pads.isInUse {
@@ -240,7 +240,7 @@ struct FightScreen: View {
                             .pixelPanel(Theme.night, border: Theme.gold, opacity: 0.88)
                             .accessibilityIdentifier("Advice")
                     } else if plan.kind != .watch {
-                        PixelText("Best combo \(outcome.record.bestCombo) · Echo hits \(outcome.record.echoHits) · Surges \(outcome.record.surges)",
+                        PixelText("Best combo \(outcome.record.bestCombo) · Afterblow hits \(outcome.record.echoHits) · Surges \(outcome.record.surges)",
                                   scale: 1.5, width: room, alignment: .center)
                     }
                     if let relief = outcome.relief {

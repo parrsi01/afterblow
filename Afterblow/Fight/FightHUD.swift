@@ -391,8 +391,8 @@ final class FightHUD: SKNode {
         if boosts.warmth > 0 { words.append("Bun") }
         if boosts.springs > 0 { words.append("Springs") }
         if boosts.thistles > 0 { words.append("Thistles") }
-        if boosts.doubleEcho { words.append("2x Echo") }
-        if boosts.borrowedEcho { words.append("Their echo") }
+        if boosts.doubleEcho { words.append("Double") }
+        if boosts.borrowedEcho { words.append("Borrowed") }
         return words
     }
 

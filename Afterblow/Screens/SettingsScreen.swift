@@ -66,7 +66,7 @@ struct SettingsScreen: View {
         section("Controls") {
             PixelText("Left thumb: walk, jump, crouch. Right thumb: attack.", scale: 1.5, width: textWidth)
             if GCKeyboard.coalesced != nil {
-                PixelText("Keyboard: arrows or WASD, J light, K heavy, L special, U echo, I surge, Space guard, Esc pause.",
+                PixelText("Keyboard: arrows or WASD, J light, K heavy, L special, U again, I surge, Space guard, Esc pause.",
                           scale: 1.5, color: Theme.muted, width: textWidth)
             }
             PixelText(model.pads.legend.isEmpty ? "Game controllers work in every fight." : "Controller: \(model.pads.legend).",
@@ -83,7 +83,7 @@ struct SettingsScreen: View {
             section("Shop") { purchases(textWidth) }
         }
         section("Records") {
-            PixelText("\(model.profile.wins) won of \(model.profile.matches) · best combo \(model.profile.bestCombo) · echo hits \(model.profile.echoHits)",
+            PixelText("\(model.profile.wins) won of \(model.profile.matches) · best combo \(model.profile.bestCombo) · afterblow hits \(model.profile.echoHits)",
                       scale: 1.5, color: Theme.muted, width: textWidth)
             MenuButton(title: "Erase progress", width: 190, height: 32) {
                 model.click()
@@ -108,7 +108,7 @@ struct SettingsScreen: View {
 
     @ViewBuilder
     private func purchases(_ textWidth: CGFloat) -> some View {
-        PixelText("New colors and echoes to wear. Paid once, and nothing that changes a fight.", scale: 1.5, width: textWidth)
+        PixelText("New looks for your fighter and your afterblow. Paid once, and nothing that changes a fight.", scale: 1.5, width: textWidth)
         HStack(spacing: 7) {
             MenuButton(title: "Shop", primary: true, centered: true, width: 82, height: 32) { model.openShop() }
             MenuButton(title: "Restore purchases", centered: true, width: 214, height: 32) {

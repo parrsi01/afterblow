@@ -77,12 +77,12 @@ struct AdviceTests {
     @Test func whoeverNeverCalledTheirEchoIsToldAboutIt() {
         let notes = notes { _, _ in [] }
         #expect(notes.echoes == 0 && notes.taken > 0 && notes.idleEcho >= 300)
-        #expect(notes.advice(for: .juno).hasPrefix("Your echo was ready for \(notes.idleEcho / 60) seconds."))
+        #expect(notes.advice(for: .juno).hasPrefix("Your afterblow was ready for \(notes.idleEcho / 60) seconds."))
     }
 
     @Test func whoeverUsesTheEchoHearsSomethingElse() {
         let notes = notes { tick, _ in tick % 30 < 3 ? .echo : [] }
-        #expect(notes.echoes > 0 && !notes.advice(for: .juno).hasPrefix("Your echo was ready"))
+        #expect(notes.echoes > 0 && !notes.advice(for: .juno).hasPrefix("Your afterblow was ready"))
     }
 
     @Test func standingBehindAGuardIsNotEnough() {

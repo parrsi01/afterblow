@@ -42,19 +42,19 @@ public struct FightNotes: Sendable, Equatable {
     /// happened and what to press, and is only ever about something that did happen.
     public func advice(for fighter: FighterID) -> String {
         if echoes == 0, idleEcho >= 300 {
-            return "Your echo was ready for \(idleEcho / Arena.ticksPerSecond) seconds. Land a few hits, then tap ECHO."
+            return "Your afterblow was ready for \(idleEcho / Arena.ticksPerSecond) seconds. Land a few hits, then tap AGAIN."
         }
         if thrown >= 3 { return "You were thrown \(thrown) times. Jump away when they step up to your guard." }
         if underGuard >= 2 { return "Low kicks got under your guard. Hold GUARD and push the stick down." }
         if surges == 0, idleSurge >= 240 { return "Your surge was full. Tap SURGE when you are close: nothing hits harder." }
         if taken >= 8, guarded * 4 < taken { return "\(taken) hits got through. Hold GUARD as soon as they swing." }
-        if idleEcho >= 900 { return "Your echo waited \(idleEcho / Arena.ticksPerSecond) seconds in all. Call it as soon as it is ready." }
+        if idleEcho >= 900 { return "Your afterblow waited \(idleEcho / Arena.ticksPerSecond) seconds in all. Call it as soon as it is ready." }
         if specials == 0 {
             return fighter.spec.special.kind.isRanged
                 ? "SPECIAL hits from across the stage. Use it before they reach you."
                 : "Try SPECIAL: \(fighter.spec.special.name) hits harder than a punch."
         }
         if combo < 3 { return "Tap LIGHT three times, then SPECIAL. Once the first hit lands, the rest cannot be guarded." }
-        return "Hit them, jump over them, then tap ECHO: now they are between the two of you."
+        return "Hit them, jump over them, then tap AGAIN: now they are between the two of you."
     }
 }

@@ -45,7 +45,7 @@ final class TouchControls: SKNode {
         Pad(button: .light, title: "LIGHT", icon: .light, color: Theme.ink, radius: 20, offset: CGPoint(x: -69, y: 28)),
         Pad(button: .heavy, title: "HEAVY", icon: .heavy, color: Theme.ember, radius: 20, offset: CGPoint(x: -25, y: 44)),
         Pad(button: .special, title: "SPECIAL", icon: .special, color: Theme.gold, radius: 21, offset: CGPoint(x: -64, y: 74)),
-        Pad(button: .echo, title: "ECHO", icon: .echo, color: Theme.cyan, radius: 16, offset: CGPoint(x: -111, y: 65)),
+        Pad(button: .echo, title: "AGAIN", icon: .echo, color: Theme.cyan, radius: 16, offset: CGPoint(x: -111, y: 65)),
         Pad(button: .surge, title: "SURGE", icon: .surge, color: Theme.rose, radius: 16, offset: CGPoint(x: -22, y: 90)),
     ]
 

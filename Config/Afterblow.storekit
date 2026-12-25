@@ -18,7 +18,7 @@
       "internalID" : "AF7EA001",
       "localizations" : [
         {
-          "description" : "Every color set and echo in the shop.",
+          "description" : "Every color set and afterblow in the shop.",
           "displayName" : "Afterblow Premium",
           "locale" : "en_US"
         }
@@ -93,13 +93,13 @@
       "internalID" : "AF7EA006",
       "localizations" : [
         {
-          "description" : "Ember, Prism, Static and Void echoes.",
-          "displayName" : "Echo Styles",
+          "description" : "Ember, Prism, Static and Void afterblows.",
+          "displayName" : "Afterblow Styles",
           "locale" : "en_US"
         }
       ],
       "productID" : "afterblow.echoes",
-      "referenceName" : "Echo Styles",
+      "referenceName" : "Afterblow Styles",
       "type" : "NonConsumable"
     }
   ],

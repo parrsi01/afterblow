@@ -155,10 +155,10 @@ struct WardrobeTests {
         before.add(MatchRecord(fighter: .wen, won: true, echoHits: 98))
         var after = before
         after.add(MatchRecord(fighter: .wen, won: true, echoHits: 3))
-        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: nothing) == ["Second colors for \(FighterID.wen.spec.short)", "Clockwork echo"])
+        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: nothing) == ["Second colors for \(FighterID.wen.spec.short)", "Clockwork afterblow"])
         #expect(Unlocks.news(for: .wen, from: after, to: after, bought: nothing).isEmpty)
         // What was bought is no news.
-        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Costumes(colors: [.second])) == ["Clockwork echo"])
+        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Costumes(colors: [.second])) == ["Clockwork afterblow"])
     }
 
     @Test func twinsNeverLookTheSameAndTheRivalsEchoIsAlwaysRose() {

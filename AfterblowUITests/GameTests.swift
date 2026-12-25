@@ -132,7 +132,7 @@ final class GameTests: XCTestCase {
         game.expect("Buy")
         XCTAssertEqual(game.button("Buy").label, "Buy Afterblow Premium for $0.99")
         game.photograph("Shop - Premium")
-        for name in ["Midnight Colors", "Ink Colors", "Candy Colors", "Phosphor Colors", "Echo Styles"] {
+        for name in ["Midnight Colors", "Ink Colors", "Candy Colors", "Phosphor Colors", "Afterblow Styles"] {
             game.tap(name)
             XCTAssertEqual(game.button("Buy").label, "Buy \(name) for $0.99")
             game.wait(1.2)
@@ -156,9 +156,9 @@ final class GameTests: XCTestCase {
         game.tap("Gold colors")
         game.expect(text: "Gold colors: win 25 fights as Juno. 0 so far.")
         // Something that is sold leads to the shop, and back again.
-        game.tap("Void echo")
+        game.tap("Void afterblow")
         game.wait(1)
-        game.photograph("Fighters - trying an echo")
+        game.photograph("Fighters - trying an afterblow")
         game.tap("Shop ▶")
         game.expect("Buy")
         game.tap("Back")
@@ -189,7 +189,7 @@ final class GameTests: XCTestCase {
         game.expect("Buy")
         game.tap("Restore purchases")
         game.wait(1)
-        game.expect(text: "All color sets, all echoes, and second colors for everybody at once.")
+        game.expect(text: "All color sets, all afterblow styles, and second colors for everybody at once.")
         game.app.terminate()
 
         game = Game(self)
@@ -348,7 +348,7 @@ final class GameTests: XCTestCase {
         game.wait(2.5)
 
         let stick = game.place(of: "Stick"), light = game.place(of: "Light"), heavy = game.place(of: "Heavy")
-        let special = game.place(of: "Special"), echo = game.place(of: "Echo"), surge = game.place(of: "Surge")
+        let special = game.place(of: "Special"), again = game.place(of: "Again"), surge = game.place(of: "Surge")
         // The longest fight there can be: three rounds of a minute, and the words between them.
         let deadline = Date().addingTimeInterval(210)
         var round = 0
@@ -356,7 +356,7 @@ final class GameTests: XCTestCase {
             game.push(stick, right: 1, for: 0.35)
             [light, light, light, heavy, special].forEach { $0.tap() }
             if round == 2 { game.photograph("Fight - played by the test") }
-            if round % 3 == 2 { echo.tap() }
+            if round % 3 == 2 { again.tap() }
             if round % 4 == 3 { surge.tap() }
             round += 1
         }

@@ -56,7 +56,7 @@ struct MoveList: View {
             Row(input: "Special", effect: spec.special.name, slot: .special),
             Row(input: "Down + Special", effect: spec.downSpecial.name, slot: .downSpecial),
             Row(input: "Surge", effect: "\(spec.superMove.name) (full red bar)", slot: .superMove),
-            Row(input: "Echo", effect: "Your last three seconds strike again"),
+            Row(input: "Again", effect: "Your last three seconds strike again"),
         ]
     }
 

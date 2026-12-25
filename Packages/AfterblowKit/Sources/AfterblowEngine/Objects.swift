@@ -135,13 +135,13 @@ public enum PickupKind: String, Sendable, CaseIterable {
         case .overdrive: "Overdrive"
         case .quicksilver: "Quicksilver"
         case .bulwark: "Bulwark"
-        case .doubleEcho: "Double Echo"
+        case .doubleEcho: "Double Take"
         case .surgeSpark: "Surge Spark"
         case .warmBun: "Warm Bun"
         case .springHeels: "Spring Heels"
         case .thistleCoat: "Thistle Coat"
         case .slowHour: "Slow Hour"
-        case .borrowedEcho: "Borrowed Echo"
+        case .borrowedEcho: "Borrowed Time"
         case .millCat: "Mill Cat"
         }
     }
@@ -153,13 +153,13 @@ public enum PickupKind: String, Sendable, CaseIterable {
         case .overdrive: "You hit harder"
         case .quicksilver: "You move faster"
         case .bulwark: "You take less damage"
-        case .doubleEcho: "Your echo plays twice"
+        case .doubleEcho: "Your afterblow plays twice"
         case .surgeSpark: "Most of a surge"
         case .warmBun: "Heals you until you get hit"
         case .springHeels: "Jump again in the air"
         case .thistleCoat: "Hitting you hurts"
         case .slowHour: "Your rival is slow"
-        case .borrowedEcho: "Your echo copies your rival"
+        case .borrowedEcho: "Your afterblow is your rival's"
         case .millCat: "Here comes the cat"
         }
     }

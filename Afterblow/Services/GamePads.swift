@@ -142,7 +142,7 @@ final class GamePads: ObservableObject {
         }
         return [
             "\(name(pad.buttonX, "X")) light", "\(name(pad.buttonY, "Y")) heavy", "\(name(pad.buttonA, "A")) special",
-            "\(name(pad.buttonB, "B")) echo", "Right shoulder surge", "Left shoulder guard",
+            "\(name(pad.buttonB, "B")) again", "Right shoulder surge", "Left shoulder guard",
         ].joined(separator: " · ")
     }
 

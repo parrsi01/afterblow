@@ -26,7 +26,7 @@ public struct LongNight: Codable, Sendable, Equatable {
             case .breath: "Half of your health back, now."
             case .hide: "A tenth more health for the rest of the night."
             case .fists: "Your blows do 8% more damage."
-            case .memory: "Start every bout with your echo ready."
+            case .memory: "Start every bout with your afterblow ready."
             case .fuse: "Start every bout with half a surge."
             case .bandage: "Recover twice as much after each win."
             }

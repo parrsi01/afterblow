@@ -25,8 +25,8 @@ public struct Lesson: Sendable, Equatable {
         Lesson(title: "Strike", hint: "Tap LIGHT three times for a combo.", goal: .attack(times: 3)),
         Lesson(title: "Guard", hint: "Hold GUARD. Add down to stop low attacks.", goal: .guardUp(ticks: 40)),
         Lesson(title: "Special", hint: "Tap SPECIAL. Holding down changes it.", goal: .special),
-        Lesson(title: "Echo", hint: "Hit Bram, then tap ECHO: your last three seconds hit him again.",
-               again: "That one missed. Walk up to Bram, hit him, and tap ECHO at once.", goal: .echo),
+        Lesson(title: "Afterblow", hint: "Hit Bram, then tap AGAIN: your last three seconds hit him once more.",
+               again: "That one missed. Walk up to Bram, hit him, and tap AGAIN at once.", goal: .echo),
         Lesson(title: "Surge", hint: "Your bar is full. Tap SURGE for your finest move.", goal: .surge),
     ]
 }

@@ -109,6 +109,6 @@ extension Unlocks {
         }
         let echoes = EchoStyle.wearable.filter { owns($0, in: after, bought: bought) && !owns($0, in: before, bought: bought) }
         return colors.map { "\($0.title) colors for \($0.origin == .story ? "everybody" : fighter.spec.short)" }
-            + echoes.map { "\($0.title) echo" }
+            + echoes.map { "\($0.title) afterblow" }
     }
 }
