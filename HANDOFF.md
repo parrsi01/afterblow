@@ -1,6 +1,6 @@
 # Hand-off
 
-State on 25 December 2026, version 0.1.0 (1). Read `AGENTS.md` before changing things.
+State on 26 December 2026, version 0.1.0 (1). Read `AGENTS.md` before changing things.
 
 ## Done
 
@@ -16,6 +16,9 @@ Everything listed in `README.md` exists in code. Latest pass:
   fighting game has an ECHO button with a related idea, so the word is gone from the screen;
   the code still says `echo`. What is ours: it always records, the copy starts where you
   really were three seconds ago, and a power-up takes the rival's past instead.
+- **The result waits a second** before its buttons appear. With two players MENU lay under the
+  LIGHT button of whoever still hammered it, and both were in the main menu before they saw who had won.
+- **"Wear it"** beside what a fight has just earned (`Arrival`, `Unlocks.news`).
 - **Plain words** on every screen, in the story's opening, the fighters' lines and the store page.
 - **Game controllers** work in every fight, and in the menus for the golden button and Back.
 - **Easier for beginners.** Weaker rivals in the first chapters and after defeats, tips that fit
@@ -51,9 +54,10 @@ Everything listed in `README.md` exists in code. Latest pass:
 |---|---|
 | Package tests, Swift 6.1 on Linux, 25 December | All 161 pass; the 22 on-demand tools skip |
 | App compiled against Apple's SDK, Debug and Release, 25 December | No errors, no warnings |
-| `AfterblowUITests` on the iPhone 18 Pro simulator, 25 December 20:44 | 20 of 20 pass (21 minutes) |
-| Two players again after the picture grew on small phones, 20:47 | Pass, from 568 x 320 to 1024 x 768 points |
-| Pictures of those runs: two players in five sizes, the menus on the smallest, shop, lesson, pause | Looked at |
+| `AfterblowUITests` on the iPhone 18 Pro simulator, 25 December 21:46 | 21 of 21 pass (22 minutes) |
+| The two that tap a result again, with a helper that waits for the button, 26 December | Pass. One run of `testWhatAFightBringsIsWornAtOnce` ended in the main menu half a second after "Wearing it", without a tap of the test; the two after it passed. If it comes back, look there first |
+| Pictures of those runs: two players in five sizes, their result, a new look, the menus on the smallest, shop, lesson, pause | Looked at |
+| The website in Chrome at 1280 and 390 points | Nothing wider than the screen, no errors. Not online |
 | Computer against computer, 7,600 matches on Hard (`SEEDS=20`) with the new power-ups | 44 to 52%, the Warden 63% |
 | All twelve power-ups in 150 fights | Each between 29 and 53 times |
 | Buying in Xcode's test store | Buy, still owned after a restart, refund takes it back: pass |
