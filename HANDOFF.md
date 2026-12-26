@@ -19,6 +19,8 @@ Everything listed in `README.md` exists in code. Latest pass:
   Everybody has a special in the air, and a double tap is a quick step.
 - **Cutscenes.** A surge that gets through has the screen to itself for two and a half seconds: a
   picture and a line, four blows, the big one. Settings > Cutscenes off keeps the last part only.
+- **The view goes up** with two who fight in the air (`Director.lift`). After a launcher they used to be
+  behind the bars.
 - **The locker,** with six perks to earn and room for one, and **a new shop** (`docs/IN_APP_PURCHASES.md`):
   ten products instead of six. Gym Bag, Lunch Box and Night Kit help against the computer; the
   others are looks, and each color set has sparks of its own.

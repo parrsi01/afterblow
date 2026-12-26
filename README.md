@@ -12,6 +12,8 @@ included, while you keep fighting. That is your afterblow; in the code it is cal
 Swift 6, SwiftUI, SpriteKit and StoreKit 2. No third-party code and no server. Runs on iOS 15
 and later. In development, not on the App Store yet.
 
+![Juno hits Bram into the air, jumps after him, and lands her surge: a cutscene follows](docs/images/combo.gif)
+
 ![The 20 fighters](docs/images/fighters.png)
 
 ## What is interesting in the code

@@ -73,6 +73,8 @@ public struct Director: Sendable {
     public private(set) var dusk = 0.0
     /// Lines rushing in on whoever starts a surge.
     public private(set) var rays: (side: Int, frame: Int)?
+    /// The picture of a cutscene is up, and has the whole screen to itself: no bars.
+    public private(set) var isCurtainUp = false
     /// How fast time should run: slower for a moment after a knockout.
     public private(set) var pace = 1.0
     /// How much closer the camera goes for the big moments, and the spot it closes in on:
@@ -166,6 +168,7 @@ public struct Director: Sendable {
         watchArcs(match)
         if match.phase == .fighting, match.freeze == 0, cutscene == nil { showBoosts(match) }
         if let cutscene { play(cutscene) }
+        isCurtainUp = cutscene?.showsPicture ?? false
 
         isCheering = cheering > 0 && !reducedMotion
         pace = slow > 0 && !reducedMotion ? 0.4 : 1

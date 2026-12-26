@@ -83,7 +83,7 @@ struct Painter {
         if director.glare.alpha > 0 {
             frame.fill(x: 0, y: 0, width: width, height: height, director.glare.tint.opacity(director.glare.alpha))
         }
-        if bars { drawBars(&frame, match, director.looks) }
+        if bars, !director.isCurtainUp { drawBars(&frame, match, director.looks) }
         return frame
     }
 
