@@ -50,31 +50,31 @@ public enum ProductID: String, Sendable, Hashable, CaseIterable {
         case .ink: "Ink Colors"
         case .candy: "Candy Colors"
         case .phosphor: "Phosphor Colors"
-        case .echoes: "Echo Styles"
+        case .echoes: "Afterblow Styles"
         }
     }
 
     /// App Store Connect takes descriptions of up to 45 characters.
     public var summary: String {
         switch self {
-        case .premium: "Every color set and echo in the shop."
+        case .premium: "Every color set and afterblow in the shop."
         case .midnight: "Navy and gold for all 20 fighters."
         case .ink: "Black, white and red for all 20 fighters."
         case .candy: "Pink and mint for all 20 fighters."
         case .phosphor: "An old green screen, for all 20 fighters."
-        case .echoes: "Ember, Prism, Static and Void echoes."
+        case .echoes: "Ember, Prism, Static and Void afterblows."
         }
     }
 
     /// For the shop itself, where there is room to say more.
     public var pitch: String {
         switch self {
-        case .premium: "All color sets, all echoes, and second colors for everybody at once."
-        case .midnight: "Dressed for three seconds to twelve: navy cloth, brass trim. All 20 fighters."
-        case .ink: "Straight off the page: black, white and one red. All 20 fighters."
-        case .candy: "Pink, mint and no mercy. All 20 fighters."
-        case .phosphor: "As if the arcade had only green to spare. All 20 fighters."
-        case .echoes: "Four more things your last three seconds can be made of: Ember, Prism, Static and Void."
+        case .premium: "All color sets, all afterblow styles, and second colors for everybody at once."
+        case .midnight: "Navy clothes with brass trim, for all 20 fighters."
+        case .ink: "Black and white with a bit of red, for all 20 fighters."
+        case .candy: "Pink and mint, for all 20 fighters."
+        case .phosphor: "Green on black like an old monitor, for all 20 fighters."
+        case .echoes: "Four new looks for your afterblow: Ember, Prism, Static and Void."
         }
     }
 }

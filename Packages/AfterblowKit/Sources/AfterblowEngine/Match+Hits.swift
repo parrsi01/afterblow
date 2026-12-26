@@ -21,6 +21,7 @@ extension Match {
                 var ghost = shot
                 let serial = nextSerial()
                 ghost.id = serial
+                ghost.owner = echo.owner
                 ghost.fromEcho = true
                 ghost.hit.key = serial * 64
                 ghost.hit.damage *= Arena.echoDamage
@@ -46,7 +47,7 @@ extension Match {
             shot.age += 1
             shot.life -= 1
             switch shot.flight {
-            case .straight, .wave, .pull:
+            case .straight, .wave, .pull, .run:
                 shot.x += shot.vx
             case .arc:
                 shot.x += shot.vx
@@ -138,21 +139,27 @@ extension Match {
             attempts.append((1 - projectiles[index].owner, hit, .projectile(index)))
         }
         // Gathered first and applied afterwards, so that two blows on the same tick trade.
+        var pushes = [0.0, 0.0]
         for attempt in attempts {
-            apply(attempt.hit, to: attempt.victim, from: attempt.source)
+            pushes[1 - attempt.victim] += apply(attempt.hit, to: attempt.victim, from: attempt.source)
         }
+        // Not before all have landed: sliding back would save the first attacker from the second.
+        for side in 0..<2 where pushes[side] > 0 { pushOff(side, by: pushes[side]) }
         projectiles.removeAll { $0.hitsLeft <= 0 }
     }
 
-    private mutating func apply(_ hit: Hit, to side: Int, from source: Source) {
+    /// Returns how hard the attacker's own body pushed, for `pushOff`.
+    private mutating func apply(_ blow: Hit, to side: Int, from source: Source) -> Double {
+        var hit = blow
         var victim = fighters[side]
         guard !victim.isInvulnerable, !victim.hitKeys.contains(hit.key), hit.box.overlaps(victim.hurtbox) else {
-            return
+            return 0
         }
         let attacker = 1 - side
         if hit.isThrow {
-            guard victim.y == 0, victim.isFree || victim.stance == .attacking else { return }
+            guard victim.y == 0, victim.isFree || victim.stance == .attacking else { return 0 }
         }
+        if hit.isAround, victim.x != hit.box.midX { hit.direction = victim.x > hit.box.midX ? 1 : -1 }
         remember(hit.key, on: &victim)
         let contact = hit.box.contact(with: victim.hurtbox)
         var fromEcho = false
@@ -162,13 +169,13 @@ extension Match {
         case .echo: fromEcho = true
         case .projectile(let index):
             fromEcho = projectiles[index].fromEcho
-            projectiles[index].hitsLeft -= 1
+            if projectiles[index].flight != .run { projectiles[index].hitsLeft -= 1 }
         }
 
         if victim.isCountering, !hit.isThrow {
             fighters[side] = victim
             counter(side, direct: direct)
-            return
+            return 0
         }
 
         if isBlocking(victim, hit) {
@@ -178,14 +185,11 @@ extension Match {
             victim.stun = hit.blockstun
             victim.vx = hit.push * hit.direction * 0.9
             fighters[side] = victim
-            if direct {
-                fighters[attacker].connected = true
-                pushOff(attacker, from: side, by: hit.push)
-            }
+            if direct { fighters[attacker].connected = true }
             gain(attacker: attacker, victim: side, damage: hit.damage * 0.35)
             freeze = max(freeze, 4)
             events.append(.blocked(victim: side, x: contact.x, y: contact.y))
-            return
+            return direct ? hit.push : 0
         }
 
         // A flurry or a beam is one attack in the combo, however often it touches.
@@ -203,7 +207,9 @@ extension Match {
 
         let airborne = victim.y > 0 || victim.stance == .launched || victim.stance == .airborne
         let finished = victim.health <= 0 && !setup.training
-        if hit.pulls {
+        // Whoever is out falls, even from a hook that would have held them on the ground.
+        let pulls = hit.pulls && !finished
+        if pulls {
             victim.enter(.hurt)
             victim.stun = max(hit.hitstun, 20)
             victim.vx = 0
@@ -224,12 +230,11 @@ extension Match {
         }
         victim.crouched = false
         victim.jolted = hit.heavy || hit.hitstun >= 21
+        victim.boosts.warmth = 0
         fighters[side] = victim
-        if hit.pulls { pull(side, toward: attacker) }
-        if direct {
-            fighters[attacker].connected = true
-            if !hit.pulls { pushOff(attacker, from: side, by: hit.push) }
-        }
+        if direct, victim.boosts.thistles > 0 { sting(attacker, with: damage, x: contact.x, y: contact.y) }
+        if pulls { pull(side, toward: attacker) }
+        if direct { fighters[attacker].connected = true }
         gain(attacker: attacker, victim: side, damage: damage)
         freeze = max(freeze, finished ? 24 : (hit.heavy ? 9 : 6))
         if hit.isThrow {
@@ -237,6 +242,14 @@ extension Match {
             freeze = Self.holdTicks
         }
         events.append(.hit(victim: side, x: contact.x, y: contact.y, damage: damage, heavy: hit.heavy, fromEcho: fromEcho, slot: hit.slot))
+        return direct && !pulls ? hit.push : 0
+    }
+
+    /// Thistles hurt, but nobody is knocked out by a coat.
+    private mutating func sting(_ side: Int, with blow: Double, x: Double, y: Double) {
+        let pain = (blow * Boosts.sting).rounded()
+        fighters[side].health = max(min(fighters[side].health, 1), fighters[side].health - pain)
+        events.append(.stung(side: side, x: x, y: y, damage: pain))
     }
 
     private func remember(_ key: Int, on victim: inout Fighter) {
@@ -283,7 +296,8 @@ extension Match {
     }
 
     /// Cornered opponents cannot be pushed, so the attacker slides back instead.
-    private mutating func pushOff(_ attacker: Int, from victim: Int, by push: Double) {
+    private mutating func pushOff(_ attacker: Int, by push: Double) {
+        let victim = 1 - attacker
         let wall = Arena.halfWidth - fighters[victim].spec.width / 2
         guard abs(fighters[victim].x) >= wall - 2, fighters[attacker].y == 0 else { return }
         let away: Double = fighters[attacker].x < fighters[victim].x ? -1 : 1
@@ -327,8 +341,8 @@ extension Match {
         }
         // Neither can leave the other behind the edge of the screen.
         let apart = abs(a.x - b.x)
-        if apart > Arena.maxSeparation {
-            let excess = apart - Arena.maxSeparation
+        if apart > setup.span {
+            let excess = apart - setup.span
             let aMoved = abs(a.x - previous[0])
             let bMoved = abs(b.x - previous[1])
             let share = aMoved + bMoved > 0 ? aMoved / (aMoved + bMoved) : 0.5
@@ -389,8 +403,31 @@ extension Match {
             me.boosts.doubleEcho = true
             me.charge = 100
         case .surgeSpark: me.surge = min(100, me.surge + 65)
+        case .warmBun: me.boosts.warmth = Boosts.duration
+        case .springHeels: me.boosts.springs = Boosts.duration
+        case .thistleCoat: me.boosts.thistles = Boosts.duration
+        case .slowHour: fighters[1 - side].boosts.slowed = Boosts.slowness
+        case .borrowedEcho:
+            me.boosts.borrowedEcho = true
+            me.charge = 100
+        case .millCat: callCat(for: side)
         }
         fighters[side] = me
         events.append(.pickup(side: side, kind: kind))
+    }
+
+    /// The cat of the mill comes running from behind whoever called it. It trips up the other
+    /// one, unless they jump or guard low, and goes on to wherever it was going.
+    private mutating func callCat(for side: Int) {
+        let me = fighters[side], ahead: Double = fighters[1 - side].x >= me.x ? 1 : -1
+        let edge = Arena.halfWidth + 36, serial = nextSerial()
+        let cat = Projectile(
+            id: serial, flight: .run, visual: .cat, owner: side, x: min(max(me.x - ahead * 150, -edge), edge), y: 0,
+            vx: ahead * 4.2, vy: 0, width: 30, height: 22, life: 200,
+            hit: Hit(
+                box: Box(minX: 0, minY: 0, maxX: 0, maxY: 0), key: serial * 64, damage: 55, guardType: .low, push: 1.8, launch: 3.4,
+                hitstun: 18, blockstun: 12, knockdown: true, chips: true, direction: ahead, heavy: false, slot: .special))
+        projectiles.append(cat)
+        events.append(.launch(visual: .cat, side: side))
     }
 }

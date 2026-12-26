@@ -16,13 +16,15 @@ struct DailyScreen: View {
                 Backdrop(stage: bout.stage, dim: 0.62)
                 VStack(spacing: compact ? 6 : 10) {
                     MenuBar(title: "Daily Bout", back: { model.go(.title, .back) }) {
-                        PixelText(bout.day, scale: 2, color: Theme.muted)
+                        PixelText(bout.day, scale: 2, outline: Theme.night)
                     }
                     Spacer(minLength: 0)
                     Matchup(
                         stage: bout.stage, left: bout.player, right: bout.opponent, notes: ("You", "\(bout.skill.title) rival"),
                         size: CGSize(width: min(440, proxy.size.width - 32), height: compact ? 122 : 146))
-                    PixelText("\(bout.stage.title) · one round of sixty seconds", scale: 1.5, color: Theme.muted)
+                    // Everybody finds their day.
+                    PixelText("\(bout.stage.title) · One round · Mondays are easy, weekends are hard", scale: 1.5, outline: Theme.night,
+                              width: proxy.size.width - 32, alignment: .center)
                     HStack(spacing: 18) {
                         score("Today's best", best, compact: compact)
                         score("Best ever", model.profile.daily.values.max(), compact: compact)

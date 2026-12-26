@@ -117,6 +117,19 @@ public struct Buttons: OptionSet, Sendable, Hashable {
     public static let block = Buttons(rawValue: 1 << 8)
     public static let echo = Buttons(rawValue: 1 << 9)
 
+    /// What a stick pushed this far asks for: `x` to the right and `y` upwards, 1 all the way.
+    /// The same rules for a thumb on the glass and for a game controller.
+    public init(stick x: Double, _ y: Double) {
+        self = []
+        // A resting thumb is never quite in the middle.
+        guard x * x + y * y > 0.29 * 0.29 else { return }
+        let sideways = Swift.abs(x), up = y
+        if sideways > Swift.abs(up) * 0.5 { insert(x < 0 ? .left : .right) }
+        // Jumping takes a clear push upwards, so that walking does not turn into it.
+        if up > sideways * 0.85 { insert(.up) }
+        if up < -sideways * 0.65 { insert(.down) }
+    }
+
     /// Buttons that act once per press.
     static let taps: [Buttons] = [.light, .heavy, .special, .surge, .echo, .up]
 }

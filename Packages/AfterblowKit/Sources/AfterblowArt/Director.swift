@@ -92,6 +92,8 @@ public struct Director: Sendable {
     private var struck = [false, false]
     private var traces: [[Trace]] = [[], []]
     private var cheering = 0, slow = 0, surging = 0, surgeSide = 0
+    /// How dark it gets behind a hard blow, and for how many ticks it stays that way.
+    private var gloom = (depth: 0.0, ticks: 0)
     private var shakeStrength = 0.0
     private var arcs: Set<Int> = []
     private var motes: [Mote] = []
@@ -108,7 +110,9 @@ public struct Director: Sendable {
     // MARK: Time
 
     /// Call once after every step of the match. `view` is the size of the screen in pixels.
-    public mutating func advance(_ match: Match, view: (width: Int, height: Int)) {
+    /// `lean` is how many pixels right of the fight the camera stays, so that the fight is seen
+    /// left of the middle: on a phone the buttons take up more room than the stick.
+    public mutating func advance(_ match: Match, view: (width: Int, height: Int), lean: Int = 0) {
         stageTick &+= 1
         cheering = max(0, cheering - 1)
         slow = max(0, slow - 1)
@@ -124,16 +128,19 @@ public struct Director: Sendable {
 
         for event in match.events { react(to: event, match) }
         watchArcs(match)
+        if match.phase == .fighting, match.freeze == 0 { showBoosts(match) }
 
         isCheering = cheering > 0 && !reducedMotion
         pace = slow > 0 && !reducedMotion ? 0.4 : 1
         if match.freeze == 0 || surging > 0 { follow(match) }
-        aim(match, view)
+        aim(match, view, lean)
 
         let reach = reducedMotion || shakeStrength < 0.7 ? 0 : Int(shakeStrength.rounded())
         shake = reach == 0 ? (0, 0) : (stageTick % 4 < 2 ? reach : -reach, stageTick % 3 == 0 ? reach / 2 : -(reach / 3))
         glare.alpha = glare.alpha * 0.84 < 0.02 ? 0 : glare.alpha * 0.84
-        let dark = surging > 0 ? 1.0 : 0.0
+        // Stays dark between the blows of a quick row, which would flicker otherwise.
+        gloom.ticks = max(0, gloom.ticks - 1)
+        let dark = surging > 0 ? 1.0 : gloom.ticks > 0 ? gloom.depth : 0
         dusk += (dark - dusk) * (dark > dusk ? 0.35 : 0.12)
         if dusk < 0.02 { dusk = 0 }
         close(match)
@@ -153,7 +160,11 @@ public struct Director: Sendable {
                 jolt(slot == .superMove ? 9 : 6)
                 cheer(60)
                 // The world goes dark for a blink behind the hardest blows.
-                if !slot.isNormal, !reducedMotion { dusk = max(dusk, slot == .superMove ? 0.62 : 0.4) }
+                if !slot.isNormal, !reducedMotion {
+                    let depth = slot == .superMove ? 0.62 : 0.4
+                    dusk = max(dusk, depth)
+                    gloom = (gloom.ticks > 0 ? max(gloom.depth, depth) : depth, 16)
+                }
             } else {
                 jolt(1.5)
             }
@@ -173,7 +184,8 @@ public struct Director: Sendable {
             let at = chest(side)
             spark(.echo, at.0, at.1)
             glow(looks[side].echo.tint, 0.24)
-        case .jump(let side): spark(.dust, match.fighters[side].x, 12)
+        case .jump(let side): spark(.dust, match.fighters[side].x, match.fighters[side].y + 12)
+        case .stung(_, let x, let y, _): spark(.sting, x, y)
         case .land(let side):
             landing[side] = 5
             spark(.dust, match.fighters[side].x, 12)
@@ -204,6 +216,16 @@ public struct Director: Sendable {
             traces = [[], []]
             hasCamera = false
         default: break
+        }
+    }
+
+    /// A meal, and a clock that runs slow, can be seen on whoever has them.
+    private mutating func showBoosts(_ match: Match) {
+        for fighter in match.fighters {
+            if fighter.boosts.warmth > 0, fighter.boosts.warmth % 48 == 0 { spark(.heal, fighter.x, fighter.y + 46) }
+            if fighter.boosts.slowed > 0, fighter.boosts.slowed % (EffectArt.Spark.slow.frames * EffectArt.Spark.slow.pace) == 0 {
+                spark(.slow, fighter.x, fighter.y + 44)
+            }
         }
     }
 
@@ -249,9 +271,9 @@ public struct Director: Sendable {
         arcs = flying
     }
 
-    private mutating func aim(_ match: Match, _ view: (width: Int, height: Int)) {
+    private mutating func aim(_ match: Match, _ view: (width: Int, height: Int), _ lean: Int) {
         let limit = max(0, (Double(StageArt.width) - Double(view.width)) / 2 / ArtScale.density)
-        let middle = min(max((match.fighters[0].x + match.fighters[1].x) / 2, -limit), limit)
+        let middle = min(max((match.fighters[0].x + match.fighters[1].x) / 2 + Double(lean) / ArtScale.density, -limit), limit)
         // Quick to follow a run, smooth when somebody vanishes and turns up elsewhere.
         camera = hasCamera ? camera + (middle - camera) * 0.22 : middle
         hasCamera = true
@@ -331,8 +353,9 @@ public struct Director: Sendable {
 
     // MARK: The picture
 
-    /// Everything that is not scenery, in no particular order.
-    public func props(_ match: Match, marker: Bool = false) -> [Prop] {
+    /// Everything that is not scenery, in no particular order. `marker` is the side that sees
+    /// where its echo would begin.
+    public func props(_ match: Match, marker: Int? = nil) -> [Prop] {
         var props: [Prop] = []
         func pixels(_ units: Double) -> Int { ArtScale.pixels(units) }
         let hold = match.hold
@@ -382,20 +405,21 @@ public struct Director: Sendable {
             }
         }
 
-        if marker, match.phase == .fighting, match.canEcho(0), let start = match.echoStart(0) {
+        if let marker, match.phase == .fighting, match.canEcho(marker), let start = match.echoStart(marker) {
             // A faint outline where the player's echo would begin.
-            let spec = match.fighters[0].spec
+            let body = match.echoBody(marker), spec = match.fighters[body].spec, style = looks[marker].echo
             props.append(Prop(
-                picture: .ghost(spec.id, PoseKey.of(spec, start), looks[0].colors, looks[0].echo, phase: stageTick / 8 % looks[0].echo.phases),
+                picture: .ghost(spec.id, PoseKey.of(spec, start), looks[body].colors, style, phase: stageTick / 8 % style.phases),
                 x: pixels(start.x), y: pixels(start.y), mirrored: start.facing < 0, alpha: 0.28, z: 2))
         }
         for echo in match.echoes {
-            let spec = match.fighters[echo.owner].spec, now = echo.pose, look = looks[echo.owner]
+            // Somebody else's past still shines in the colour of whoever called it.
+            let spec = match.fighters[echo.body].spec, now = echo.pose, style = looks[echo.owner].echo
             props.append(Prop(
-                picture: .ghost(spec.id, PoseKey.of(spec, now), look.colors, look.echo, phase: stageTick / 4 % look.echo.phases),
+                picture: .ghost(spec.id, PoseKey.of(spec, now), looks[echo.body].colors, style, phase: stageTick / 4 % style.phases),
                 x: pixels(now.x), y: pixels(now.y), mirrored: now.facing < 0, z: 10))
             if now.stance == .attacking, let slot = now.slot {
-                lasting(&props, spec.move(for: slot), now, width: spec.width, echo: look.echo, riposte: now.riposte)
+                lasting(&props, spec.move(for: slot), now, width: spec.width, echo: style, riposte: now.riposte)
             }
         }
 

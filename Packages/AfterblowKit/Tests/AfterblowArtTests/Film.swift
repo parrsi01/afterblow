@@ -12,6 +12,7 @@ import AfterblowEngine
 struct Fight {
     var match: Match
     var director: Director
+    private(set) var pressed: [Buttons] = [[], []]
     private var pilots: [Pilot]
     private var keys: Keys?
 
@@ -26,10 +27,10 @@ struct Fight {
     }
 
     mutating func step(view: (width: Int, height: Int) = (852, 393)) {
-        let inputs = [0, 1].map { side in
+        pressed = [0, 1].map { side in
             keys?.buttons(side, at: match.tick) ?? pilots[side].input(side: side, match: match)
         }
-        match.step(inputs)
+        match.step(pressed)
         director.advance(match, view: view)
     }
 }
@@ -122,7 +123,7 @@ func filmAFight() throws {
     for tick in 0..<(from + number("TICKS", 600)) {
         fight.step(view: reel.view)
         guard tick >= from else { continue }
-        reel.note(line(tick - from, fight.match, fight.director))
+        reel.note(line(tick - from, fight.match, fight.director, pressed: fight.pressed))
         if (tick - from) % every == 0 { reel.add(painter.paint(fight.director, fight.match, bars: settings["BARS"] != "0")) }
     }
     try reel.close()
@@ -192,17 +193,19 @@ func filmANight() throws {
     try reel.close()
 }
 
-/// Where everybody is, in pixels right of the middle of the picture and above the floor, how
-/// they are doing, and what happened: separated by tabs.
-private func line(_ tick: Int, _ match: Match, _ director: Director) -> String {
+/// Where everybody is, in pixels right of the middle of the picture and above the floor, what
+/// is left of their health and in their bars, what happened and which buttons are down (the raw
+/// values of `Buttons`): separated by tabs.
+private func line(_ tick: Int, _ match: Match, _ director: Director, pressed: [Buttons] = []) -> String {
     func column(_ x: Double) -> Int { ArtScale.pixels(x) - ArtScale.pixels(director.camera) }
     var parts = ["\(tick)", "\(match.phase)", "\(match.secondsLeft ?? 0)"]
     for fighter in match.fighters {
-        parts += ["\(column(fighter.x))", "\(ArtScale.pixels(fighter.y))", "\(max(0, fighter.health / fighter.maxHealth))",
+        parts += ["\(column(fighter.x))", "\(ArtScale.pixels(fighter.y))", "\(max(0, fighter.health))",
                   "\(fighter.surge)", "\(min(100, fighter.charge))"]
     }
     let ghosts = match.echoes.map { "\($0.owner):\(column($0.pose.x)):\(ArtScale.pixels($0.pose.y))" }
     parts += [ghosts.joined(separator: " "), match.events.map { "\($0)" }.joined(separator: ";")]
+    parts.append(pressed.map { "\($0.rawValue)" }.joined(separator: " "))
     return parts.joined(separator: "\t") + "\n"
 }
 
@@ -248,6 +251,33 @@ func scoutRounds() {
     }
 }
 
+/// Rounds won with next to nothing left. `AFTERBLOW_NARROW` is the number of fights for each
+/// pair, `WHO` limits it to pairs of these fighters. Prints for how many seconds the winner
+/// held out on the last points of health, how many there were, and the tick of the knockout.
+@Test(.enabled(if: settings["AFTERBLOW_NARROW"] != nil))
+func scoutNarrowWins() {
+    let all = FighterID.allCases, wanted: [FighterID] = chosen("WHO", all)
+    for (index, first) in all.enumerated() {
+        for second in all[(index + 1)...] where wanted.contains(first) && wanted.contains(second) {
+            for seed in 1...UInt64(settings["AFTERBLOW_NARROW"]!)! {
+                var fight = Fight(first, second, seed: seed, weather: .clear), hurt = [0, 0], tick = 0
+                while fight.match.phase != .matchOver, tick < 12000 {
+                    let before = fight.match.fighters.map(\.health)
+                    fight.step()
+                    tick += 1
+                    for side in 0...1 where fight.match.fighters[side].health != before[side] { hurt[side] = tick }
+                    for case .knockedOut(let side) in fight.match.events {
+                        let left = fight.match.fighters[1 - side].health
+                        guard left > 0, left < fight.match.fighters[1 - side].maxHealth * 0.05 else { continue }
+                        let seconds = (Double(tick - hurt[1 - side]) / 6).rounded() / 10
+                        print("\(seconds) s\t\(first.rawValue),\(second.rawValue)\tseed \(seed)\tKO \(tick)\tleft \(Int(left.rounded(.up))) of side \(1 - side)")
+                    }
+                }
+            }
+        }
+    }
+}
+
 /// Surges that hit from close by. `AFTERBLOW_SURGES` is the number of fights for each pair.
 @Test(.enabled(if: settings["AFTERBLOW_SURGES"] != nil))
 func scoutSurges() {
@@ -274,6 +304,49 @@ func scoutSurges() {
                         default: break
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/// Power-ups that change a round. `AFTERBLOW_POWERUPS` is the number of fights for each pair,
+/// `WHAT=millCat` limits it to one kind and `WHO` to pairs of these fighters. Prints who takes it
+/// and when, what the two do to each other in the four seconds after that, how many blows of
+/// the thing itself land, and whether the round ends with it.
+@Test(.enabled(if: settings["AFTERBLOW_POWERUPS"] != nil))
+func scoutPowerUps() {
+    struct Moment { var tick: Int, side: Int, kind: PickupKind, dealt = [0.0, 0.0], cats = 0, apart = 0.0, ends = "-" }
+    let all = FighterID.allCases, wanted: [FighterID] = chosen("WHO", all), what = settings["WHAT"]
+    for (index, first) in all.enumerated() {
+        for second in all[(index + 1)...] where wanted.contains(first) && wanted.contains(second) {
+            for seed in 1...UInt64(settings["AFTERBLOW_POWERUPS"]!)! {
+                var fight = Fight(first, second, seed: seed, weather: .clear), open: [Moment] = []
+                while fight.match.phase != .matchOver, fight.match.tick < 12000 {
+                    let cat = fight.match.projectiles.contains { $0.visual == .cat }
+                    fight.step()
+                    for index in open.indices {
+                        open[index].apart = max(open[index].apart, abs(fight.match.fighters[0].x - fight.match.fighters[1].x))
+                    }
+                    for event in fight.match.events {
+                        switch event {
+                        case .hit(let victim, _, _, let damage, _, _, _):
+                            for index in open.indices {
+                                open[index].dealt[1 - victim] += damage
+                                if cat, open[index].kind == .millCat, victim != open[index].side, damage > 40, damage < 62 { open[index].cats += 1 }
+                            }
+                        case .knockedOut(let side):
+                            for index in open.indices { open[index].ends = side == open[index].side ? "loses" : "wins" }
+                        case .pickup(let side, let kind) where what == nil || what == "\(kind)":
+                            open.append(Moment(tick: fight.match.tick, side: side, kind: kind))
+                        default: break
+                        }
+                    }
+                    for moment in open where fight.match.tick == moment.tick + 240 {
+                        let score = Int(moment.dealt[moment.side] - moment.dealt[1 - moment.side])
+                        print("\(score)\t\(moment.kind)\t\(first.rawValue),\(second.rawValue)\tseed \(seed)\ttick \(moment.tick)\tside \(moment.side)\tcats \(moment.cats)\tapart \(Int(moment.apart))\t\(moment.ends)")
+                    }
+                    open.removeAll { fight.match.tick >= $0.tick + 240 }
                 }
             }
         }

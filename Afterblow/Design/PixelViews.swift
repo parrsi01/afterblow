@@ -140,12 +140,12 @@ struct FighterSpriteView: View {
     }
 
     private func pose(at date: Date) -> PoseKey {
-        if model.profile.settings.reducedMotion { return PoseKey(.idle) }
+        if model.settings.reducedMotion { return PoseKey(.idle) }
         return routine.pose(at: Int(max(0, date.timeIntervalSince(start)) * 60))
     }
 
     private func phase(at date: Date) -> Int {
-        guard let echo, !model.profile.settings.reducedMotion else { return 0 }
+        guard let echo, !model.settings.reducedMotion else { return 0 }
         return Int(date.timeIntervalSinceReferenceDate * 15) % echo.phases
     }
 }
@@ -292,9 +292,10 @@ struct StandingFighter: View {
 struct Matchup: View {
     let stage: StageID
     let left: FighterID
-    /// `nil` while it is anybody's guess.
+    /// `nil` while it is anybody's guess, and then `guess` stands there instead of a name.
     let right: FighterID?
-    /// A line below each name.
+    var guess = "Random"
+    /// A line below each name. Empty for none.
     var notes: (left: String, right: String)
     let size: CGSize
 
@@ -317,7 +318,8 @@ struct Matchup: View {
                     )
                     .offset(x: aside)
                 } else {
-                    PixelText("?", scale: 6, color: Theme.gold, outline: Theme.night).offset(x: aside, y: -14)
+                    // On the smallest phones a large one would reach up into the words.
+                    PixelText("?", scale: size.width < 260 ? 4 : 6, color: Theme.gold, outline: Theme.night).offset(x: aside, y: -14)
                 }
             }
         }
@@ -329,11 +331,13 @@ struct Matchup: View {
     private func caption(_ fighter: FighterID?, _ note: String, _ side: HorizontalAlignment) -> some View {
         // The words stay beside the heads. A long name gives way to the short one.
         let room = size.width / 2 - aside - 34
-        let full = fighter?.spec.name ?? "Anybody"
+        let full = fighter?.spec.name ?? guess
         let name = CGFloat(PixelFont.width(of: full)) * 1.5 <= room ? full : fighter?.spec.short ?? full
         return VStack(alignment: side, spacing: 1) {
             PixelText(name, scale: 1.5, outline: Theme.night)
-            PixelText(note, scale: 1, color: Theme.gold, outline: Theme.night, width: room, alignment: side == .leading ? .leading : .trailing)
+            if !note.isEmpty {
+                PixelText(note, scale: 1, color: Theme.gold, outline: Theme.night, width: room, alignment: side == .leading ? .leading : .trailing)
+            }
         }
         .padding(.horizontal, 7)
         .padding(.vertical, 5)
@@ -352,6 +356,7 @@ struct MenuBar<Trailing: View>: View {
                 PixelText("◀ Back", scale: 2).padding(.horizontal, 10).padding(.vertical, 5)
             }
             .buttonStyle(PixelButtonStyle())
+            .onPad(.back, back)
             .accessibilityLabel("Back")
             PixelText(title, scale: 3, color: Theme.gold)
             Spacer(minLength: 8)
@@ -376,7 +381,7 @@ struct ChoiceRow<Value: Hashable>: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            PixelText(label, scale: 1.5, color: Theme.muted)
+            PixelText(label, scale: 1.5, outline: Theme.night)
                 .frame(width: labelWidth, alignment: .leading)
             ForEach(choices, id: \.0) { value, title in
                 Button {
@@ -402,6 +407,8 @@ struct CycleRow<Value: Hashable>: View {
     let choices: [(Value, String)]
     let selection: Value
     var labelWidth: CGFloat = 96
+    /// Right on a stage instead of on a panel, where words need an edge.
+    var isOnStage = false
     let choose: (Value) -> Void
 
     private var current: String {
@@ -410,7 +417,7 @@ struct CycleRow<Value: Hashable>: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            PixelText(label, scale: 1.5, color: Theme.muted)
+            PixelText(label, scale: 1.5, color: isOnStage ? Theme.ink : Theme.muted, outline: isOnStage ? Theme.night : nil)
                 .frame(width: labelWidth, alignment: .leading)
             Button {
                 let index = choices.firstIndex { $0.0 == selection } ?? -1

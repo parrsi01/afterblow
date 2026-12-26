@@ -132,10 +132,10 @@ struct FightersScreen: View {
                     }
                 }
             }
-            row("Echo") {
+            row("Afterblow") {
                 ForEach(echoes, id: \.self) { style in
                     let isOwned = model.owns(style)
-                    swatch(style.title, "echo", isWorn: style == worn.echo, isOwned: isOwned) {
+                    swatch(style.title, "afterblow", isWorn: style == worn.echo, isOwned: isOwned) {
                         if isOwned {
                             model.wear(style)
                             tried = nil
@@ -180,7 +180,7 @@ struct FightersScreen: View {
     private func note(worn: Look, width: CGFloat) -> some View {
         if let tried {
             let isColors = tried.colors != worn.colors
-            let title = isColors ? tried.colors.title + " colors" : tried.echo.title + " echo"
+            let title = isColors ? tried.colors.title + " colors" : tried.echo.title + " afterblow"
             let origin = isColors ? tried.colors.origin : tried.echo.origin
             HStack(spacing: 8) {
                 PixelText("\(title): \(way(to: origin))", scale: 1.5, color: Theme.gold, width: width - (origin == .sold ? 96 : 0))
@@ -190,7 +190,7 @@ struct FightersScreen: View {
                 }
             }
         } else {
-            PixelText("\(selected.spec.short): \(worn.colors.title) colors, \(worn.echo.title) echo.", scale: 1.5, color: Theme.muted, width: width)
+            PixelText("\(selected.spec.short): \(worn.colors.title) colors, \(worn.echo.title) afterblow.", scale: 1.5, color: Theme.muted, width: width)
         }
     }
 
@@ -200,7 +200,7 @@ struct FightersScreen: View {
         case .always: "yours."
         case .wins: "win \(goal) fights as \(selected.spec.short). \(now) so far."
         case .story: "finish the story. \(now) of \(goal) chapters so far."
-        case .echoHits: "land \(goal) hits with echoes. \(now) so far."
+        case .echoHits: "land \(goal) hits with your afterblow. \(now) so far."
         case .dailyBouts: "play the Daily Bout on \(goal) days. \(now) so far."
         case .sold: "in the shop, for everybody at once."
         }

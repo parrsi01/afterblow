@@ -24,16 +24,24 @@ struct AppConfiguration {
     var owned: Set<ProductID> = []
     /// What everybody starts in, as in `-wear ink,ember`. It still has to be theirs.
     var outfit: Look?
+    /// Offers ads from a network that behaves as told, and shows none.
+    var mockAds: MockAds.Scenario?
     /// A Long Night that has been going on for a while, as in `-night juno,4`.
     var night: LongNight?
+    /// On how many days the Daily Bout was played before today, as in `-days 6`.
+    var days = 0
     /// Lays the game out for a screen of this size, as in `-canvas 667x375`.
     var canvas: CGSize?
+    /// Shows Apple's controller on the screen, to play with it as if it were a real one.
+    var showsVirtualPad = false
     /// Starts from an empty profile that is never written to disk.
     var usesTemporaryProfile = false
     /// Everything open, for looking around.
     var unlocksEverything = false
     /// Opens straight into a fight between two computer players.
     var startsWatching = false
+    /// Makes the fight given with `-bout` one for two players.
+    var startsDuel = false
     /// Opens straight into this fight, given as in `-bout juno,bram,mill`.
     var bout: Freestyle?
     #endif
@@ -62,14 +70,18 @@ struct AppConfiguration {
             guard let colors = parts.first.flatMap(ColorSet.init) else { return nil }
             return Look(colors: colors, echo: parts.dropFirst().first.flatMap(EchoStyle.init) ?? .tide)
         }
+        configuration.mockAds = value(after: "-mockAds").flatMap(MockAds.Scenario.init)
         configuration.night = value(after: "-night").flatMap(night)
+        configuration.days = value(after: "-days").flatMap(Int.init) ?? 0
         configuration.canvas = value(after: "-canvas").flatMap { text in
             let sides = text.split(separator: "x").compactMap { Double($0) }
             return sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
         }
+        configuration.showsVirtualPad = arguments.contains("-virtualPad")
         configuration.usesTemporaryProfile = arguments.contains("-temporaryProfile")
         configuration.unlocksEverything = arguments.contains("-unlockAll")
         configuration.startsWatching = arguments.contains("-watch")
+        configuration.startsDuel = arguments.contains("-duel")
         configuration.bout = value(after: "-bout").flatMap(bout)
         #endif
         return configuration
@@ -110,6 +122,15 @@ struct AppConfiguration {
         if let mockStore { return StoreModel(backend: MockBackend(scenario: mockStore, owned: owned)) }
         #endif
         return StoreModel(backend: arePurchasesEnabled ? StoreKitBackend() : nil)
+    }
+
+    /// There is no ad network in the project, so nothing offers an ad: see `docs/ADS.md`.
+    @MainActor
+    func makeAds() -> AdModel {
+        #if DEBUG
+        if let mockAds { return AdModel(backend: MockAds(scenario: mockAds)) }
+        #endif
+        return AdModel(backend: nil)
     }
 }
 

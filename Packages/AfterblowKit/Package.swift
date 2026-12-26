@@ -32,14 +32,15 @@ let package = Package(
         .target(name: "AfterblowStore", dependencies: ["AfterblowEngine"]),
         // Effects and music computed from simple waves. Millions of samples, so optimised
         // in debug builds too.
-        .target(name: "AfterblowSound", swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
+        .target(
+            name: "AfterblowSound", dependencies: ["AfterblowEngine"],
+            swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
 
         .testTarget(name: "AfterblowEngineTests", dependencies: ["AfterblowEngine"]),
         .testTarget(name: "AfterblowArtTests", dependencies: ["AfterblowArt", "AfterblowData"]),
         .testTarget(name: "AfterblowDataTests", dependencies: ["AfterblowData"]),
         .testTarget(name: "AfterblowStoreTests", dependencies: ["AfterblowStore"]),
-        .testTarget(name: "AfterblowSoundTests", dependencies: ["AfterblowSound"]),
-
+        .testTarget(name: "AfterblowSoundTests", dependencies: ["AfterblowSound", "AfterblowEngine"]),
     ],
     swiftLanguageModes: [.v6]
 )

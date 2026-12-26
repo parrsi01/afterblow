@@ -25,7 +25,27 @@ public struct DailyBout: Sendable, Equatable {
         player = dice.pick(roster)
         opponent = dice.pick(roster.filter { [player] in $0 != player })
         stage = dice.pick(StageID.allCases)
-        skill = dice.chance(0.5) ? .normal : .hard
+        skill = Self.skill(on: day)
+    }
+
+    /// The week gets harder: everybody has a chance on Monday, and Sunday takes some doing.
+    static func skill(on day: String) -> Skill {
+        switch weekday(day) {
+        case 1, 2: .easy
+        case 3, 4, 5, nil: .normal
+        default: .hard
+        }
+    }
+
+    /// 1 for Monday to 7 for Sunday, for a day like `2026-12-24`. Worked out here instead of with
+    /// a calendar, so that it is the same wherever the player is.
+    static func weekday(_ day: String) -> Int? {
+        let parts = day.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3, parts[0] > 0, (1...12).contains(parts[1]), (1...31).contains(parts[2]) else { return nil }
+        // Sakamoto's method: January and February count as the end of the year before.
+        let year = parts[1] < 3 ? parts[0] - 1 : parts[0]
+        let sundayIsZero = (year + year / 4 - year / 100 + year / 400 + [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4][parts[1] - 1] + parts[2]) % 7
+        return sundayIsZero == 0 ? 7 : sundayIsZero
     }
 
     public var setup: MatchSetup {

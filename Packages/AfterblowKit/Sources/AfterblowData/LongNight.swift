@@ -26,7 +26,7 @@ public struct LongNight: Codable, Sendable, Equatable {
             case .breath: "Half of your health back, now."
             case .hide: "A tenth more health for the rest of the night."
             case .fists: "Your blows do 8% more damage."
-            case .memory: "Start every bout with your echo ready."
+            case .memory: "Start every bout with your afterblow ready."
             case .fuse: "Start every bout with half a surge."
             case .bandage: "Recover twice as much after each win."
             }
@@ -108,7 +108,8 @@ public struct LongNight: Codable, Sendable, Equatable {
         setup.firstPower = 1 + 0.08 * Double(count(.fists))
         setup.secondHealth = vigor.health
         setup.secondPower = vigor.power
-        setup.firstStart = .init(health: health, surge: 50 * Double(count(.fuse)), charge: count(.memory) > 0 ? 100 : 0)
+        setup.firstStart = .init(health: health, surge: 50 * Double(count(.fuse)))
+        if count(.memory) > 0 { setup.firstStart.charge = 100 }
         return setup
     }
 
@@ -121,6 +122,10 @@ public struct LongNight: Codable, Sendable, Equatable {
         // Very late, whoever is still in good health may have everything there is.
         isChoosing = !offer.isEmpty
     }
+
+    /// Whoever leaves in the middle of a bout meets the same rival again, rested, with no more
+    /// health than they left with. So leaving is allowed, and never worth it.
+    public mutating func leave(healthLeft: Double) { health = min(health, max(0.01, healthLeft)) }
 
     /// Three to choose from, never two alike and nothing that would be wasted.
     public var offer: [Gift] {

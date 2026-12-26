@@ -131,16 +131,41 @@ struct WardrobeTests {
         #expect(!Unlocks.owns(.ember, in: profile, bought: nothing))
     }
 
+    @Test func whatIsBorrowedIsTheirsUntilTheDayIsOver() throws {
+        var profile = PlayerProfile()
+        profile.wardrobe[.juno] = .ink
+        #expect(profile.borrowed(on: "2026-12-24") == nil)
+        profile.borrow(Costumes(colors: [.ink]), on: "2026-12-24")
+        let copy = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
+        let today = try #require(copy.borrowed(on: "2026-12-24"))
+        #expect(copy == profile && today == Costumes(colors: [.ink]))
+        #expect(Unlocks.look(of: .juno, in: copy, bought: today).colors == .ink)
+        // The next morning it is back on its shelf, and Juno in her own colors.
+        #expect(copy.borrowed(on: "2026-12-25") == nil)
+        #expect(Unlocks.look(of: .juno, in: copy, bought: copy.borrowed(on: "2026-12-25") ?? Costumes()).colors == .first)
+        // Erasing progress takes nothing away that was already given.
+        var erased = profile
+        erased.resetProgress()
+        #expect(erased.borrowed(on: "2026-12-24") == today)
+    }
+
     @Test func thePlayerHearsAboutWhatIsNew() {
         var before = PlayerProfile()
         before.add(MatchRecord(fighter: .wen, won: true))
         before.add(MatchRecord(fighter: .wen, won: true, echoHits: 98))
         var after = before
         after.add(MatchRecord(fighter: .wen, won: true, echoHits: 3))
-        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: nothing) == ["Second colors for \(FighterID.wen.spec.short)", "Clockwork echo"])
+        let news = Unlocks.news(for: .wen, from: before, to: after, bought: nothing)
+        #expect(news.map(\.text) == ["Second colors for \(FighterID.wen.spec.short)", "Clockwork afterblow"])
         #expect(Unlocks.news(for: .wen, from: after, to: after, bought: nothing).isEmpty)
         // What was bought is no news.
-        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Costumes(colors: [.second])) == ["Clockwork echo"])
+        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Costumes(colors: [.second])).map(\.text) == ["Clockwork afterblow"])
+
+        // Each can be put on by itself, and says so once it is on.
+        #expect(news.allSatisfy(\.isWearable) && !Arrival("The Warden joins the roster").isWearable)
+        #expect(news.map { $0.isWorn(in: Look()) } == [false, false])
+        #expect(news.map { $0.isWorn(in: Look(colors: .second)) } == [true, false])
+        #expect(news.map { $0.isWorn(in: Look(colors: .gold, echo: .clockwork)) } == [false, true])
     }
 
     @Test func twinsNeverLookTheSameAndTheRivalsEchoIsAlwaysRose() {
@@ -210,8 +235,14 @@ struct StoryTests {
         for _ in 0..<3 { _ = tracker.observe(x: x, buttons: .light, events: [.attack(side: 0, slot: .light1)]) }
         for _ in 0..<40 { _ = tracker.observe(x: x, buttons: .block, events: []) }
         _ = tracker.observe(x: x, buttons: .special, events: [.special(side: 0, name: "Parcel Toss")])
+        // Calling the echo is not enough: it has to hit. After a miss there is another hint.
+        let first = tracker.hint
         _ = tracker.observe(x: x, buttons: .echo, events: [.echo(side: 0)])
-        #expect(!tracker.isFinished)
+        #expect(tracker.lesson?.goal == .echo && tracker.hint == first)
+        _ = tracker.observe(x: x, buttons: [], events: [.echoEnded(side: 0)])
+        #expect(tracker.lesson?.goal == .echo && tracker.hint != first)
+        _ = tracker.observe(x: x, buttons: [], events: [.hit(victim: 1, x: 0, y: 0, damage: 20, heavy: false, fromEcho: true, slot: .light1)])
+        #expect(tracker.lesson?.goal == .surge)
         _ = tracker.observe(x: x, buttons: .surge, events: [.surge(side: 0, name: "Last Delivery")])
         #expect(tracker.isFinished)
     }

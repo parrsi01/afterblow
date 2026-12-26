@@ -23,6 +23,7 @@ final class FightHUD: SKNode {
 
     private let textures: Textures
     private let controller: FightController
+    private let seat: Seat
     private var area = CGSize(width: 480, height: 234)
     private var sides: [Side] = []
     private let timer = SKSpriteNode()
@@ -57,6 +58,9 @@ final class FightHUD: SKNode {
         let accent: Tint
         let name = SKSpriteNode()
         let boosts = SKSpriteNode()
+        /// What the last power-up does, for a moment.
+        let news = SKSpriteNode()
+        var newsAge = 0
         let combo = SKSpriteNode()
         var pips: [SKSpriteNode] = []
         var trail: CGFloat = 1
@@ -71,9 +75,10 @@ final class FightHUD: SKNode {
         init(accent: Tint) { self.accent = accent }
     }
 
-    init(textures: Textures, controller: FightController) {
+    init(textures: Textures, controller: FightController, seat: Seat) {
         self.textures = textures
         self.controller = controller
+        self.seat = seat
         super.init()
         for side in 0..<2 {
             let fighter = controller.session.match.fighters[side]
@@ -100,9 +105,11 @@ final class FightHUD: SKNode {
             addChild(pieces.portrait)
             pieces.name.anchorPoint = CGPoint(x: outward, y: 0)
             pieces.boosts.anchorPoint = CGPoint(x: outward, y: 0)
+            pieces.news.anchorPoint = CGPoint(x: outward, y: 0)
             pieces.combo.anchorPoint = CGPoint(x: outward, y: 0.5)
             addChild(pieces.name)
             addChild(pieces.boosts)
+            addChild(pieces.news)
             addChild(pieces.combo)
             for _ in 0..<controller.plan.setup.roundsToWin {
                 let pip = SKSpriteNode(color: Theme.faint.uiColor, size: CGSize(width: 4, height: 4))
@@ -111,7 +118,8 @@ final class FightHUD: SKNode {
                 addChild(pip)
                 pieces.pips.append(pip)
             }
-            setText(pieces.name, fighter.spec.short, color: Theme.ink, outline: true)
+            let isMine = seat == .end(side)
+            setText(pieces.name, isMine ? "\(fighter.spec.short) · You" : fighter.spec.short, color: isMine ? Theme.cyan : Theme.ink, outline: true)
             sides.append(pieces)
         }
         addChild(timer)
@@ -143,7 +151,8 @@ final class FightHUD: SKNode {
 
     // MARK: Layout
 
-    func layout(size: CGSize, insets: FightScene.Insets) {
+    /// `base` is how much of the lower edge belongs to the buttons alone.
+    func layout(size: CGSize, insets: FightScene.Insets, base: CGFloat) {
         area = size
         // Whole game pixels, so that nothing sits between two of them.
         let width = size.width.rounded(.down)
@@ -182,21 +191,23 @@ final class FightHUD: SKNode {
                 node.position = CGPoint(
                     x: start + (pieces.barWidth - 4 - CGFloat(pip) * 9) * direction, y: top - 27)
             }
-            pieces.comboHome = CGPoint(x: edge + 4 * direction, y: top - 60)
+            pieces.news.position = CGPoint(x: edge + 2 * direction, y: top - 56)
+            pieces.comboHome = CGPoint(x: edge + 4 * direction, y: top - 66)
             pieces.combo.position = pieces.comboHome
         }
         timer.position = CGPoint(x: (size.width / 2).rounded(), y: top)
         pause.position = CGPoint(x: (size.width / 2).rounded(), y: top - 28)
         pauseFrame = CGRect(x: size.width / 2 - 22, y: top - 44, width: 44, height: 32)
-        banner.position = CGPoint(x: (size.width / 2).rounded(), y: (size.height * 0.6).rounded())
-        cutIn.position = CGPoint(x: 0, y: (size.height * 0.52).rounded())
+        banner.position = CGPoint(x: (size.width / 2).rounded(), y: (base + (size.height - base) * 0.6).rounded())
+        cutIn.position = CGPoint(x: 0, y: (base + (size.height - base) * 0.52).rounded())
     }
 
     func isPauseButton(_ point: CGPoint) -> Bool {
-        pauseFrame.contains(point)
+        !pause.isHidden && pauseFrame.contains(point)
     }
 
-    var pauseTarget: CGRect { pauseFrame }
+    /// Where the pause button is, as long as there is one.
+    var pauseTarget: CGRect? { controller.session.isDecided ? nil : pauseFrame }
 
     // MARK: Words
 
@@ -264,6 +275,11 @@ final class FightHUD: SKNode {
                 showCutIn(side: side, move: name)
             case .pickupAppeared(let kind):
                 announce(kind.title.uppercased(), color: Theme.cyan, for: 50)
+            case .pickup(let side, let kind):
+                // What it does is told to whoever has it. Of a rival it is enough to know the name.
+                let isMine = side == seat.side && !controller.isWatching
+                setText(sides[side].news, isMine ? kind.summary : kind.title, color: isMine ? Theme.cyan : Theme.muted, outline: true)
+                sides[side].newsAge = 130
             default:
                 break
             }
@@ -355,6 +371,7 @@ final class FightHUD: SKNode {
 
         for pieces in sides {
             if pieces.trailDelay > 0 { pieces.trailDelay -= 1 }
+            if pieces.newsAge > 0 { pieces.newsAge -= 1 }
             if pieces.comboAge > 0 {
                 pieces.comboAge -= 1
                 if pieces.comboAge == 0 { pieces.comboShown = 0 }
@@ -364,7 +381,23 @@ final class FightHUD: SKNode {
 
     // MARK: Values
 
+    /// Everything a fighter has from power-ups, and what a rival's has done to them.
+    private func words(for boosts: Boosts) -> [String] {
+        var words: [String] = []
+        if boosts.slowed > 0 { words.append("Slow") }
+        if boosts.overdrive > 0 { words.append("Power") }
+        if boosts.quicksilver > 0 { words.append("Speed") }
+        if boosts.bulwark > 0 { words.append("Armor") }
+        if boosts.warmth > 0 { words.append("Bun") }
+        if boosts.springs > 0 { words.append("Springs") }
+        if boosts.thistles > 0 { words.append("Thistles") }
+        if boosts.doubleEcho { words.append("Double") }
+        if boosts.borrowedEcho { words.append("Borrowed") }
+        return words
+    }
+
     func update(_ match: Match) {
+        pause.isHidden = controller.session.isDecided
         for (index, pieces) in sides.enumerated() {
             let fighter = match.fighters[index]
             let share = CGFloat(max(0, fighter.health / fighter.maxHealth))
@@ -386,12 +419,9 @@ final class FightHUD: SKNode {
             let echoReady = match.canEcho(index)
             pieces.echo.texture = textures[.fill(echoReady && match.tick / 8 % 2 == 0 ? Theme.ink : controller.plan.looks[index].echo.tint, height: 8)]
 
-            var boosts: [String] = []
-            if fighter.boosts.overdrive > 0 { boosts.append("Power") }
-            if fighter.boosts.quicksilver > 0 { boosts.append("Speed") }
-            if fighter.boosts.bulwark > 0 { boosts.append("Armor") }
-            if fighter.boosts.doubleEcho { boosts.append("2x Echo") }
-            setText(pieces.boosts, boosts.joined(separator: " · "), color: Theme.gold, outline: true)
+            setText(pieces.boosts, words(for: fighter.boosts).joined(separator: " · "), color: Theme.gold, outline: true)
+            pieces.news.isHidden = pieces.newsAge == 0
+            pieces.news.alpha = min(1, CGFloat(pieces.newsAge) / 15)
 
             for (pip, node) in pieces.pips.enumerated() {
                 node.color = (pip < match.wins[index] ? Theme.gold : Theme.faint).uiColor

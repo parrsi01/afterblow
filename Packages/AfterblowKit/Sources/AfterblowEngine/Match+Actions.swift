@@ -6,9 +6,7 @@ extension Match {
         let foe = fighters[1 - side]
         me.activeHit = nil
         me.spawned = []
-        if me.boosts.overdrive > 0 { me.boosts.overdrive -= 1 }
-        if me.boosts.quicksilver > 0 { me.boosts.quicksilver -= 1 }
-        if me.boosts.bulwark > 0 { me.boosts.bulwark -= 1 }
+        me.wearOff()
 
         switch me.stance {
         case .idle, .crouching, .guarding, .victory, .defeat:
@@ -58,6 +56,13 @@ extension Match {
         fighters[side] = me
     }
 
+    /// A tick that passes a slowed fighter by: they stay as they are.
+    mutating func linger(_ side: Int) {
+        fighters[side].wearOff()
+        // Let go on the last tick already.
+        fighters[side].spawned = []
+    }
+
     private func recover(_ me: inout Fighter) {
         me.enter(.idle)
         me.comboHits = 0
@@ -99,7 +104,9 @@ extension Match {
                 events.append(.land(side: side))
                 switch move.kind {
                 case .dive:
-                    if t > move.startup { me.time = max(t, move.startup + move.active) }
+                    // Started low over the floor, it is over before it began. Only from the
+                    // floor itself does it hop first.
+                    if t > 1 { me.time = max(t, move.startup + move.active) }
                 case .rising:
                     break
                 default:
@@ -309,7 +316,7 @@ extension Match {
             box: box, key: key, damage: move.damage, guardType: move.guardType, push: move.push,
             launch: launch ?? move.launch, hitstun: move.hitstun, blockstun: move.blockstun,
             knockdown: move.knockdown, chips: !normal, direction: me.facing,
-            heavy: move.damage >= 70, slot: me.slot ?? .light1)
+            heavy: move.damage >= 70, isAround: move.kind == .burst || move.kind == .spin, slot: me.slot ?? .light1)
     }
 
     private mutating func warp(_ side: Int, _ me: inout Fighter, _ foe: Fighter, behind: Bool) {

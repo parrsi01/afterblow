@@ -38,13 +38,13 @@ h3 { font-size: 20px; }
 .hero { position: relative; isolation: isolate; overflow: hidden; min-height: max(100svh, 700px); padding: 28px var(--side) 24px; display: grid; grid-template-rows: auto 1fr auto; text-align: center; background: var(--night) url(media/echo-tall.jpg) 50% 100% / cover; touch-action: manipulation; }
 .film { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
 .hero::before, .hero::after { content: ""; position: absolute; z-index: -1; inset: 0 0 auto; height: 46%; background: linear-gradient(rgb(18 11 38 / .72), rgb(18 11 38 / .5) 55%, rgb(18 11 38 / 0)); }
-.hero::after { inset: auto 0 0; height: 31%; background: linear-gradient(rgb(29 20 64 / 0), rgb(29 20 64 / .88) 34%, var(--night)); }
+.hero::after { inset: auto 0 0; height: 36%; background: linear-gradient(rgb(29 20 64 / 0), rgb(29 20 64 / .84) 26%, var(--night)); }
 h1 { font-size: 40px; text-wrap: balance; margin-top: 18px; text-shadow: 4px 0 var(--deep), -4px 0 var(--deep), 0 4px var(--deep), 0 -4px var(--deep), 4px 4px var(--deep), -4px 4px var(--deep), 4px -4px var(--deep), -4px -4px var(--deep), 0 8px var(--deep); }
 .more { grid-row: 3; display: grid; gap: 14px; justify-items: center; }
-.lead { max-width: 34em; text-wrap: balance; }
+.lead { max-width: 34em; text-wrap: balance; text-shadow: 0 0 5px var(--deep), 0 0 5px var(--deep), 0 1px 2px var(--deep); }
 .when { font-size: 20px; color: var(--gold); text-shadow: 2px 0 var(--deep), -2px 0 var(--deep), 0 2px var(--deep), 0 -2px var(--deep), 2px 2px var(--deep), -2px 2px var(--deep), 2px -2px var(--deep), -2px -2px var(--deep); }
 .hint { grid-row: 2; align-self: start; justify-self: center; margin-top: 18px; padding: 4px 12px; font-size: 15px; background: rgb(18 11 38 / .72); color: var(--echo); }
-.pause { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 44px; padding: 0; border: 0; background: rgb(18 11 38 / .72); color: var(--ink); font: 20px/1 var(--pixel); cursor: pointer; }
+.pause { position: absolute; right: 12px; top: max(12px, env(safe-area-inset-top)); width: 44px; height: 44px; padding: 0; border: 0; background: rgb(18 11 38 / .72); color: var(--ink); font: 20px/1 var(--pixel); cursor: pointer; }
 .pause::before { content: ""; display: block; width: 12px; height: 14px; margin: auto; border: solid var(--ink); border-width: 0 4px; }
 .pause.stopped-film::before { content: "▶"; width: auto; height: auto; border: 0; }
 .ring { position: absolute; z-index: 1; width: 90px; height: 90px; margin: -45px 0 0 -45px; border: 6px solid var(--ink); border-radius: 50%; pointer-events: none; animation: ring .7s ease-out both; }
@@ -56,12 +56,23 @@ h1 { font-size: 40px; text-wrap: balance; margin-top: 18px; text-shadow: 4px 0 v
   .head { display: grid; justify-items: center; }
   .more { grid-row: 2; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 28px; margin-top: 16px; }
   .hero::after { content: none; }
-  .lead { flex: 1 0 100%; max-width: none; font-weight: 600; text-shadow: 0 0 5px var(--deep), 0 0 5px var(--deep), 0 1px 2px var(--deep); }
+  .pause { top: auto; bottom: 12px; }
+  .hero::before { height: 58%; background: linear-gradient(rgb(18 11 38 / .86), rgb(18 11 38 / .66) 52%, rgb(18 11 38 / 0)); }
+  .lead { flex: 1 0 100%; max-width: none; font-weight: 600; }
   .hint { grid-row: 4; margin: 0; }
 }
-@media (min-width: 900px) { h1 { font-size: 50px; } }
+@media (max-width: 389px) { .hero .button { padding-inline: 13px; } }
+@media (min-width: 900px) { h1 { font-size: 50px; } .hero .logo { font-size: 40px; } }
 @media (min-width: 1200px) and (min-height: 700px) { h1 { font-size: 60px; } }
 @media (min-aspect-ratio: 1/1) and (max-height: 560px) { .lead { display: none; } h1 { font-size: 30px; margin-top: 10px; } }
+
+/* The trailer */
+.watch { background: var(--deep); text-align: center; }
+.watch video { display: block; width: 100%; max-width: 960px; height: auto; aspect-ratio: 16 / 9; margin: 32px auto 0; background: #000; border: 3px solid var(--edge); }
+.watch .follow { margin-top: 20px; color: var(--soft); }
+.buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 20px; padding: 6px; }
+.button.quiet { background: rgb(18 11 38 / .82); color: var(--ink); }
+.button.quiet:hover { background: var(--deep); }
 
 /* How the echo works */
 .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-top: 36px; }
@@ -93,6 +104,11 @@ h1 { font-size: 40px; text-wrap: balance; margin-top: 18px; text-shadow: 4px 0 v
 .lumen { background-image: url(media/lumen.webp); } .warden { background-image: url(media/warden.webp); }
 /* They do not all breathe in step. */
 .row li:nth-child(3n + 1) .who { animation-delay: -.4s; } .row li:nth-child(3n + 2) .who { animation-delay: -.75s; }
+
+/* What drops into a fight */
+.drops ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px 28px; margin-top: 34px; }
+.drops p { color: var(--soft); }
+.drops li p { margin-top: 5px; }
 
 /* The six places */
 .places { background: var(--deep); }

@@ -15,7 +15,7 @@ struct TitleScreen: View {
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: compact ? 4 : 7) {
                         Logo(scale: compact ? 4 : 5)
-                        PixelText("Your last three seconds fight back.", scale: 1.5, color: Theme.cyan)
+                        PixelText("Your last three seconds fight back.", scale: 1.5, color: Theme.cyan, outline: Theme.night)
                             .padding(.bottom, compact ? 0 : 6)
                         buttons(height: compact ? 32 : proxy.size.height < 390 ? 35 : 38)
                     }
@@ -46,7 +46,7 @@ struct TitleScreen: View {
         MenuButton(title: "Story", detail: "\(done)/\(Story.chapters.count)", primary: true, width: width, height: height) {
             model.openStory()
         }
-        MenuButton(title: "Freestyle", detail: "Exhibition", width: width, height: height) {
+        MenuButton(title: "Freestyle", detail: "1 or 2 players", width: width, height: height) {
             model.go(.freestyle, .confirm)
         }
         MenuButton(title: "Long Night", detail: nightNote, width: width, height: height) {
@@ -66,9 +66,9 @@ struct TitleScreen: View {
     }
 
     private var nightNote: String {
-        if let night = model.profile.night { return "\(night.wins) won so far" }
+        if let night = model.profile.night { return "\(night.wins) \(night.wins == 1 ? "win" : "wins")" }
         let best = model.profile.bestNight
-        return best == 0 ? "How long?" : "Best \(best)"
+        return best == 0 ? "Survival" : "Best \(best)"
     }
 
     private var dailyNote: String {

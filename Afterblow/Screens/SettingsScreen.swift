@@ -17,20 +17,17 @@ struct SettingsScreen: View {
                 GeometryReader { proxy in
                     ScrollView(.vertical, showsIndicators: false) {
                         // Side by side where there is room, one under the other where not.
-                        if proxy.size.width >= 650 {
-                            HStack(alignment: .top, spacing: 16) {
+                        if proxy.size.width >= 620 {
+                            HStack(alignment: .top, spacing: 14) {
                                 VStack(alignment: .leading, spacing: 7) { feel }
-                                    .frame(maxWidth: 330)
-                                VStack(alignment: .leading, spacing: 10) { information(min(400, proxy.size.width - 346)) }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .frame(width: 316, alignment: .leading)
+                                information(proxy.size.width - 330)
                             }
                         } else {
-                            VStack(alignment: .leading, spacing: 7) {
-                                feel
-                                VStack(alignment: .leading, spacing: 10) { information(min(400, proxy.size.width)) }
-                                    .padding(.top, 10)
+                            VStack(alignment: .leading, spacing: 12) {
+                                VStack(alignment: .leading, spacing: 7) { feel }
+                                information(proxy.size.width)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
                 }
@@ -45,7 +42,7 @@ struct SettingsScreen: View {
         toggle("Sound effects", \.sound)
         toggle("Music", \.music)
         toggle("Vibration", \.haptics)
-        toggle("Reduced motion", \.reducedMotion)
+        toggle("Reduced motion", \.reducedMotion, isForced: model.deviceReducesMotion)
         ChoiceRow(label: "Buttons", choices: ControlSize.allCases.map { ($0, $0.title) },
                   selection: settings.controlSize, labelWidth: 70) { set(\.controlSize, $0) }
         ChoiceRow(label: "Opacity", choices: [(0.4, "40%"), (0.65, "65%"), (0.85, "85%"), (1.0, "100%")],
@@ -57,18 +54,26 @@ struct SettingsScreen: View {
         }
     }
 
+    private func information(_ width: CGFloat) -> some View {
+        VStack(alignment: .leading, spacing: 11) { sections(width - 24) }
+            .padding(12)
+            .frame(width: width, alignment: .leading)
+            .pixelPanel(opacity: 0.85)
+    }
+
     @ViewBuilder
-    private func information(_ textWidth: CGFloat) -> some View {
+    private func sections(_ textWidth: CGFloat) -> some View {
         section("Controls") {
             PixelText("Left thumb: walk, jump, crouch. Right thumb: attack.", scale: 1.5, width: textWidth)
             if GCKeyboard.coalesced != nil {
-                PixelText("Keyboard: arrows or WASD, J light, K heavy, L special, U echo, I surge, Space guard, Esc pause.",
+                PixelText("Keyboard: arrows or WASD, J light, K heavy, L special, U again, I surge, Space guard, Esc pause.",
                           scale: 1.5, color: Theme.muted, width: textWidth)
             }
+            PixelText(model.pads.legend.isEmpty ? "Game controllers work in every fight." : "Controller: \(model.pads.legend).",
+                      scale: 1.5, color: Theme.muted, width: textWidth)
         }
         section("Privacy") {
-            PixelText("Afterblow collects nothing and sends nothing. Your progress stays on this device.",
-                      scale: 1.5, width: textWidth)
+            PixelText(privacy, scale: 1.5, width: textWidth)
             HStack(spacing: 7) {
                 link("Privacy policy", to: model.configuration.privacyPolicy)
                 link("Get help", to: model.configuration.support)
@@ -78,7 +83,7 @@ struct SettingsScreen: View {
             section("Shop") { purchases(textWidth) }
         }
         section("Records") {
-            PixelText("\(model.profile.wins) won of \(model.profile.matches) · best combo \(model.profile.bestCombo) · echo hits \(model.profile.echoHits)",
+            PixelText("\(model.profile.wins) won of \(model.profile.matches) · best combo \(model.profile.bestCombo) · afterblow hits \(model.profile.echoHits)",
                       scale: 1.5, color: Theme.muted, width: textWidth)
             MenuButton(title: "Erase progress", width: 190, height: 32) {
                 model.click()
@@ -93,9 +98,17 @@ struct SettingsScreen: View {
         #endif
     }
 
+    /// Says no more than what is true of this build.
+    private var privacy: String {
+        var words = "Afterblow collects nothing about you. Your progress stays on this device."
+        if model.store.isEnabled { words += " Apple handles every purchase." }
+        if model.gameCenter.isAvailable { words += " Daily scores go to Game Center only if you turn it on." }
+        return words
+    }
+
     @ViewBuilder
     private func purchases(_ textWidth: CGFloat) -> some View {
-        PixelText("New colors and echoes to wear. Paid once, and nothing that changes a fight.", scale: 1.5, width: textWidth)
+        PixelText("New looks for your fighter and your afterblow. You pay once, and none of it changes a fight.", scale: 1.5, width: textWidth)
         HStack(spacing: 7) {
             MenuButton(title: "Shop", primary: true, centered: true, width: 82, height: 32) { model.openShop() }
             MenuButton(title: "Restore purchases", centered: true, width: 214, height: 32) {
@@ -159,10 +172,13 @@ struct SettingsScreen: View {
         }
     }
 
-    private func toggle(_ title: String, _ path: WritableKeyPath<GameSettings, Bool>) -> some View {
-        PixelSwitch(title: title, isOn: settings[keyPath: path]) {
+    /// `isForced`: the device asks for it already, so there is nothing to switch.
+    private func toggle(_ title: String, _ path: WritableKeyPath<GameSettings, Bool>, isForced: Bool = false) -> some View {
+        PixelSwitch(title: title, isOn: isForced || settings[keyPath: path]) {
+            if isForced { return model.click(.denied) }
             set(path, !settings[keyPath: path])
         }
+        .accessibilityHint(isForced ? "Switched on in the settings of this device" : "")
     }
 
     private func set<Value>(_ path: WritableKeyPath<GameSettings, Value>, _ value: Value) {

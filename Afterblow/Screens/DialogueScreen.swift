@@ -34,6 +34,7 @@ struct DialogueScreen: View {
             .onTapGesture(perform: advance)
         }
         .task(id: index) { await type() }
+        .onPad(.confirm, advance)
         .accessibilityAction(named: "Next") { advance() }
     }
 
@@ -117,7 +118,7 @@ struct DialogueScreen: View {
     }
 
     private func type() async {
-        revealed = model.profile.settings.reducedMotion ? line.text.count : 0
+        revealed = model.settings.reducedMotion ? line.text.count : 0
         while revealed < line.text.count {
             await Task.pause(0.022)
             if Task.isCancelled { return }

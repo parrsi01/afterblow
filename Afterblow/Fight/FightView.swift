@@ -10,18 +10,24 @@ struct FightView: UIViewRepresentable {
     let controller: FightController
     let textures: Textures
     let settings: GameSettings
+    var seat = Seat.whole
+    /// Without the buttons, for somebody with a game controller.
+    let isBare: Bool
+    let onTouch: () -> Void
 
     func makeUIView(context: Context) -> FightFrame {
-        FightFrame(FightSKView(controller: controller, textures: textures, settings: settings))
+        let view = FightSKView(controller: controller, textures: textures, settings: settings, seat: seat)
+        view.fightScene.onTouch = onTouch
+        return FightFrame(view)
     }
 
     func updateUIView(_ frame: FightFrame, context: Context) {
         let view = frame.fight
-        view.fightScene.apply(settings)
+        view.fightScene.apply(settings, isBare: isBare)
         frame.describeControls()
         // A menu may have taken the keyboard away. A fight that is over leaves it alone,
         // so that a view on its way out cannot take it from the rematch.
-        if !controller.isPaused, controller.outcome == nil, view.window != nil, !view.isFirstResponder {
+        if seat != .end(1), !controller.isPaused, controller.outcome == nil, view.window != nil, !view.isFirstResponder {
             view.becomeFirstResponder()
         }
     }
@@ -34,14 +40,19 @@ struct FightView: UIViewRepresentable {
 /// Holds the SpriteKit view and tells VoiceOver and the automated tests what is on it.
 ///
 /// The controls are drawn by SpriteKit, and `SKView` answers questions about accessibility
-/// itself, without knowing about them. Its parent gets asked first.
+/// itself, without knowing about them. Its parent gets asked first. It also turns the picture
+/// towards whoever sits at one end of the screen.
 final class FightFrame: UIView {
     let fight: FightSKView
+    /// What is really turned. `SKView` goes by its own frame, and draws everything too wide
+    /// and too high if that lies on its side.
+    private let turntable = UIView()
 
     init(_ fight: FightSKView) {
         self.fight = fight
         super.init(frame: .zero)
-        addSubview(fight)
+        addSubview(turntable)
+        turntable.addSubview(fight)
     }
 
     @available(*, unavailable)
@@ -49,20 +60,34 @@ final class FightFrame: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        fight.frame = bounds
+        let seat = fight.fightScene.seat
+        if seat.isShared {
+            fight.edges = seat.edges(safeAreaInsets)
+            turntable.bounds = CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width)
+            turntable.center = CGPoint(x: bounds.midX, y: bounds.midY)
+            turntable.transform = CGAffineTransform(rotationAngle: seat.turn)
+        } else {
+            turntable.frame = bounds
+        }
+        fight.frame = turntable.bounds
         fight.layoutIfNeeded()
         describeControls()
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        setNeedsLayout()
     }
 
     func describeControls() {
         guard bounds.width > 1 else { return }
         isAccessibilityElement = false
-        accessibilityElements = fight.fightScene.targets(in: bounds.size).map { target in
+        accessibilityElements = fight.fightScene.targets(in: fight.bounds.size).map { target in
             let element = UIAccessibilityElement(accessibilityContainer: self)
             element.accessibilityLabel = target.name
             element.accessibilityIdentifier = target.name
             element.accessibilityTraits = .button
-            element.accessibilityFrameInContainerSpace = target.frame
+            element.accessibilityFrameInContainerSpace = fight.convert(target.frame, to: self)
             return element
         }
     }
@@ -72,9 +97,13 @@ final class FightSKView: SKView {
     let fightScene: FightScene
     private let input: FightInput
     private let onPause: () -> Void
+    /// The edges that are taken, if the view is turned: then the system does not know them.
+    var edges: UIEdgeInsets? {
+        didSet { if edges != oldValue { setNeedsLayout() } }
+    }
 
-    init(controller: FightController, textures: Textures, settings: GameSettings) {
-        fightScene = FightScene(controller: controller, textures: textures, settings: settings)
+    init(controller: FightController, textures: Textures, settings: GameSettings, seat: Seat) {
+        fightScene = FightScene(controller: controller, textures: textures, settings: settings, seat: seat)
         input = controller.input
         onPause = { [weak controller] in controller?.pause() }
         super.init(frame: .zero)
@@ -91,7 +120,7 @@ final class FightSKView: SKView {
     override func didMoveToWindow() {
         super.didMoveToWindow()
         if window != nil {
-            becomeFirstResponder()
+            if fightScene.seat != .end(1) { becomeFirstResponder() }
             setNeedsLayout()
         }
     }
@@ -99,7 +128,7 @@ final class FightSKView: SKView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard bounds.width > 1, bounds.height > 1 else { return }
-        fightScene.arrange(in: bounds.size, scale: contentScaleFactor, insets: safeAreaInsets)
+        fightScene.arrange(in: bounds.size, scale: contentScaleFactor, insets: edges ?? safeAreaInsets)
     }
 
     override func safeAreaInsetsDidChange() {

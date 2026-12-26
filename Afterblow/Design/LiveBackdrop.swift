@@ -15,7 +15,7 @@ struct LiveBackdrop: View {
     var body: some View {
         ZStack {
             Backdrop(stage: stage, dim: 0)
-            if let scene, scene.id == stage, !model.profile.settings.reducedMotion {
+            if let scene, scene.id == stage, !model.settings.reducedMotion {
                 BackdropView(scene: scene)
                     .ignoresSafeArea()
                     .transition(.opacity)
@@ -24,7 +24,7 @@ struct LiveBackdrop: View {
         }
         .accessibilityHidden(true)
         .task(id: stage) {
-            guard !model.profile.settings.reducedMotion else { return }
+            guard !model.settings.reducedMotion else { return }
             let loaded = await Textures.loadStage(stage)
             if Task.isCancelled { return }
             let made = BackdropScene(loaded, textures: model.textures)

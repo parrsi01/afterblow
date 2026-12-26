@@ -11,12 +11,16 @@ public enum Skill: Int, Sendable, CaseIterable, Codable {
         }
     }
 
+    public var harder: Skill? { Skill(rawValue: rawValue + 1) }
+    public var easier: Skill? { Skill(rawValue: rawValue - 1) }
+
     /// Ticks before it notices what the opponent started.
     var reaction: Int { [24, 16, 10, 6][rawValue] }
     /// Chance of dealing with a threat it noticed.
     var guarding: Double { [0.3, 0.55, 0.78, 0.9][rawValue] }
-    /// Ticks it hesitates between two ideas.
-    var pause: ClosedRange<Int> { [22...44, 10...26, 4...14, 1...8][rawValue] }
+    /// Ticks it hesitates between two ideas. This is what somebody new notices most: `Beginners.swift`
+    /// in the tests measures who can win against it.
+    var pause: ClosedRange<Int> { [40...80, 18...42, 4...14, 1...8][rawValue] }
     var combos: Double { [0.12, 0.45, 0.75, 0.92][rawValue] }
     var echoSense: Double { [0.12, 0.45, 0.8, 0.95][rawValue] }
     var surgeSense: Double { [0.2, 0.55, 0.8, 0.95][rawValue] }
@@ -68,6 +72,12 @@ public struct Pilot: Sendable {
                 if !plan.isEmpty { return input(side: side, match: match) }
             }
             idle = 8
+        }
+
+        // With springs on, a jump that is about to end can go on.
+        if me.canLeapAgain, me.vy < 0.6, dice.chance(skill.combos * 0.1) {
+            press([.up, dice.chance(0.7) ? toward : away])
+            return input(side: side, match: match)
         }
 
         if idle > 0 {
@@ -151,10 +161,10 @@ public struct Pilot: Sendable {
             judgedShot = shot.id
             if dice.chance(skill.guarding) {
                 plan.removeAll()
-                if shot.flight == .straight, dice.chance(0.25) {
+                if (shot.flight == .straight && dice.chance(0.25)) || (shot.flight == .run && dice.chance(0.5)) {
                     press([.up, away == .left ? .right : .left], then: 14)
                 } else {
-                    guardButtons = shot.flight == .wave ? [.block, .down] : [.block]
+                    guardButtons = shot.flight == .wave || shot.flight == .run ? [.block, .down] : [.block]
                     guardTicks = 16
                     return guardButtons
                 }
@@ -330,7 +340,7 @@ extension Move.Kind {
         }
     }
 
-    var isRanged: Bool {
+    public var isRanged: Bool {
         switch self {
         case .shot, .lob, .boomerang, .wave, .rain, .pull: true
         default: false

@@ -160,17 +160,24 @@ public enum EffectArt {
     // MARK: Sparks
 
     public enum Spark: Sendable, Hashable, CaseIterable {
-        case hit, heavy, block, counter, clash, dust, heal, warp, echo, pickup
+        case hit, heavy, block, counter, clash, dust, heal, warp, echo, pickup, sting, slow
 
         public var frames: Int {
             switch self {
             case .hit, .block, .clash: 6
+            case .slow: 12
             default: 8
             }
         }
 
         /// Sixtieths of a second each picture lasts.
-        public var pace: Int { self == .dust || self == .heal ? 3 : 2 }
+        public var pace: Int {
+            switch self {
+            case .dust, .heal: 3
+            case .slow: 5
+            default: 2
+            }
+        }
     }
 
     public static func spark(_ kind: Spark, frame: Int) -> PixelImage {
@@ -239,6 +246,35 @@ public enum EffectArt {
             for (k, tint) in [(1.0, Tint(0x3CC8F0)), (0.78, Tint(0x9FF4FF)), (0.52, Tint(0xFFFFFF))] {
                 ring(&image, 88, 88, 86 * t * k, 86 * t * k, 6 * (1.15 - t), tint.opacity(fade * (0.5 + 0.5 * k)))
             }
+            return image
+        case .sting:
+            // Thistles: thin spines that shoot out, and a few petals.
+            var image = PixelImage(width: 144, height: 144)
+            var dice = Dice(seed: 27)
+            for k in 0..<14 {
+                let a = (Double(k) + 0.6 * dice.unit()) / 14 * 2 * Double.pi, far = (20 + 34 * dice.unit()) * (0.5 + 0.5 * t)
+                shard(&image, 72 + cosine(a) * far, 72 + sine(a) * far, a, 17 * (1.2 - t), 3.4 * (1.2 - t) + 0.6,
+                      Tint(k % 3 == 0 ? 0xF4FFC8 : k % 3 == 1 ? 0x8CE84A : 0xE85AD8).opacity(fade))
+            }
+            for _ in 0..<7 {
+                let a = dice.unit() * 2 * Double.pi, d = 14 + 40 * t * (0.6 + 0.4 * dice.unit())
+                disc(&image, 72 + cosine(a) * d, 72 + sine(a) * d, 4.6 * (1.15 - t), Tint(0xE85AD8).opacity(fade))
+                disc(&image, 71 + cosine(a) * d, 71 + sine(a) * d, 2.2 * (1.15 - t), Tint(0xFFD0F8).opacity(fade))
+            }
+            return image
+        case .slow:
+            // The face of a clock round the whole body, and a hand that takes its time.
+            var image = PixelImage(width: 184, height: 184)
+            let shade = Tint(0x2A3A78).opacity(0.75), light = Tint(0xBFD4FF)
+            ring(&image, 92, 92, 88, 88, 7, shade)
+            ring(&image, 92, 92, 86, 86, 3, light)
+            for k in 0..<12 {
+                let a = Double(k) / 12 * 2 * Double.pi, from = k % 3 == 0 ? 68.0 : 74
+                stroke(&image, 92 + cosine(a) * from, 92 + sine(a) * from, 92 + cosine(a) * 80, 92 + sine(a) * 80, k % 3 == 0 ? 4 : 2.4, light)
+            }
+            let at = Double(i) / Double(kind.frames) * 2 * Double.pi - Double.pi / 2
+            stroke(&image, 92 + cosine(at) * 50, 92 + sine(at) * 50, 92 + cosine(at) * 80, 92 + sine(at) * 80, 7, shade)
+            stroke(&image, 92 + cosine(at) * 50, 92 + sine(at) * 50, 92 + cosine(at) * 79, 92 + sine(at) * 79, 3.4, Tint(0xFFFFFF))
             return image
         case .pickup:
             var image = PixelImage(width: 128, height: 128)

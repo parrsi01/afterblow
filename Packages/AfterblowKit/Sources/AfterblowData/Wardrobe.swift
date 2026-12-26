@@ -26,6 +26,24 @@ public struct Wardrobe: Codable, Sendable, Equatable {
     }
 }
 
+/// Something new, and what of it can be worn at once.
+public struct Arrival: Sendable, Hashable {
+    public var text: String
+    public var colors: ColorSet?
+    public var echo: EchoStyle?
+
+    public init(_ text: String, colors: ColorSet? = nil, echo: EchoStyle? = nil) {
+        self.text = text
+        self.colors = colors
+        self.echo = echo
+    }
+
+    public var isWearable: Bool { colors != nil || echo != nil }
+
+    /// Whether this look has it on already.
+    public func isWorn(in look: Look) -> Bool { (colors ?? look.colors) == look.colors && (echo ?? look.echo) == look.echo }
+}
+
 /// Where something to wear comes from.
 public enum Origin: Sendable, Equatable {
     case always
@@ -103,12 +121,12 @@ extension Unlocks {
     }
 
     /// What `after` has that `before` did not, to tell the player about it.
-    public static func news(for fighter: FighterID, from before: PlayerProfile, to after: PlayerProfile, bought: Costumes) -> [String] {
+    public static func news(for fighter: FighterID, from before: PlayerProfile, to after: PlayerProfile, bought: Costumes) -> [Arrival] {
         let colors = ColorSet.allCases.filter {
             owns($0, for: fighter, in: after, bought: bought) && !owns($0, for: fighter, in: before, bought: bought)
         }
         let echoes = EchoStyle.wearable.filter { owns($0, in: after, bought: bought) && !owns($0, in: before, bought: bought) }
-        return colors.map { "\($0.title) colors for \($0.origin == .story ? "everybody" : fighter.spec.short)" }
-            + echoes.map { "\($0.title) echo" }
+        return colors.map { Arrival("\($0.title) colors for \($0.origin == .story ? "everybody" : fighter.spec.short)", colors: $0) }
+            + echoes.map { Arrival("\($0.title) afterblow", echo: $0) }
     }
 }

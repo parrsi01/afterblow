@@ -9,6 +9,7 @@ extension Match {
         let held = me.held
 
         if me.isFree {
+            me.sprung = false
             if me.y == 0, abs(foe.x - me.x) > 1 { me.facing = foe.x > me.x ? 1 : -1 }
             me.crouched = held.contains(.down)
             let toward: Buttons = me.facing > 0 ? .right : .left
@@ -31,15 +32,9 @@ extension Match {
                 me.consume(.light)
                 begin(me.crouched ? .crouchLight : .light1, &me, side: side)
             } else if me.wants(.up, at: tick, within: 4) {
-                me.consume(.up)
-                let direction: Double = held.contains(.right) ? 1 : (held.contains(.left) ? -1 : 0)
-                let fast = me.boosts.quicksilver > 0
-                me.vy = me.spec.jump * (fast ? 1.08 : 1)
-                me.vx = direction * me.spec.walk * (fast ? 1.6 : 1.2)
+                leap(&me, side: side)
                 me.y = 0.01
-                me.enter(.airborne)
                 me.crouched = false
-                events.append(.jump(side: side))
             } else if held.contains(.block) {
                 if me.stance != .guarding { me.enter(.guarding) }
             } else if held.contains(.down) {
@@ -51,7 +46,11 @@ extension Match {
                 me.enter(.idle)
             }
         } else if me.stance == .airborne, me.slot == nil {
-            if me.wants(.light, at: tick) {
+            if me.canLeapAgain, me.wants(.up, at: tick, within: 4) {
+                if abs(foe.x - me.x) > 1 { me.facing = foe.x > me.x ? 1 : -1 }
+                me.sprung = true
+                leap(&me, side: side)
+            } else if me.wants(.light, at: tick) {
                 me.consume(.light)
                 begin(.airLight, &me, side: side)
             } else if me.wants(.heavy, at: tick) {
@@ -83,6 +82,17 @@ extension Match {
             }
         }
         fighters[side] = me
+    }
+
+    /// Up, and to the side the player is holding.
+    private mutating func leap(_ me: inout Fighter, side: Int) {
+        me.consume(.up)
+        let direction: Double = me.held.contains(.right) ? 1 : (me.held.contains(.left) ? -1 : 0)
+        let fast = me.boosts.quicksilver > 0
+        me.vy = me.spec.jump * (fast ? 1.08 : 1)
+        me.vx = direction * me.spec.walk * (fast ? 1.6 : 1.2)
+        me.enter(.airborne)
+        events.append(.jump(side: side))
     }
 
     private func airSpecial(_ me: Fighter) -> MoveSlot? {
@@ -120,10 +130,11 @@ extension Match {
             events.append(.denied(side: side))
             return
         }
-        let repeats = fighters[side].boosts.doubleEcho ? 1 : 0
+        let repeats = fighters[side].boosts.doubleEcho ? 1 : 0, body = echoBody(side)
         fighters[side].boosts.doubleEcho = false
+        fighters[side].boosts.borrowedEcho = false
         fighters[side].charge = 0
-        echoes.append(Echo(owner: side, frames: history[side].ordered, repeatsLeft: repeats))
+        echoes.append(Echo(owner: side, body: body, frames: history[body].ordered, repeatsLeft: repeats))
         events.append(.echo(side: side))
     }
 }

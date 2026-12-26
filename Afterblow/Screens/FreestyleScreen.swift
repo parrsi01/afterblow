@@ -48,7 +48,7 @@ struct FreestyleScreen: View {
             if let opponent = choice.opponent, !model.availableFighters.contains(opponent) { choice.opponent = nil }
         }
         .task(id: choice.stage) {
-            guard choice.stage == nil, !model.profile.settings.reducedMotion else { return }
+            guard choice.stage == nil, !model.settings.reducedMotion else { return }
             while !Task.isCancelled {
                 await Task.pause(2.4)
                 withAnimation(.easeInOut(duration: 0.4)) { shuffle += 1 }
@@ -58,8 +58,8 @@ struct FreestyleScreen: View {
 
     private var picker: some View {
         HStack(spacing: 6) {
-            tab("You: \(choice.player.spec.short)", isOn: !pickingOpponent) { pickingOpponent = false }
-            tab("Rival: \(choice.opponent?.spec.short ?? "Random")", isOn: pickingOpponent) { pickingOpponent = true }
+            tab("\(isDuel ? "Player 1" : "You"): \(choice.player.spec.short)", isOn: !pickingOpponent) { pickingOpponent = false }
+            tab("\(isDuel ? "Player 2" : "Rival"): \(choice.opponent?.spec.short ?? "Random")", isOn: pickingOpponent) { pickingOpponent = true }
         }
     }
 
@@ -116,12 +116,16 @@ struct FreestyleScreen: View {
             Matchup(
                 stage: choice.stage ?? StageID.allCases[shuffle % StageID.allCases.count], left: choice.player,
                 right: choice.opponent,
-                notes: (choice.player.spec.title, choice.opponent?.spec.title ?? "Drawn by lot"),
+                notes: (choice.player.spec.title, choice.opponent?.spec.title ?? ""),
                 size: CGSize(width: width, height: window))
-            CycleRow(label: "Mode", choices: [(.fight, "Fight"), (.watch, "Watch"), (.training, "Training")],
-                     selection: choice.mode, labelWidth: 96) { set(\.mode, $0) }
-            CycleRow(label: "Skill", choices: Skill.allCases.map { ($0, $0.title) },
-                     selection: choice.skill) { set(\.skill, $0) }
+            CycleRow(label: "Mode", choices: Self.modes.map { ($0, $0.title) }, selection: choice.mode, labelWidth: 96) { set(\.mode, $0) }
+            if isDuel {
+                PixelText("Put the phone flat between you. Each player gets one end, with their own stick and buttons.", scale: 1.5,
+                          color: Theme.cyan, width: width - 8)
+            } else {
+                CycleRow(label: "Skill", choices: Skill.allCases.map { ($0, $0.title) },
+                         selection: choice.skill) { set(\.skill, $0) }
+            }
             CycleRow(label: "Rounds", choices: [(1, "1"), (2, "Best of 3"), (3, "Best of 5")],
                      selection: choice.roundsToWin) { set(\.roundsToWin, $0) }
             CycleRow(label: "Clock", choices: [(30, "30 s"), (60, "60 s"), (99, "99 s"), (0, "Off")],
@@ -135,6 +139,15 @@ struct FreestyleScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .pixelPanel(opacity: 0.85)
     }
+
+    private var isDuel: Bool { choice.mode == .duel }
+
+    /// Two people can share a phone, but hardly a mouse.
+    #if targetEnvironment(macCatalyst)
+    private static let modes: [Freestyle.Mode] = [.fight, .watch, .training]
+    #else
+    private static let modes = Freestyle.Mode.allCases
+    #endif
 
     private func set<Value>(_ path: WritableKeyPath<Freestyle, Value>, _ value: Value) {
         model.click()

@@ -63,7 +63,7 @@ struct Painter {
                  y: ground - ArtScale.pixels(fighter.y + 48) - image.height / 2, alpha: 0.8)
         }
 
-        let props = director.props(match, marker: false).sorted { $0.z < $1.z }
+        let props = director.props(match, marker: nil).sorted { $0.z < $1.z }
         for prop in props where !prop.onScreen { place(prop, on: &frame, middle: middle, ground: ground) }
         frame.draw(stage(.front), x: 0, y: 0)
         if director.zoom > 1 {

@@ -28,6 +28,30 @@ struct PlanTests {
         #expect(plan.setup.second == .mika && plan.setup.training && plan.setup.roundSeconds == 0 && plan.kind == .training)
     }
 
+    /// Two people: no computer player touches a button, and nothing goes on record.
+    @Test func aDuelHasTwoPlayers() {
+        var choice = Freestyle()
+        choice.mode = .duel
+        choice.opponent = .rook
+        choice.roundsToWin = 1
+        let plan = FightPlan.freestyle(choice, unlocked: FighterID.allCases, seed: 3)
+        #expect(plan.kind == .duel && plan.setup.span < Arena.maxSeparation && !plan.setup.training)
+        var session = FightSession(plan: plan)
+        for _ in 0..<(Match.introTicks + 120) { session.advance([]) }
+        let start = session.match.fighters.map(\.x)
+        #expect(session.match.phase == .fighting && start == [-Arena.startOffset, Arena.startOffset])
+        for _ in 0..<30 { session.advance(.left, .right) }
+        #expect(session.match.fighters[0].x < start[0] && session.match.fighters[1].x > start[1])
+        for _ in 0..<400 { session.advance(.left, .right) }
+        #expect(session.match.fighters[1].x - session.match.fighters[0].x <= plan.setup.span + 0.001)
+        // The second player wins alone against nobody.
+        for tick in 0..<9000 where !session.isOver {
+            let ahead: Buttons = session.match.fighters[0].x < session.match.fighters[1].x ? .left : .right
+            session.advance([], tick % 12 < 2 ? .heavy : ahead)
+        }
+        #expect(session.isOver && !session.won && session.match.winner == 1 && !session.countsForRecords)
+    }
+
     @Test func theDailyBoutIsTheSameForTheSameDay() {
         let today = DailyBout(day: "2026-12-22")
         #expect(today == DailyBout(day: "2026-12-22"))
@@ -51,7 +75,13 @@ struct PlanTests {
         let first = profile.record(daily: "2026-12-22", score: 900)
         let second = profile.record(daily: "2026-12-22", score: 800)
         #expect(first && !second && profile.bestDaily == 900)
+    }
 
+    @Test func theBestDailyScoreEverIsNeverForgotten() {
+        var profile = PlayerProfile()
+        _ = profile.record(daily: "2026-01-01", score: 2500)
+        for day in 1...400 { _ = profile.record(daily: "2027-\(String(format: "%04d", day))", score: 900 + day) }
+        #expect(profile.daily.count == 366 && profile.bestDaily == 2500 && profile.daily["2027-0400"] == 1300)
     }
 }
 
@@ -92,7 +122,7 @@ struct NightTests {
         }
         #expect(night.skill == .master && night.setup.secondHealth > 1.2 && night.setup.secondPower > 1.1)
         let match = Match(setup: LongNight(player: .mika, seed: 4).setup)
-        #expect(match.fighters[0].health == match.fighters[0].maxHealth)
+        #expect(match.fighters[0].health == match.fighters[0].maxHealth && match.fighters.map(\.charge) == [50, 50])
         let tired = Match(setup: night.setup)
         #expect(abs(tired.fighters[0].health / tired.fighters[0].maxHealth - night.health) < 0.001)
     }
@@ -140,6 +170,51 @@ struct NightTests {
         profile.night = LongNight(player: .juno, seed: 5)
         let short = profile.nightBout(won: true, healthLeft: 1)
         #expect(!short && profile.bestNight == 2 && profile.bestNight(of: .juno) == 1)
+    }
+
+    /// Walking out used to be a free new try.
+    @Test func leavingABoutNeverHelps() {
+        var profile = PlayerProfile()
+        profile.startNight(as: .wen, seed: 21)
+        _ = profile.nightBout(won: true, healthLeft: 0.5)
+        profile.night?.take(.hide)
+        let before = profile.night
+        profile.leaveNightBout(healthLeft: 0.3)
+        #expect(profile.night?.health == 0.3 && profile.night?.opponent == before?.opponent && profile.night?.wins == 1)
+        // Neither does leaving in better health than one came in, or with nothing left.
+        profile.leaveNightBout(healthLeft: 1)
+        #expect(profile.night?.health == 0.3)
+        profile.leaveNightBout(healthLeft: 0)
+        #expect(profile.night?.health == 0.01)
+        profile.night = nil
+        profile.leaveNightBout(healthLeft: 0.5)
+        #expect(profile.night == nil)
+    }
+
+    @Test func theLastBoutOfANightCanBeFoughtOnceMore() throws {
+        var profile = PlayerProfile()
+        profile.startNight(as: .wen, seed: 21)
+        _ = profile.nightBout(won: true, healthLeft: 0.7)
+        let before = try #require(profile.night)
+        #expect(!profile.canTryNightAgain)
+        _ = profile.nightBout(won: false, healthLeft: 0)
+        #expect(profile.night == nil && profile.canTryNightAgain)
+        // It survives a restart, and brings back the same moment: rival, health, gifts and dice.
+        profile = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
+        profile.tryNightAgain()
+        #expect(profile.night == before && !profile.canTryNightAgain)
+        #expect(profile.night?.setup.seed == before.setup.seed)
+        // Once a night: the next defeat is the end of it.
+        _ = profile.nightBout(won: true, healthLeft: 0.5)
+        _ = profile.nightBout(won: false, healthLeft: 0)
+        #expect(profile.night == nil && !profile.canTryNightAgain)
+        // A new night has its own.
+        profile.startNight(as: .wen, seed: 22)
+        #expect(!profile.canTryNightAgain && profile.night?.wins == 0)
+        _ = profile.nightBout(won: false, healthLeft: 0)
+        #expect(profile.canTryNightAgain)
+        profile.startNight(as: .juno, seed: 23)
+        #expect(!profile.canTryNightAgain && profile.fallenNight == nil)
     }
 
     /// How long computers of each skill last: a report to look at, not a check.
@@ -191,6 +266,19 @@ struct SessionTests {
         #expect(!one.countsForRecords)
     }
 
+    /// From the last blow on there is nothing left to pause, restart or walk away from.
+    @Test func aFightIsDecidedBeforeItIsOver() {
+        var session = FightSession(plan: plan())
+        #expect(!session.isDecided)
+        var decided = 0, over = 0
+        while !session.isOver, over < 36_000 {
+            session.advance([])
+            over += 1
+            if session.isDecided, decided == 0 { decided = over }
+        }
+        #expect(session.isOver && over - decided >= Match.roundOverTicks)
+    }
+
     @Test func theOtherSideFightsBackOnlyOutsideTraining() {
         var training = FightSession(plan: FightPlan(
             kind: .training,
@@ -233,5 +321,27 @@ struct SessionTests {
         var session = FightSession(plan: plan(.story(chapter: 1)), teaching: true)
         session.skipLessons()
         #expect(!session.isTeaching && !session.match.setup.training)
+        // The bell, the banner and the camera wait for this.
+        let first = session.advance([]), second = session.advance([])
+        #expect(first == [.roundStart(1)] && second.isEmpty && session.match.phaseTime == 1)
+    }
+
+    /// Whoever it is and whatever they press first, every lesson can be finished.
+    @Test(arguments: FighterID.allCases)
+    func noLessonIsADeadEnd(_ fighter: FighterID) {
+        let setup = MatchSetup(first: fighter, second: .bram, seed: 5)
+        var session = FightSession(plan: FightPlan(kind: .story(chapter: 1), setup: setup, skill: .easy, stage: .mill), teaching: true)
+        var dice = Dice(seed: 12), buttons: Buttons = [], left = 0, ticks = 0
+        while session.isTeaching, ticks < 60 * 120 {
+            if left == 0 {
+                // Lets go in between, and now and then holds on to one thing for a while.
+                buttons = buttons.isEmpty ? Buttons(rawValue: 1 << UInt16(dice.int(0...9))) : []
+                left = dice.chance(0.1) ? 50 : dice.int(1...8)
+            }
+            session.advance(buttons)
+            left -= 1
+            ticks += 1
+        }
+        #expect(!session.isTeaching, "stuck on \(session.lesson?.title ?? "nothing")")
     }
 }

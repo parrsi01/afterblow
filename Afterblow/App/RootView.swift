@@ -39,7 +39,6 @@ struct RootView: View {
         case .settings: SettingsScreen()
         case .versus(let plan): VersusScreen(plan: plan)
         case .fight(let plan, _): FightScreen(plan: plan, model: model)
-
         }
     }
 
@@ -53,7 +52,7 @@ struct RootView: View {
         case .daily: "daily"
         case .night: "night"
         case .fighters: "fighters"
-        case .shop: "shop"
+        case .shop(let product, _): "shop-\(product?.rawValue ?? "")"
         case .settings: "settings"
         case .versus: "versus"
         case .fight(_, let id): id.uuidString

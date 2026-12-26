@@ -163,6 +163,7 @@ public struct StoreKitBackend: StoreBackend {
             }
         case let error as StoreKitError:
             switch error {
+            case .userCancelled: return .cancelled
             case .networkError, .systemError: return .offline
             case .notEntitled: return .notAllowed
             case .notAvailableInStorefront: return .productMissing
