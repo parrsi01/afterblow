@@ -91,11 +91,13 @@ class Fight:
         w, h = layout.view
         self.pictures = np.memmap(pictures, np.uint8, "r").reshape(-1, h, w, 3)
         self.names = settings["WHO"].split(",")
-        self.left, self.events = [], []
+        self.left, self.events, self.sounds = [], [], []
         for line in log.read_text().splitlines():
             column = line.split("\t")
             self.left.append([math.ceil(float(column[k]) - 1e-6) for k in (5, 10)])
             self.events.append([re.sub(r"AfterblowEngine\.\w+\.", "", e) for e in column[14].split(";") if e])
+            # What the app plays for that, and how loud.
+            self.sounds.append([(name, float(volume)) for name, volume in (cue.split(" ") for cue in column[16].split(";") if cue)])
 
 
 class Letters:
@@ -120,23 +122,6 @@ class Letters:
             w, h = map(int, raw[:end].split())
             self.pictures[item] = np.frombuffer(raw[end + 1:], np.uint8).reshape(h, w, 4)
         return self.pictures[item]
-
-
-def sound_of(event):
-    """What the app plays for an event, and how loud: the same table as in FightController.react."""
-    if event == "timeUp":
-        return "bell", 1
-    if event.startswith("attack"):
-        return ("swing", 0.7) if re.search(r"slot: (light|heavy|sweep|air|low)", event) else None
-    if event.startswith("hit"):
-        return ("heavy" if "heavy: true" in event else "light"), 1
-    for start, sound, volume in (
-            ("roundStart", "bell", 1), ("fight", "fight", 1), ("special", "special", 1), ("surge", "surge", 1),
-            ("jump", "jump", 0.7), ("land", "land", 0.7), ("blocked", "block", 1), ("countered", "counter", 1),
-            ("knockdown", "knockdown", 1), ("launch", "launch", 0.8), ("clash", "clash", 1), ("warp", "warp", 1),
-            ("heal", "heal", 1), ("echo(", "echo", 1), ("pickup(", "pickup", 1), ("knockedOut", "knockout", 1)):
-        if event.startswith(start):
-            return sound, volume
 
 
 # The video
@@ -209,7 +194,7 @@ class Film:
         self.words = [(*line, "white")[:4] for line in plan["words"]]
         if plan["layout"] == "wide":        # the bar has room for one line
             self.words = [(a, b, text.replace("/", " "), color) for a, b, text, color in self.words]
-        self.music, self.end = plan["music"], plan.get("end")
+        self.music, self.end = plan.get("music"), plan.get("end")
         self.call = plan.get("call", "Coming 2027/on iPhone").split("/")
         self.ticks = []         # which tick every picture of the video shows
         for shot in plan["shots"]:
@@ -283,13 +268,17 @@ class Film:
 
     def sound(self):
         seconds, sound, heard = self.length / FPS, Sound(self.length / FPS), self.ticks[0] - 1
+        last = {}
         for i, tick in enumerate(self.ticks):
             for passed in range(heard + 1, tick + 1):
-                for event in self.fight.events[passed]:
-                    if found := sound_of(event):
-                        sound.add(found[0], i / FPS, found[1])
+                for name, volume in self.fight.sounds[passed]:
+                    # As in the app: the same one again at once is not heard as a second one.
+                    if i / FPS - last.get(name, -1) >= 0.05:
+                        sound.add(name, i / FPS, volume)
+                        last[name] = i / FPS
             heard = max(heard, tick)
-        sound.music(self.music, seconds)
+        if self.music:
+            sound.music(self.music, seconds)
         sound.write(WORK / "sound.wav", seconds)
 
     def make(self):

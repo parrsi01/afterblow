@@ -19,7 +19,7 @@ Reading the code is not a check. Go down the list as far as the change reaches.
 
 1. In Xcode, open `Afterblow.xcodeproj`, choose an iPhone simulator and press Product > Test.
    From a terminal: `make test-ui`. One test alone: the diamond next to it. Without a Mac: every
-   push to a pull request runs them on GitHub, in four parts (`.github/workflows/tests.yml`).
+   push to a pull request runs them on GitHub, in five parts (`.github/workflows/tests.yml`).
 2. They write a picture of every screen to `Screenshots/<device>/`; GitHub puts smaller ones on the
    branch `pictures`. **Look at them.** A test
    notices a missing button, not an ugly one.

@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import AfterblowData
 import AfterblowEngine
+import AfterblowSound
 @testable import AfterblowArt
 
 // Films of fights, for the README, the App Store and social media. `Tools/film.py` runs
@@ -210,6 +211,7 @@ private func line(_ tick: Int, _ match: Match, _ director: Director, pressed: [B
     let ghosts = match.echoes.map { "\($0.owner):\(column($0.pose.x)):\(ArtScale.pixels($0.pose.y))" }
     parts += [ghosts.joined(separator: " "), match.events.map { "\($0)" }.joined(separator: ";")]
     parts.append(pressed.map { "\($0.rawValue)" }.joined(separator: " "))
+    parts.append(match.events.compactMap { $0.cue(in: match) }.map { "\($0.effect.rawValue) \($0.volume)" }.joined(separator: ";"))
     return parts.joined(separator: "\t") + "\n"
 }
 

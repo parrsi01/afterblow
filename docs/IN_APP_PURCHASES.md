@@ -1,7 +1,7 @@
 # In-app purchases
 
-Ten products, all **non-consumable**: paid once, kept for good, shared with the family. There
-is no currency, nothing random and no subscription, and the whole game is free without them.
+Ten products, all **non-consumable**: paid once and kept for good. There is no currency, nothing
+random and no subscription, and the whole game is free without them.
 
 - **Three upgrades** help in fights against the computer. The Daily Bout and fights between two
   people never know about them (`FightPlan.takesGear`), and every perk in the Gym Bag can also be
@@ -31,7 +31,7 @@ Copy the values exactly. A product ID can never be changed or used again.
 
 For each one also:
 
-- **Family Sharing:** on. It cannot be switched off again.
+- **Family Sharing:** off to begin with. It can be switched on later, but never off again.
 - **App Review screenshot:** the matching `Shop - ….png` from `Screenshots/iPhone 18 Pro`,
   taken by the UI tests. Only reviewers see it.
 - **Review notes:** "Open the game, tap Shop on the title screen, choose the product, tap Buy.

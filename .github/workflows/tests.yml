@@ -28,23 +28,36 @@ jobs:
       - run: swift test --package-path Packages/AfterblowKit -c release -Xswiftc -enable-testing
 
   play:
-    name: Play the game (${{ matrix.part }} of 4)
+    name: Play the game (${{ matrix.part }} of 5)
     runs-on: xcode-27
     timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
-      - name: Build and play
+      - name: Build
+        shell: bash
+        run: |
+          device=$(Scripts/simulator.sh)
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
+            -destination "id=$device" -quiet build-for-testing
+      - name: Play
         shell: bash
         run: |
           set -o pipefail
-          device=$(Scripts/simulator.sh)
-          xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
-            -destination "id=$device" -retry-tests-on-failure $(Scripts/shard.sh ${{ matrix.part }} 4) test \
-            | grep --line-buffered -E "^Test (Case|Suite)|\.swift:[0-9]+:|\*\* TEST"
+          play() {
+            xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+            xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
+              -destination "id=$DEVICE" -test-iterations 2 -retry-tests-on-failure \
+              $(Scripts/shard.sh ${{ matrix.part }} 5) test-without-building \
+              | grep --line-buffered -E "^Test (Case|Suite)|\.swift:[0-9]+:|encountered an error|\*\* TEST" | tee "$RUNNER_TEMP/play.log"
+          }
+          # Now and then a simulator that has just started does not answer, and not one test begins.
+          play || { grep -q "^Test Case" "$RUNNER_TEMP/play.log" && exit 1; play; }
       - uses: actions/upload-artifact@v7
         if: always()
         with:

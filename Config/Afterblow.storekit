@@ -14,7 +14,7 @@
   "products" : [
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA001",
       "localizations" : [
         {
@@ -29,7 +29,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA002",
       "localizations" : [
         {
@@ -44,7 +44,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA003",
       "localizations" : [
         {
@@ -59,7 +59,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA004",
       "localizations" : [
         {
@@ -74,7 +74,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA005",
       "localizations" : [
         {
@@ -89,7 +89,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA006",
       "localizations" : [
         {
@@ -104,7 +104,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA007",
       "localizations" : [
         {
@@ -119,7 +119,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA008",
       "localizations" : [
         {
@@ -134,7 +134,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA009",
       "localizations" : [
         {
@@ -149,7 +149,7 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA010",
       "localizations" : [
         {

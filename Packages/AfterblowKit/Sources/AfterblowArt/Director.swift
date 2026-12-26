@@ -60,6 +60,8 @@ public struct Director: Sendable {
 
     /// Units the view has moved along the arena.
     public private(set) var camera = 0.0
+    /// Pixels the view has gone up, after two who fight in the air.
+    public private(set) var lift = 0.0
     /// Ticks the stage has been moving. It goes on through freezes and pauses for nobody.
     public private(set) var stageTick = 0
     public private(set) var isCheering = false
@@ -367,6 +369,15 @@ public struct Director: Sendable {
         // Quick to follow a run, smooth when somebody vanishes and turns up elsewhere.
         camera = hasCamera ? camera + (middle - camera) * 0.22 : middle
         hasCamera = true
+
+        // Up after them, as far as the sky is painted and as long as the other one's feet can be seen.
+        // Two who are both in the air fight below the bars; a plain jump may reach up to them.
+        let seen = Double(view.height - frame.floor), lowest = min(match.fighters[0].y, match.fighters[1].y)
+        let top = match.fighters.map { ($0.y + $0.spec.height) * ArtScale.density }.max() ?? 0
+        let most = min(Double(StageArt.floorRow) - seen, lowest * ArtScale.density + Double(frame.floor) - 14)
+        let wanted = match.cinema == nil ? max(0, min(top - seen + (lowest > 24 ? 92 : 12), most)) : 0
+        lift += (wanted - lift) * (wanted > lift ? 0.24 : 0.12)
+        if wanted == 0, lift < 0.5 { lift = 0 }
     }
 
     // MARK: After-images

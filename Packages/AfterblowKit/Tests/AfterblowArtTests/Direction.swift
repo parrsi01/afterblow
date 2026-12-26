@@ -39,6 +39,35 @@ private func play(
     }
 }
 
+/// The view goes up after two who fight in the air, so that nobody has to guess what happens
+/// behind the bars, and it never shows more than there is painted.
+@Test(arguments: FighterID.allCases.filter { $0.spec.signature.isLauncher })
+func whatHappensInTheAirIsSeen(_ id: FighterID) {
+    var setup = MatchSetup(first: id, second: .rook, powerUps: false, training: true, seed: 4)
+    setup.roundSeconds = 0
+    var match = Match(setup: setup), director = Director(looks: [Look(), Look()], weather: .clear)
+    var high = 0, hidden = 0
+    let sky = Double(StageArt.floorRow - (view.height - 67))
+    for tick in 0..<900 {
+        let me = match.fighters[0], foe = match.fighters[1]
+        // Up to them, the launcher, and after them with everything there is.
+        var buttons: Buttons = []
+        if foe.stance == .launched {
+            buttons = me.y == 0 ? (tick % 4 < 2 ? [.up, .right] : []) : tick % 8 < 3 ? (tick % 24 < 8 ? .light : tick % 24 < 16 ? .heavy : .special) : []
+        } else if foe.isFree {
+            buttons = foe.x - me.x > 52 ? .right : tick % 40 < 3 ? [.right, .heavy] : []
+        }
+        match.step([buttons, []])
+        director.advance(match, view: view)
+        #expect(director.lift >= 0 && director.lift <= sky)
+        guard min(match.fighters[0].y, match.fighters[1].y) > 24 else { continue }
+        high += 1
+        let top = match.fighters.map { ($0.y + $0.spec.height) * ArtScale.density }.max()! - director.lift
+        if top > Double(view.height - 67) { hidden += 1 }
+    }
+    #expect(high > 20 && hidden * 12 < high, "\(hidden) of \(high) ticks out of sight")
+}
+
 /// Leaning puts the fight left of the middle, but never shows what lies beyond the stage.
 @Test func theCameraMakesRoomForTheButtons() {
     var match = Match(setup: MatchSetup(first: .juno, second: .bram, seed: 4))

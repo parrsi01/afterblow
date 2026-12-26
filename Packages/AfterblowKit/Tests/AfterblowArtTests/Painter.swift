@@ -49,7 +49,7 @@ struct Painter {
     }
 
     mutating func paint(_ director: Director, _ match: Match, bars: Bool = true) -> PixelImage {
-        let top = StageArt.floorRow - (height - floor), left = (StageArt.width - width) / 2
+        let floor = self.floor - Int(director.lift.rounded()), top = StageArt.floorRow - (height - floor), left = (StageArt.width - width) / 2
         let shake = director.shake
         func stage(_ part: StageArt.Scene.Part) -> PixelImage {
             scene.still(camera: director.camera, tick: director.stageTick, cheering: director.isCheering, part: part)

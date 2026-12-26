@@ -286,11 +286,17 @@ final class GameTests: XCTestCase {
 
     // MARK: Other screens
 
-    /// The size inside the safe areas of the oldest iPhone that has iOS 15, of one with a home
-    /// button, of a small one with a notch, and of the largest.
+    /// The size inside the safe areas of the oldest iPhone that has iOS 15, and of one with a home button.
     @MainActor
-    func testEveryMenuFitsOnSmallAndLargeScreens() {
-        for size in ["568x320", "667x375", "712x354", "832x419"] {
+    func testEveryMenuFitsOnSmallScreens() { openEveryMenu(on: ["568x320", "667x375"]) }
+
+    /// Of a small one with a notch, and of the largest.
+    @MainActor
+    func testEveryMenuFitsOnLargerScreens() { openEveryMenu(on: ["712x354", "832x419"]) }
+
+    @MainActor
+    private func openEveryMenu(on sizes: [String]) {
+        for size in sizes {
             let game = Game(self, "-unlockAll", "-canvas", size)
             game.expect("Story")
             game.wait(0.5)

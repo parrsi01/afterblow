@@ -54,7 +54,7 @@ struct ProductTests {
         let file = try JSONDecoder().decode(File.self, from: Data(contentsOf: url))
         #expect(file.products.map(\.productID) == ProductID.allCases.map(\.rawValue))
         for (product, id) in zip(file.products, ProductID.allCases) {
-            #expect(product.type == "NonConsumable" && product.familyShareable)
+            #expect(product.type == "NonConsumable" && !product.familyShareable)
             #expect(product.localizations.map(\.displayName) == [id.name] && product.localizations.map(\.description) == [id.summary])
             #expect(MockBackend.catalog.contains(StoreProduct(id: id, price: "$" + product.displayPrice)))
         }

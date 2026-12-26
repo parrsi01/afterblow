@@ -91,7 +91,7 @@ flowchart TD
 | `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 7,000 |
 | `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 10,500 |
 | `Packages/AfterblowKit/Tests/` | 170 tests, and tools that film and draw fights | 3,700 |
-| `AfterblowUITests/` | 26 tests that play the game on a simulator and take pictures | 800 |
+| `AfterblowUITests/` | 27 tests that play the game on a simulator and take pictures | 800 |
 | `Website/` | The game's website: HTML, CSS, and the scripts that publish it | 600 |
 | `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 9,500 |
 | `Config/`, `docs/` | Build settings, StoreKit test file; what the game wants to be, purchases, store page | |

@@ -35,7 +35,7 @@ The tools print a pair of fighters, a seed and a tick (60 to a second). Run them
 | `shots` | `from` and `to` in ticks after the first, `speed` (1 if missing), or `hold`: seconds that the last picture stays |
 | `words` | Start, end (seconds of the video), text, and a color: white, cyan, gold, red, violet. `/` starts a new line |
 | `end` | A line above the name of the game at the end; leave it out if there is nothing to say. `call` replaces "Coming 2027/on iPhone", `card` its 2.2 seconds |
-| `music` | `afterblow`, `midnight` and the other tracks in `AfterblowSound` |
+| `music` | `afterblow`, `midnight` and the other tracks in `AfterblowSound`; without it there are only the sounds of the fight |
 
 ## What makes a good one
 

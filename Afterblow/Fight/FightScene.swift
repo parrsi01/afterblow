@@ -33,6 +33,8 @@ final class FightScene: SKScene {
 
     /// Where the floor is, in pixels above the bottom edge.
     private var floorY: CGFloat = 67
+    /// The same while the view follows somebody up into the air.
+    private var ground: CGFloat { floorY - CGFloat(director.lift.rounded()) }
     /// How far to the right of the fight the camera stays, in pixels: the buttons take up more
     /// room than the stick, and the fight belongs between the two.
     private var lean = 0
@@ -225,7 +227,7 @@ final class FightScene: SKScene {
         // Closer for the big moments, with the spot that matters staying where it is.
         let zoom = CGFloat(director.zoom)
         let spot = CGPoint(
-            x: size.width / 2 + CGFloat(director.focus.x - director.camera * ArtScale.density), y: floorY + CGFloat(director.focus.y))
+            x: size.width / 2 + CGFloat(director.focus.x - director.camera * ArtScale.density), y: ground + CGFloat(director.focus.y))
         world.setScale(zoom)
         world.position = CGPoint(
             x: (CGFloat(director.shake.x) + spot.x * (1 - zoom)).rounded(), y: (CGFloat(director.shake.y) + spot.y * (1 - zoom)).rounded())
@@ -242,7 +244,7 @@ final class FightScene: SKScene {
     private func bodies(_ match: Match) -> [CGRect] {
         match.fighters.map { fighter in
             let x = size.width / 2 + CGFloat((fighter.x - director.camera) * ArtScale.density)
-            let y = floorY + CGFloat(fighter.y * ArtScale.density)
+            let y = ground + CGFloat(fighter.y * ArtScale.density)
             return CGRect(x: x / 2 - 13, y: y / 2, width: 26, height: 78)
         }
     }
@@ -251,7 +253,7 @@ final class FightScene: SKScene {
         // With motion reduced, the stage holds still.
         scenery.arrange(
             camera: director.camera, tick: settings.reducedMotion ? 0 : director.stageTick, cheering: director.isCheering,
-            width: size.width, floor: floorY)
+            width: size.width, floor: ground)
     }
 
     private func placeProps(_ match: Match) {
@@ -277,7 +279,7 @@ final class FightScene: SKScene {
             }
             node.anchorPoint = cel.anchor
             node.position = prop.onScreen
-                ? CGPoint(x: prop.x, y: prop.y) : CGPoint(x: middle + CGFloat(prop.x), y: floorY + CGFloat(prop.y))
+                ? CGPoint(x: prop.x, y: prop.y) : CGPoint(x: middle + CGFloat(prop.x), y: ground + CGFloat(prop.y))
             node.xScale = prop.mirrored ? -1 : 1
             node.alpha = CGFloat(prop.alpha)
             node.zPosition = 10 + CGFloat(prop.z) * 0.7
@@ -306,7 +308,7 @@ final class FightScene: SKScene {
         rays.size = CGSize(width: size.width * 2, height: size.height * 2.2)
         let camera = CGFloat(director.camera * ArtScale.density)
         rays.position = CGPoint(
-            x: size.width / 2 - camera + CGFloat(ArtScale.pixels(fighter.x)), y: floorY + CGFloat(ArtScale.pixels(fighter.y + 48)))
+            x: size.width / 2 - camera + CGFloat(ArtScale.pixels(fighter.x)), y: ground + CGFloat(ArtScale.pixels(fighter.y + 48)))
         rays.alpha = 0.8
     }
 
