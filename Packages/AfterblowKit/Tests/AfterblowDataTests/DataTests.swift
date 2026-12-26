@@ -78,7 +78,7 @@ struct UnlockTests {
 
 @Suite("Wardrobe")
 struct WardrobeTests {
-    private let nothing = Costumes()
+    private let nothing = Goods()
 
     @Test func whatIsPickedIsWornAndSaved() throws {
         var profile = PlayerProfile()
@@ -87,7 +87,7 @@ struct WardrobeTests {
         profile.wardrobe.echoStyle = .void
         let copy = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
         #expect(copy == profile && copy.wardrobe[.juno] == .candy && copy.wardrobe[.mika] == .first)
-        let bought = Costumes(colors: [.candy], echoes: [.void])
+        let bought = Goods(colors: [.candy], echoes: [.void])
         #expect(Unlocks.look(of: .juno, in: copy, bought: bought) == Look(colors: .candy, echo: .void))
         // Not earned yet, so not worn.
         #expect(Unlocks.look(of: .bram, in: copy, bought: bought) == Look(colors: .first, echo: .void))
@@ -98,14 +98,14 @@ struct WardrobeTests {
         profile.wardrobe[.juno] = .ink
         profile.wardrobe.echoStyle = .prism
         #expect(Unlocks.look(of: .juno, in: profile, bought: nothing) == Look())
-        #expect(Unlocks.look(of: .juno, in: profile, bought: Costumes(colors: [.ink], echoes: [.prism])) == Look(colors: .ink, echo: .prism))
+        #expect(Unlocks.look(of: .juno, in: profile, bought: Goods(colors: [.ink], echoes: [.prism])) == Look(colors: .ink, echo: .prism))
     }
 
     @Test func colorsAreEarnedByWinningAndByTheStory() {
         var profile = PlayerProfile()
         for _ in 0..<2 { profile.add(MatchRecord(fighter: .dex, won: true)) }
         #expect(!Unlocks.owns(.second, for: .dex, in: profile, bought: nothing))
-        #expect(Unlocks.owns(.second, for: .dex, in: profile, bought: Costumes(colors: [.second])))
+        #expect(Unlocks.owns(.second, for: .dex, in: profile, bought: Goods(colors: [.second])))
         #expect(Unlocks.progress(ColorSet.gold.origin, as: .dex, in: profile) == (2, 25))
         profile.add(MatchRecord(fighter: .dex, won: true))
         #expect(Unlocks.owns(.second, for: .dex, in: profile, bought: nothing))
@@ -135,14 +135,14 @@ struct WardrobeTests {
         var profile = PlayerProfile()
         profile.wardrobe[.juno] = .ink
         #expect(profile.borrowed(on: "2026-12-24") == nil)
-        profile.borrow(Costumes(colors: [.ink]), on: "2026-12-24")
+        profile.borrow(Goods(colors: [.ink]), on: "2026-12-24")
         let copy = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
         let today = try #require(copy.borrowed(on: "2026-12-24"))
-        #expect(copy == profile && today == Costumes(colors: [.ink]))
+        #expect(copy == profile && today == Goods(colors: [.ink]))
         #expect(Unlocks.look(of: .juno, in: copy, bought: today).colors == .ink)
         // The next morning it is back on its shelf, and Juno in her own colors.
         #expect(copy.borrowed(on: "2026-12-25") == nil)
-        #expect(Unlocks.look(of: .juno, in: copy, bought: copy.borrowed(on: "2026-12-25") ?? Costumes()).colors == .first)
+        #expect(Unlocks.look(of: .juno, in: copy, bought: copy.borrowed(on: "2026-12-25") ?? Goods()).colors == .first)
         // Erasing progress takes nothing away that was already given.
         var erased = profile
         erased.resetProgress()
@@ -159,13 +159,60 @@ struct WardrobeTests {
         #expect(news.map(\.text) == ["Second colors for \(FighterID.wen.spec.short)", "Clockwork afterblow"])
         #expect(Unlocks.news(for: .wen, from: after, to: after, bought: nothing).isEmpty)
         // What was bought is no news.
-        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Costumes(colors: [.second])).map(\.text) == ["Clockwork afterblow"])
+        #expect(Unlocks.news(for: .wen, from: before, to: after, bought: Goods(colors: [.second])).map(\.text) == ["Clockwork afterblow"])
 
         // Each can be put on by itself, and says so once it is on.
         #expect(news.allSatisfy(\.isWearable) && !Arrival("The Warden joins the roster").isWearable)
         #expect(news.map { $0.isWorn(in: Look()) } == [false, false])
         #expect(news.map { $0.isWorn(in: Look(colors: .second)) } == [true, false])
         #expect(news.map { $0.isWorn(in: Look(colors: .gold, echo: .clockwork)) } == [false, true])
+    }
+
+    @Test func perksAreEarnedByPlayingAndTheBagHoldsOne() throws {
+        var profile = PlayerProfile()
+        #expect(!Perk.allCases.contains { Unlocks.owns($0, in: profile, bought: nothing) })
+        let before = profile
+        profile.add(MatchRecord(fighter: .dex, won: true, knockouts: 2, echoHits: 40, surges: 15, bestCombo: 8))
+        #expect(Set(Perk.allCases.filter { Unlocks.owns($0, in: profile, bought: nothing) }) == [.laces, .stopwatch, .sauce])
+        #expect(Unlocks.news(for: .dex, from: before, to: profile, bought: nothing).compactMap(\.perk) == [.laces, .stopwatch, .sauce])
+        for _ in 0..<13 { profile.add(MatchRecord(fighter: .juno, won: true, knockouts: 2)) }
+        for day in 1...3 { _ = profile.record(daily: "2027-01-0\(day)", score: 10) }
+        #expect(Perk.allCases.allSatisfy { Unlocks.owns($0, in: profile, bought: nothing) }, "all of them without paying")
+        // Without the gym bag the last one packed goes along.
+        profile.locker.pack(.tape, room: 2)
+        profile.locker.pack(.laces, room: 2)
+        #expect(Unlocks.bag(in: profile, bought: nothing) == [.laces])
+        #expect(Unlocks.bag(in: profile, bought: Goods(extras: [.gymBag])) == [.laces, .tape])
+        let copy = try JSONDecoder().decode(PlayerProfile.self, from: JSONEncoder().encode(profile))
+        #expect(copy == profile)
+        profile.locker.pack(.sauce, room: 2)
+        #expect(profile.locker.perks == [.sauce, .laces])
+        profile.locker.unpack(.sauce)
+        #expect(profile.locker.perks == [.laces])
+    }
+
+    @Test func theGymBagOpensEverythingAndTheLunchBoxHasToBeBought() {
+        var profile = PlayerProfile()
+        profile.locker.pack(.tape, room: 1)
+        profile.locker.lunch = .millCat
+        #expect(Unlocks.bag(in: profile, bought: nothing).isEmpty && Unlocks.lunch(in: profile, bought: nothing) == nil)
+        #expect(Unlocks.bag(in: profile, bought: Goods(extras: [.gymBag])) == [.tape])
+        #expect(Unlocks.lunch(in: profile, bought: Goods(extras: [.lunchBox])) == .millCat)
+        // It can be borrowed like anything else.
+        profile.borrow(Goods(extras: [.lunchBox]), on: "2026-12-26")
+        #expect(profile.borrowed(on: "2026-12-26") == Goods(extras: [.lunchBox]))
+    }
+
+    /// What is in the locker helps against the computer, and only there.
+    @Test func gearStaysAtHomeWhereEverybodyIsTheSame() {
+        let setup = MatchSetup(first: .juno, second: .bram, seed: 1)
+        func plan(_ kind: FightKind) -> MatchSetup {
+            FightPlan(kind: kind, setup: setup, skill: .normal, stage: .mill).carrying([.tape, .laces], lunch: .mend).setup
+        }
+        for kind in [FightKind.duel, .daily(day: "2026-12-26"), .watch] { #expect(plan(kind) == setup) }
+        for kind in [FightKind.story(chapter: 3), .freestyle, .night(wins: 2)] {
+            #expect(plan(kind).firstPerks == [.tape, .laces] && plan(kind).firstLunch == .mend)
+        }
     }
 
     @Test func twinsNeverLookTheSameAndTheRivalsEchoIsAlwaysRose() {
@@ -232,7 +279,12 @@ struct StoryTests {
         }
         let jumped = tracker.observe(x: x, buttons: .up, events: [.jump(side: 0)])
         #expect(jumped)
-        for _ in 0..<3 { _ = tracker.observe(x: x, buttons: .light, events: [.attack(side: 0, slot: .light1)]) }
+        for _ in 0..<4 { _ = tracker.observe(x: x, buttons: .light, events: [.attack(side: 0, slot: .light1)]) }
+        // A kick without pushing toward them is not the big swing, and the hint says so.
+        let asked = tracker.hint
+        _ = tracker.observe(x: x, buttons: .heavy, events: [.attack(side: 0, slot: .heavy)])
+        #expect(tracker.lesson?.goal == .signature && tracker.hint != asked)
+        _ = tracker.observe(x: x, buttons: [.right, .heavy], events: [.attack(side: 0, slot: .signature)])
         for _ in 0..<40 { _ = tracker.observe(x: x, buttons: .block, events: []) }
         _ = tracker.observe(x: x, buttons: .special, events: [.special(side: 0, name: "Parcel Toss")])
         // Calling the echo is not enough: it has to hit. After a miss there is another hint.

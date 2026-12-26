@@ -39,7 +39,7 @@ struct Painter {
         default:
             let image = EffectArt.image(for: picture) { _, _, _ in PixelImage(width: 1, height: 1) }
             let isBeam = if case .beam = picture { true } else { false }
-            made = (image, isBeam ? 0 : -image.width / 2, -image.height / 2)
+            made = (image, isBeam ? 0 : -image.width / 2, Prop.isCut(picture) ? -image.height : -image.height / 2)
         }
         kept[picture] = made
         return made

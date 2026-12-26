@@ -2,8 +2,9 @@
 
     python pack.py fighters <renders> <out folder> juno,bram|all [<folder with replacements>]
     python pack.py portraits <renders> <out folder> juno,bram|all
+    python pack.py cutins <renders> <out folder> juno,bram|all
     python pack.py stages <renders> <out folder> mill,cove|all
-    python pack.py things <renders> <out folder>
+    python pack.py things|goods <renders> <out folder>
 
 A file is the letters AFB1, the length of what follows once unpacked, and one DEFLATE
 stream holding: the length of a JSON header, the header, and one byte per pixel. Pixels
@@ -200,6 +201,26 @@ def portraits(source, folder, who):
     print(f"{len(who)} portraits, {total / 1024:.0f} KB")
 
 
+def cutins(source, folder, who):
+    """The large pictures of `cutins.py`, measured from the middle of their lower edge."""
+    os.makedirs(folder, exist_ok=True)
+    total = 0
+    for name in who:
+        d = np.load(os.path.join(source, name + ".npz"))
+        pair = []
+        for im in (d["first"][0], d["second"][0]):
+            im = im.copy()
+            solid = im[..., 3] == 255
+            im[..., :3] = np.where(solid[..., None], np.round(sharpen(im[..., :3].astype(np.float32), solid, 0.4)), im[..., :3])
+            pair.append(im)
+        palettes, pictures = indexed([pair], 220)
+        f = File()
+        tall, wide = pictures[0].shape
+        f.extra["actions"] = {"cut": [f.add(pictures[0], -(wide // 2), -tall, f.add_palettes(palettes)), 1]}
+        total += f.write(os.path.join(folder, name + ".cut.art"))[0]
+    print(f"{len(who)} cut-ins, {total / 1024:.0f} KB")
+
+
 def unpack(path, variant=0):
     """Reads a file back, for checking: (header, [RGBA pictures])."""
     raw = open(path, "rb").read()
@@ -222,6 +243,9 @@ if __name__ == "__main__":
     elif what == "portraits":
         from cast import ORDER
         portraits(source, folder, names(sys.argv[4], ORDER))
+    elif what == "cutins":
+        from cast import ORDER
+        cutins(source, folder, names(sys.argv[4], ORDER))
     else:
         from packstage import stages, things
-        stages(source, folder, sys.argv[4]) if what == "stages" else things(source, folder)
+        stages(source, folder, sys.argv[4]) if what == "stages" else things(source, folder, what)

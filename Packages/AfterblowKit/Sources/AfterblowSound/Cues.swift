@@ -17,8 +17,13 @@ extension FightEvent {
             slot.isNormal || slot == .airLight || slot == .airHeavy ? Cue(effect: .swing, volume: 0.7) : nil
         case .special: Cue(effect: .special, volume: 1)
         case .surge: Cue(effect: .surge, volume: 1)
+        case .cinema: Cue(effect: .curtain, volume: 1)
+        case .step: Cue(effect: .step, volume: 0.8)
+        case .lunchBox: Cue(effect: .confirm, volume: 1)
         case .jump: Cue(effect: .jump, volume: 0.7)
         case .land: Cue(effect: .land, volume: 0.7)
+        // Often it is the blow that ends the round too, and the two have to fit together.
+        case .hit(_, _, _, _, true, _, .superMove): Cue(effect: .finale, volume: 0.8)
         case .hit(_, _, _, _, let heavy, _, _): Cue(effect: heavy ? .heavy : .light, volume: 1)
         case .blocked: Cue(effect: .block, volume: 1)
         case .countered: Cue(effect: .counter, volume: 1)
@@ -35,7 +40,31 @@ extension FightEvent {
         case .pickup: Cue(effect: .pickup, volume: 1)
         case .stung: Cue(effect: .sting, volume: 1)
         case .knockedOut: Cue(effect: .knockout, volume: 1)
-        case .echoEnded, .roundEnd, .matchEnd: nil
+        case .echoEnded, .roundEnd, .matchEnd, .cinemaEnded: nil
+        }
+    }
+
+    /// The same, for somebody who knows who is fighting: every tool of the trade has its own sound.
+    public func cue(in match: Match) -> Cue? {
+        guard case .hit(let victim, _, _, _, _, _, .signature) = self else { return cue }
+        return Cue(effect: match.fighters[1 - victim].spec.id.tool, volume: 1)
+    }
+}
+
+extension FighterID {
+    /// What their signature blow sounds like when it lands.
+    var tool: SoundEffect {
+        switch self {
+        case .juno, .silas, .bolt: .thud
+        case .bram, .mika, .odile, .pim: .knock
+        case .sable, .nova, .lumen: .clang
+        case .ines, .wen: .splash
+        case .rook, .tobias: .slap
+        case .vesper, .ysolde: .whip
+        case .kato: .zap
+        case .dex: .crash
+        case .ash: .puff
+        case .warden: .toll
         }
     }
 }

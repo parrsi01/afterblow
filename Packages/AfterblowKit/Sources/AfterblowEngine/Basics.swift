@@ -132,6 +132,8 @@ public struct Buttons: OptionSet, Sendable, Hashable {
 
     /// Buttons that act once per press.
     static let taps: [Buttons] = [.light, .heavy, .special, .surge, .echo, .up]
+    /// Twice in a row, quickly, is a step to that side.
+    static let ways: [Buttons] = [.left, .right]
 }
 
 /// Where a fight is set. The simulation treats every stage the same.

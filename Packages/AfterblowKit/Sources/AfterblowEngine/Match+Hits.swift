@@ -49,10 +49,10 @@ extension Match {
             switch shot.flight {
             case .straight, .wave, .pull, .run:
                 shot.x += shot.vx
-            case .arc:
+            case .arc, .slant:
                 shot.x += shot.vx
                 shot.y += shot.vy
-                shot.vy -= Arena.gravity * 0.45
+                if shot.flight == .arc { shot.vy -= Arena.gravity * 0.45 }
                 if shot.y <= 0 {
                     // It bursts on the floor and stays dangerous for a moment.
                     shot.y = 0
@@ -96,14 +96,10 @@ extension Match {
         guard projectiles.count > 1 else { return }
         for first in projectiles.indices {
             let a = projectiles[first]
-            guard a.life > 0, a.delay == 0, a.flight == .straight || a.flight == .returning || a.flight == .arc
-            else { continue }
+            guard a.life > 0, a.delay == 0, a.flight.canClash else { continue }
             for second in projectiles.indices where second > first {
                 let b = projectiles[second]
-                guard b.owner != a.owner, b.life > 0, b.delay == 0,
-                      b.flight == .straight || b.flight == .returning || b.flight == .arc,
-                      a.box.overlaps(b.box)
-                else { continue }
+                guard b.owner != a.owner, b.life > 0, b.delay == 0, b.flight.canClash, a.box.overlaps(b.box) else { continue }
                 let point = a.box.contact(with: b.box)
                 events.append(.clash(x: point.x, y: point.y))
                 projectiles[first].life = 0
@@ -131,6 +127,13 @@ extension Match {
             hit.key += (echo.generation + 1) << 40
             hit.damage *= Arena.echoDamage
             hit.pulls = false
+            // The record of a surge that got through ends with its first touch: the rest was in the
+            // pictures. So the past does all of it at once, and only once.
+            if hit.slot == .superMove {
+                hit.damage = fighters[echo.body].spec.superMove.impact * Arena.echoDamage
+                (hit.knockdown, hit.launch, hit.push, hit.heavy) = (true, max(hit.launch, 4.4), max(hit.push, 4), true)
+                hit.key = (hit.key >> 6) << 6
+            }
             attempts.append((1 - echo.owner, hit, .echo(echo.owner)))
         }
         for index in projectiles.indices where projectiles[index].isArmed {
@@ -140,7 +143,7 @@ extension Match {
         }
         // Gathered first and applied afterwards, so that two blows on the same tick trade.
         var pushes = [0.0, 0.0]
-        for attempt in attempts {
+        for attempt in attempts where cinema == nil {
             pushes[1 - attempt.victim] += apply(attempt.hit, to: attempt.victim, from: attempt.source)
         }
         // Not before all have landed: sliding back would save the first attacker from the second.
@@ -157,7 +160,8 @@ extension Match {
         }
         let attacker = 1 - side
         if hit.isThrow {
-            guard victim.y == 0, victim.isFree || victim.stance == .attacking else { return 0 }
+            // Out of a blow only a surge gets hold of somebody.
+            guard hit.slot == .superMove || victim.y == 0 && (victim.isFree || victim.stance == .attacking || victim.stance == .stepping) else { return 0 }
         }
         if hit.isAround, victim.x != hit.box.midX { hit.direction = victim.x > hit.box.midX ? 1 : -1 }
         remember(hit.key, on: &victim)
@@ -170,6 +174,8 @@ extension Match {
         case .projectile(let index):
             fromEcho = projectiles[index].fromEcho
             if projectiles[index].flight != .run { projectiles[index].hitsLeft -= 1 }
+            // A special that throws something can go over into a surge as well.
+            if !fromEcho, fighters[attacker].stance == .attacking, fighters[attacker].slot == hit.slot { fighters[attacker].connected = true }
         }
 
         if victim.isCountering, !hit.isThrow {
@@ -192,6 +198,12 @@ extension Match {
             return direct ? hit.push : 0
         }
 
+        if hit.slot == .superMove, !fromEcho {
+            fighters[side] = victim
+            open(cinemaFor: attacker, hit)
+            return 0
+        }
+
         // A flurry or a beam is one attack in the combo, however often it touches.
         let serial = hit.key >> 6
         let repeated = victim.comboHits > 0 && serial == victim.comboSerial
@@ -207,6 +219,12 @@ extension Match {
 
         let airborne = victim.y > 0 || victim.stance == .launched || victim.stance == .airborne
         let finished = victim.health <= 0 && !setup.training
+        // Dizzy once in a combo. The next time they fall over, or it would never end.
+        if hit.staggers {
+            if victim.staggered { (hit.launch, hit.knockdown, hit.pulls) = (3.4, true, false) }
+            victim.staggered = true
+        }
+        if direct, !hit.isThrow, !hit.pulls { hit.push += room(for: hit, between: attacker, and: side) }
         // Whoever is out falls, even from a hook that would have held them on the ground.
         let pulls = hit.pulls && !finished
         if pulls {
@@ -311,9 +329,23 @@ extension Match {
         fighters[victim].x = clampX(puller.x + side * gap, fighters[victim])
     }
 
-    private mutating func gain(attacker: Int, victim: Int, damage: Double) {
-        fighters[attacker].surge = min(100, fighters[attacker].surge + damage * 0.058 + 0.6)
-        fighters[victim].surge = min(100, fighters[victim].surge + damage * 0.072)
+    /// `own`: whether the attacker gets some of it too. A surge does not pay for the next one.
+    mutating func gain(attacker: Int, victim: Int, damage: Double, own: Bool = true) {
+        func add(_ amount: Double, to side: Int) {
+            fighters[side].surge = min(100, fighters[side].surge + amount * fighters[side].perks.factor(.sauce, 4.0 / 3))
+        }
+        if own { add(damage * 0.058 + 0.6, to: attacker) }
+        add(damage * 0.072, to: victim)
+    }
+
+    /// How much harder somebody is pushed because they stand too close: a fist belongs on a chin,
+    /// not a yard behind it.
+    private func room(for hit: Hit, between attacker: Int, and victim: Int) -> Double {
+        guard hit.slot.isNormal else { return 0 }
+        let far = (fighters[victim].x - fighters[attacker].x) * hit.direction
+        let tip = hit.direction > 0 ? hit.box.maxX - fighters[attacker].x : fighters[attacker].x - hit.box.minX
+        // Sliding covers a good five times the first tick's way.
+        return min(2.6, max(0, (tip - 14 - far) / 5.5))
     }
 
     // MARK: Room
@@ -392,21 +424,29 @@ extension Match {
         }
     }
 
+    /// What the first fighter brought along comes out once, when they need it.
+    mutating func openLunchBox() {
+        guard let kind = lunch, fighters[0].health > 0, fighters[0].health < fighters[0].maxHealth * Self.hungry else { return }
+        lunch = nil
+        events.append(.lunchBox(side: 0, kind: kind))
+        collect(kind, by: 0)
+    }
+
     mutating func collect(_ kind: PickupKind, by side: Int) {
         var me = fighters[side]
         switch kind {
         case .mend: me.health = min(me.maxHealth, me.health + me.maxHealth * 0.18)
-        case .overdrive: me.boosts.overdrive = Boosts.duration
-        case .quicksilver: me.boosts.quicksilver = Boosts.duration
-        case .bulwark: me.boosts.bulwark = Boosts.duration
+        case .overdrive: me.boosts.overdrive = me.lasting
+        case .quicksilver: me.boosts.quicksilver = me.lasting
+        case .bulwark: me.boosts.bulwark = me.lasting
         case .doubleEcho:
             me.boosts.doubleEcho = true
             me.charge = 100
         case .surgeSpark: me.surge = min(100, me.surge + 65)
-        case .warmBun: me.boosts.warmth = Boosts.duration
-        case .springHeels: me.boosts.springs = Boosts.duration
-        case .thistleCoat: me.boosts.thistles = Boosts.duration
-        case .slowHour: fighters[1 - side].boosts.slowed = Boosts.slowness
+        case .warmBun: me.boosts.warmth = me.lasting
+        case .springHeels: me.boosts.springs = me.lasting
+        case .thistleCoat: me.boosts.thistles = me.lasting
+        case .slowHour: fighters[1 - side].boosts.slowed = Boosts.slowness * me.lasting / Boosts.duration
         case .borrowedEcho:
             me.boosts.borrowedEcho = true
             me.charge = 100
@@ -430,4 +470,9 @@ extension Match {
         projectiles.append(cat)
         events.append(.launch(visual: .cat, side: side))
     }
+}
+
+extension Flight {
+    /// Whether it breaks when it meets something from the other side in the air.
+    var canClash: Bool { self == .straight || self == .returning || self == .arc || self == .slant }
 }

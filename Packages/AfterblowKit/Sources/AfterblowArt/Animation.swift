@@ -9,6 +9,8 @@ public struct PoseKey: Sendable, Hashable {
         case launched, down, getUp, victory, defeat
         case jab, cross, finisher, heavy, lowPoke, sweep, airKnee, airKick, toss
         case special, downSpecial, superMove
+        /// The blow with the tool of the trade, and quick steps closer and back.
+        case signature, step, hop
 
         init(_ slot: MoveSlot) {
             self = switch slot {
@@ -19,11 +21,13 @@ public struct PoseKey: Sendable, Hashable {
             case .crouchLight: .lowPoke
             case .sweep: .sweep
             case .airLight: .airKnee
-            case .airHeavy: .airKick
+            // Whatever SPECIAL does in the air, it starts as a kick.
+            case .airHeavy, .airSpecial: .airKick
             case .toss: .toss
             case .special: .special
             case .downSpecial: .downSpecial
             case .superMove: .superMove
+            case .signature: .signature
             }
         }
 
@@ -63,6 +67,8 @@ public struct PoseKey: Sendable, Hashable {
         case .airLight: return Parts(2, 2, 2)
         case .airHeavy: return Parts(3, 2, 3)
         case .toss: return Parts(2, 4, 5)
+        case .signature: return Parts(4, 3, 6)
+        case .airSpecial: return Parts(3, 2, 3)
         case .special, .downSpecial, .superMove: break
         }
         return switch kind {
@@ -79,6 +85,7 @@ public struct PoseKey: Sendable, Hashable {
         case .counter: Parts(2, 2, 3)
         case .buff: Parts(4, 3, 3)
         case .strike: Parts(4, 3, 6)
+        case .slam, .airShot: Parts(3, 2, 3)
         }
     }
 
@@ -112,6 +119,7 @@ public struct PoseKey: Sendable, Hashable {
             let step = Int(Double(time) * speed / 6.6) % 8
             return PoseKey(.walk, now.walking < 0 ? 7 - step : step)
         case .crouching: return PoseKey(.crouch, time < 2 ? 0 : time < 5 ? 1 : 2)
+        case .stepping: return PoseKey(now.walking < 0 ? .hop : .step, time < 3 ? 0 : time < 11 ? 1 : 2)
         case .airborne: return inTheAir(spec, now.vy)
         case .guarding: return PoseKey(now.crouched ? .guardLow : .guardHigh, time < 2 ? 0 : 1)
         case .blockstun: return PoseKey(now.crouched ? .guardLow : .guardHigh, time < 5 ? 2 : 1)
@@ -164,7 +172,7 @@ public struct PoseKey: Sendable, Hashable {
         }
 
         switch move.kind {
-        case .strike, .shot, .lob, .boomerang, .pull, .trap, .wave:
+        case .strike, .shot, .lob, .boomerang, .pull, .trap, .wave, .airShot:
             return blow(action, parts, startup: start, active: move.active, total: total, t)
         case .grab:
             // Whoever has hold of somebody is drawn by `holding`; this is before and after.
@@ -177,7 +185,7 @@ public struct PoseKey: Sendable, Hashable {
         case .rising:
             if t < start { return wind(start) }
             return t < end ? strike((t - start) * (parts.strike + 1) / move.active) : settle(from: end)
-        case .dive:
+        case .dive, .slam:
             if t < start { return wind(start) }
             return t < end ? strike((t - start) / 4 % 2) : settle(from: end)
         case .spin:

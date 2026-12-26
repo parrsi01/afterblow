@@ -20,7 +20,7 @@ private struct Masher {
         left -= 1
         if left > 0 { return buttons }
         let any = Buttons(rawValue: UInt16(dice.int(0...0x3FF)))
-        let tricks: [Buttons] = [.echo, .surge, .special, [.down, .special], [.echo, .surge], [.up, .special]]
+        let tricks: [Buttons] = [.echo, .surge, .special, [.down, .special], [.echo, .surge], [.up, .special], .left, .right, [.right, .heavy]]
         let holds: [Buttons] = [[.block, .light], [.block, .heavy], [.left, .block, .light], .left, .right]
         switch habit {
         case .noise: (buttons, left) = (any, 1)
@@ -58,6 +58,9 @@ private func wildSetup(_ dice: inout Dice) -> MatchSetup {
     setup.secondHealth = dice.pick([1, 1, 0.1, 0.5, 4])
     setup.firstPower = dice.pick([1, 1, 0.2, 12])
     setup.secondPower = dice.pick([1, 1, 0.2, 12])
+    if dice.chance(0.3) { setup.firstPerks = Set(Perk.allCases.filter { _ in dice.chance(0.4) }) }
+    if dice.chance(0.3) { setup.firstLunch = dice.pick(PickupKind.allCases) }
+    if dice.chance(0.4) { setup.cutscenes = .short }
     if dice.chance(0.4) {
         setup.firstStart = .init(health: dice.pick([0, 0.01, 0.3, 1]), surge: dice.pick([0, 50, 100]), charge: dice.pick([0, 50, 100]))
     }
@@ -78,12 +81,14 @@ private func faults(_ match: Match) -> [String] {
         case .idle, .walking, .crouching, .guarding, .victory, .defeat: Int.max
         case .attacking, .airborne, .launched: 100
         case .hurt, .blockstun, .down, .rising: 60
+        case .stepping: Fighter.stepTicks
         }
         if match.phase == .fighting, me.time > longest { fault("stuck") }
     }
     if match.phase == .fighting, abs(match.fighters[0].x - match.fighters[1].x) > Arena.maxSeparation + 0.001 { faults.append("too far apart") }
     if match.freeze < 0 || match.freeze > 40 || (match.freeze == 0 && match.holder != nil) { faults.append("freeze \(match.freeze)") }
     if match.phase != .fighting, !match.echoes.isEmpty || !match.projectiles.isEmpty || !match.pickups.isEmpty { faults.append("left over") }
+    if let scene = match.cinema, match.phase != .fighting || scene.time >= scene.total { faults.append("cinema \(scene.time) in \(match.phase)") }
     if match.echoes.count == 2, match.echoes[0].owner == match.echoes[1].owner { faults.append("two echoes of one fighter") }
     return faults
 }

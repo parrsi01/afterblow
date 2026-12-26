@@ -8,6 +8,7 @@ import json, os, sys, time
 from PIL import Image, ImageDraw
 from cast import *
 import acts
+import gear
 import pixels as px
 
 DENSITY = 1.8                 # art pixels per game unit
@@ -69,6 +70,8 @@ WEAPONS = dict(ysolde=(lambda f: unit(f * 0.8 + vec(0.62, 0, 0.16)), 39), tobias
 def edge(who, kind, rig):
     """The outer and inner end of what cuts through the air."""
     r = rig
+    if kind == "gear":
+        return gear.edge(who, rig)
     along = lambda a, b: unit(b - a)
     if kind in ("handF", "handB", "weaponF", "weaponB"):
         e, h = (r.elbowF, r.handF) if kind[-1] == "F" else (r.elbowB, r.handB)

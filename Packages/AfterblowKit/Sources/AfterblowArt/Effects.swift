@@ -31,6 +31,29 @@ public enum EffectArt {
         return image
     }
 
+    // MARK: Goods
+
+    /// Perks and things from the shop, rendered by `Tools/Blender/goods.py`.
+    private static let goods: ArtFile = {
+        do { return try ArtFile(named: "goods") } catch { fatalError("The game's pictures of the goods cannot be read: \(error)") }
+    }()
+
+    /// They are square.
+    public static let goodSize = 144
+
+    public static func good(_ perk: Perk) -> PixelImage { good(perk.rawValue) }
+    public static func good(_ extra: Extra) -> PixelImage { good(extra.rawValue) }
+
+    static func hasGood(_ name: String) -> Bool { goods.actions[name] != nil }
+
+    private static func good(_ name: String) -> PixelImage {
+        var image = PixelImage(width: goodSize, height: goodSize)
+        guard let entry = goods.actions[name] else { return image }
+        let picture = goods.pictures[entry[0]]
+        image.draw(goods.image(entry[0]), x: goodSize / 2 + picture.x, y: goodSize / 2 + picture.y)
+        return image
+    }
+
     // MARK: Beams
 
     public static let beamFrames = 6
@@ -161,6 +184,11 @@ public enum EffectArt {
 
     public enum Spark: Sendable, Hashable, CaseIterable {
         case hit, heavy, block, counter, clash, dust, heal, warp, echo, pickup, sting, slow
+        /// The floor shakes.
+        case quake
+
+        /// Whether it takes on the colours of whoever has landed the blow.
+        var isDressed: Bool { self == .hit || self == .heavy || self == .counter }
 
         public var frames: Int {
             switch self {
@@ -180,13 +208,33 @@ public enum EffectArt {
         }
     }
 
-    public static func spark(_ kind: Spark, frame: Int) -> PixelImage {
+    /// `dress`: what whoever lands the blow is wearing. The sets from the shop have sparks of their own.
+    public static func spark(_ kind: Spark, frame: Int, dress: ColorSet = .first) -> PixelImage {
         let i = min(kind.frames - 1, max(0, frame)), t = Double(i + 1) / Double(kind.frames)
         let fade = t < 0.55 ? 1.0 : max(0, 1 - (t - 0.55) * 1.9)
+        let own = glitter(dress)
         switch kind {
-        case .hit: return impact(size: 128, reach: 46, points: 9, t: t, fade: fade, seed: 5, hot: 0xFF8A1E, warm: 0xFFD84A, flat: 0.92)
-        case .heavy: return impact(size: 232, reach: 92, points: 13, t: t, fade: fade, seed: 9, hot: 0xFF4A1E, warm: 0xFFB82E, flat: 0.86, ringed: true)
-        case .counter: return impact(size: 232, reach: 96, points: 8, t: t, fade: fade, seed: 14, hot: 0xE8203A, warm: 0xFF7A8A, flat: 0.95, ringed: true)
+        case .hit:
+            return impact(size: 128, reach: 46, points: 9, t: t, fade: fade, seed: 5, hot: own?.hot ?? 0xFF8A1E, warm: own?.warm ?? 0xFFD84A, flat: 0.92, dress: dress)
+        case .heavy:
+            return impact(size: 232, reach: 92, points: 13, t: t, fade: fade, seed: 9, hot: own?.hot ?? 0xFF4A1E, warm: own?.warm ?? 0xFFB82E, flat: 0.86,
+                          ringed: true, dress: dress)
+        case .counter:
+            return impact(size: 232, reach: 96, points: 8, t: t, fade: fade, seed: 14, hot: own?.hot ?? 0xE8203A, warm: own?.warm ?? 0xFF7A8A, flat: 0.95,
+                          ringed: true, dress: dress)
+        case .quake:
+            // A ring along the floor, and bits of it that jump up.
+            var image = PixelImage(width: 300, height: 112)
+            let wide = 36 + 110 * (1 - (1 - t) * (1 - t))
+            ring(&image, 150, 82, wide, wide * 0.14 + 3, 5.5 * (1.2 - t), Tint(0xF6EEDC).opacity(fade))
+            var dice = Dice(seed: 91)
+            for k in 0..<13 {
+                let side = dice.range(-1...1), up = dice.range(20...58), high = up * 4 * t * (1 - t) * 1.2
+                let s = dice.range(3...7) * (1.15 - t * 0.7), x = 150 + side * wide * 0.86
+                slab(&image, x, 82 - high, s + 1.2, s * 0.8 + 1.2, side * 6 * t, Tint(0x2A2238).opacity(fade))
+                slab(&image, x, 82 - high, s, s * 0.8, side * 6 * t, Tint(k % 3 == 0 ? 0xE8DCC4 : 0xA89CB4).opacity(fade))
+            }
+            return image
         case .clash: return impact(size: 128, reach: 48, points: 8, t: t, fade: fade, seed: 21, hot: 0x2E7CF0, warm: 0x9CE4FF, flat: 1)
         case .block:
             // A shell of light that bends under the blow.
@@ -290,7 +338,7 @@ public enum EffectArt {
     /// A blow landing: a white-hot star, shards that fly off and, for the big ones, a ring.
     private static func impact(
         size: Int, reach: Double, points: Int, t: Double, fade: Double, seed: UInt64, hot: UInt32, warm: UInt32, flat: Double,
-        ringed: Bool = false
+        ringed: Bool = false, dress: ColorSet = .first
     ) -> PixelImage {
         var image = PixelImage(width: size, height: size)
         let c = Double(size) / 2
@@ -316,7 +364,52 @@ public enum EffectArt {
             shard(&image, c + cosine(a) * far, c + sine(a) * far * flat, a, reach * 0.26 * (1.2 - t), reach * 0.055 * (1.3 - t) + 0.8,
                   Tint(k % 3 == 0 ? 0xFFFFFF : k % 3 == 1 ? warm : hot).opacity(fade))
         }
+        guard glitter(dress) != nil else { return image }
+        for k in 0..<(ringed ? 16 : 8) {
+            let a = dice.unit() * 2 * Double.pi, far = reach * (0.35 + 0.85 * open) * (0.65 + 0.5 * dice.unit())
+            let big = reach * (0.10 + 0.07 * dice.unit()) * (1.25 - t), turn = dice.unit() * 6 + t * 2
+            crumb(dress, k, on: &image, c + cosine(a) * far, c + sine(a) * far * flat, big, turn, fade)
+        }
         return image
+    }
+
+    /// The colours of a blow by somebody who wears one of the sets from the shop.
+    private static func glitter(_ set: ColorSet) -> (hot: UInt32, warm: UInt32)? {
+        switch set {
+        case .first, .second: nil
+        case .frozen: (0x2E8CF0, 0xBFF0FF)
+        case .gold: (0xD98A00, 0xFFE070)
+        case .midnight: (0x4A34C8, 0xA99CFF)
+        case .ink: (0x120C1C, 0xF2414A)
+        case .candy: (0xFF4FA0, 0xFFD8EC)
+        case .phosphor: (0x12903A, 0x9CFF9C)
+        }
+    }
+
+    /// The small things that fly off with it: ice, coins, stars, blots, sprinkles, pixels.
+    private static func crumb(
+        _ set: ColorSet, _ k: Int, on image: inout PixelImage, _ x: Double, _ y: Double, _ s: Double, _ a: Double, _ fade: Double
+    ) {
+        switch set {
+        case .first, .second: break
+        case .frozen:
+            for side in 0..<3 {
+                let turn = a + Double(side) * Double.pi / 3
+                stroke(&image, x - cosine(turn) * s, y - sine(turn) * s, x + cosine(turn) * s, y + sine(turn) * s, 2.2, Tint(0xF2FCFF).opacity(fade))
+            }
+        case .gold:
+            rays(of: 4, &image, x, y, s * 1.5, s * 0.4, a, Tint(k % 2 == 0 ? 0xFFF6C8 : 0xFFC22E).opacity(fade))
+        case .midnight:
+            rays(of: 5, &image, x, y, s * 1.2, s * 0.5, a, Tint(k % 3 == 0 ? 0xFFFFFF : 0xFFCF5C).opacity(fade))
+        case .ink:
+            disc(&image, x, y, s * (k % 3 == 0 ? 1.15 : 0.7), Tint(0x0E0A14).opacity(fade))
+            disc(&image, x + cosine(a) * s * 1.3, y + sine(a) * s * 1.3, s * 0.4, Tint(k % 4 == 0 ? 0xF2414A : 0x0E0A14).opacity(fade))
+        case .candy:
+            slab(&image, x, y, s * 1.05, s * 0.42, a, Tint([0xFF5AA8, 0x7CE8FF, 0xFFE24A, 0xA8F07C, 0xFFFFFF][k % 5]).opacity(fade))
+        case .phosphor:
+            let side = max(2, Int(s * 1.3)), px = Int(x) / 4 * 4, py = Int(y) / 4 * 4
+            image.fill(x: px, y: py, width: side, height: side, Tint(k % 2 == 0 ? 0xD8FFD0 : 0x3CF06A).opacity(fade))
+        }
     }
 
     // MARK: Drama
@@ -340,6 +433,46 @@ public enum EffectArt {
                      (wedge.white ? Tint(0xFFFFFF) : tint).opacity(0.85))
         }
         return image
+    }
+
+    public static let bandFrames = 3
+
+    /// The band a surge puts across the screen: the winner's colour, lines that rush by and the
+    /// marks of a clock face along both edges. It rises to the right.
+    public static func band(_ tint: Tint, width: Int, frame: Int) -> PixelImage {
+        let height = 196, rise = 22.0, wide = Double(max(1, width))
+        var image = PixelImage(width: max(1, width), height: height)
+        let deep = tint.mixed(with: Tint(0x120828), 0.72), dark = tint.mixed(with: Tint(0x120828), 0.45)
+        let light = tint.mixed(with: Tint(0xFFFFFF), 0.45), night = Tint(0x120828), shine = Tint(0xFFFFFF)
+        var dice = Dice(seed: UInt64(700 + frame))
+        // For every row of the band, seen level: how dark it is, and one line rushing along it.
+        let rows = (0..<160).map { _ in (from: dice.unit() * wide, long: dice.range(0.10...0.42) * wide, kind: dice.unit()) }
+        for x in 0..<image.width {
+            let up = rise * Double(x) / wide, top = Int(18 + rise - up), low = Int(178 - up)
+            for y in top..<low {
+                let near = min(y - top, low - 1 - y)
+                if near < 3 { image[x, y] = night; continue }
+                if near < 8 { image[x, y] = shine; continue }
+                if near < 11 { image[x, y] = night; continue }
+                let row = rows[(y - top) / 2 % rows.count], middle = abs(Double(y - top) / Double(low - top) - 0.5) * 2
+                var color = middle < 0.34 ? dark.mixed(with: tint, 0.4) : middle < 0.7 ? dark : deep
+                let along = (Double(x) - row.from + wide).truncatingRemainder(dividingBy: wide)
+                if along < row.long { color = row.kind < 0.16 ? light : row.kind < 0.42 ? tint : row.kind < 0.6 ? deep : color }
+                image[x, y] = color
+            }
+        }
+        // Five minutes from one long mark to the next.
+        for (index, x) in stride(from: 10 - frame * 6, to: image.width, by: 18).enumerated() {
+            let up = rise * Double(x) / wide, long = index % 5 == 0 ? 15 : 8, broad = index % 5 == 0 ? 5 : 3
+            image.fill(x: x, y: Int(18 + rise - up) + 11, width: broad, height: long, light)
+            image.fill(x: x, y: Int(178 - up) - 11 - long, width: broad, height: long, light)
+        }
+        return image
+    }
+
+    /// Big words with a thick rim. `size` as in `PixelFont`.
+    static func shout(_ words: [String], size: Int, tint: Tint) -> PixelImage {
+        PixelFont.fine(words, size: size, color: Tint(0xFFFDF4), shadow: tint, outline: Tint(0x120828), alignment: .center)
     }
 
     // MARK: Echoes
@@ -395,6 +528,14 @@ public enum EffectArt {
                     color = edge ? tint.mixed(with: white, 0.35)
                         : star && twinkle ? Tint(0xF4ECFF) : Tint(0x0A0418).mixed(with: Tint(0x3A1A78), light * 0.8)
                     color.a = edge ? 255 : 226
+                case .aurora:
+                    // Curtains of light that sway: green below, violet above.
+                    let sway = sine(Double(y) * 0.055 + Double(phase) * Double.pi / 4) * 5
+                    let fold = 0.5 + 0.5 * sine((Double(x) + sway) * 0.42)
+                    let high = min(1, max(0, 1 - down * 1.15 + 0.22 * sine(Double(x) * 0.09 + Double(phase) * Double.pi / 4)))
+                    color = high < 0.5 ? Tint(0x3CF09A).mixed(with: Tint(0x3CC8F0), high * 2) : Tint(0x3CC8F0).mixed(with: Tint(0xB05CFF), high * 2 - 1)
+                    color = edge ? color.mixed(with: white, 0.68) : color.mixed(with: Tint(0x0C1440), max(0, 0.62 - fold * 0.5 - light * 0.35))
+                    color.a = edge ? 245 : UInt8(130 + 90 * fold)
                 }
                 result[x, y] = color
             }
@@ -508,7 +649,7 @@ public enum EffectArt {
         triangle(&image, (x - ax * long * 1.6, y - ay * long * 1.6), (x - ay * wide, y + ax * wide), (x + ay * wide, y - ax * wide), tint)
     }
 
-    private static func stroke(
+    static func stroke(
         _ image: inout PixelImage, _ x0: Double, _ y0: Double, _ x1: Double, _ y1: Double, _ wide: Double, _ tint: Tint
     ) {
         let dx = x1 - x0, dy = y1 - y0, long = max(0.001, (dx * dx + dy * dy).squareRoot())
@@ -529,12 +670,13 @@ extension EchoStyle {
         case .prism: Tint(0xD9B4FF)
         case .static: Tint(0xDDE4F0)
         case .void: Tint(0xA070FF)
+        case .aurora: Tint(0x6CF4C0)
         case .rose: Tint(0xFF8AD8)
         }
     }
 
     /// How many pictures it goes through while it moves.
-    public var phases: Int { self == .prism ? 8 : 4 }
+    public var phases: Int { self == .prism || self == .aurora ? 8 : 4 }
 }
 
 // MARK: Drawing props
@@ -557,7 +699,12 @@ extension EffectArt {
         case .projectile(let visual, let frame, let echo): return haunted(projectile(visual, frame: frame), echo)
         case .beam(let visual, let length, let frame, let echo): return haunted(beam(visual, length: length, frame: frame), echo)
         case .burst(let visual, let radius, let frame, let echo): return haunted(burst(visual, radius: radius, frame: frame), echo)
-        case .spark(let kind, let frame): return spark(kind, frame: frame)
+        case .spark(let kind, let frame, let dress): return spark(kind, frame: frame, dress: dress)
+        case .flourish(let id, let big, let frame): return flourish(id, big: big, frame: frame)
+        case .dizzy(let frame): return dizzy(frame: frame)
+        case .cut(let id, let colors): return FighterArt.cutIn(id, colors: colors)
+        case .band(let tint, let width, let frame): return band(tint, width: width, frame: frame)
+        case .shout(let words, let size, let tint): return shout(words, size: size, tint: tint)
         case .pickup(let kind, let frame): return pickup(kind, frame: frame)
         case .shadow(let width): return shadow(width: max(8, width))
         case .mote(let weather, let shape): return mote(weather, shape: shape)

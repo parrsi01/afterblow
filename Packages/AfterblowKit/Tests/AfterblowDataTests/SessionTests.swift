@@ -304,6 +304,7 @@ struct SessionTests {
             case .walk: ticks % 120 < 60 ? .left : .right
             case .jump: tap ? .up : []
             case .attack: tap ? .light : []
+            case .signature: tap ? [.right, .heavy] : .right
             case .guardUp: .block
             case .special: tap ? .special : []
             case .echo: tap ? .echo : []

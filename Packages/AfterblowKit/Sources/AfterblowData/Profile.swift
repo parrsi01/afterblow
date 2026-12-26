@@ -54,6 +54,7 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     /// Best score of each daily bout played, by day.
     public var daily: [String: Int] = [:]
     public var wardrobe = Wardrobe()
+    public var locker = Locker()
     /// The night that is still going on.
     public var night: LongNight?
     /// The night as it was before the bout that ended it, while that bout can be fought again.
@@ -86,6 +87,7 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         bestCombo = values.value(.bestCombo, or: 0)
         daily = values.value(.daily, or: [:])
         wardrobe = values.value(.wardrobe, or: Wardrobe())
+        locker = values.value(.locker, or: Locker())
         night = values.value(.night, or: nil)
         fallenNight = values.value(.fallenNight, or: nil)
         hasTriedAgain = values.value(.hasTriedAgain, or: false)
@@ -136,8 +138,8 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     public func bestNight(of fighter: FighterID) -> Int { bestNights[fighter.rawValue] ?? 0 }
 
     /// A new night begins, and the one before it is over for good.
-    public mutating func startNight(as fighter: FighterID, seed: UInt64) {
-        night = LongNight(player: fighter, seed: seed)
+    public mutating func startNight(as fighter: FighterID, seed: UInt64, hasKit: Bool = false) {
+        night = LongNight(player: fighter, seed: seed, hasKit: hasKit)
         fallenNight = nil
         hasTriedAgain = false
     }
@@ -174,17 +176,17 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
     // MARK: Borrowed for a day
 
     /// `day` is today, as in `DailyBout`. The next day it is no longer theirs.
-    public mutating func borrow(_ costumes: Costumes, on day: String) { dayPass = DayPass(costumes, on: day) }
+    public mutating func borrow(_ goods: Goods, on day: String) { dayPass = DayPass(goods, on: day) }
 
     /// What is borrowed on this day, if anything is.
-    public func borrowed(on day: String) -> Costumes? { dayPass.flatMap { $0.day == day ? $0.costumes : nil } }
+    public func borrowed(on day: String) -> Goods? { dayPass.flatMap { $0.day == day ? $0.goods : nil } }
 
-    /// Progress goes; settings stay, and so does what was picked to wear: bought things are
-    /// still there, and earned ones come back once they are earned again.
+    /// Progress goes; settings stay, and so does what was picked to wear and to carry: bought
+    /// things are still there, and earned ones come back once they are earned again.
     public mutating func resetProgress() {
-        let kept = (settings, wardrobe, dayPass)
+        let kept = (settings, wardrobe, locker, dayPass)
         self = PlayerProfile()
-        (settings, wardrobe, dayPass) = kept
+        (settings, wardrobe, locker, dayPass) = kept
     }
 }
 

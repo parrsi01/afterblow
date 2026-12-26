@@ -43,7 +43,7 @@ struct SoundTests {
             while match.phase != .matchOver, tick < 20_000 {
                 match.step([pilots[0].input(side: 0, match: match), pilots[1].input(side: 1, match: match)])
                 let now = Int(Double(tick) * perTick)
-                for cue in match.events.compactMap(\.cue) {
+                for cue in match.events.compactMap({ $0.cue(in: match) }) {
                     if let last = started[cue.effect], Double(tick - last) / 60 < Mix.gap { continue }
                     started[cue.effect] = tick
                     voices.append((now, effects[cue.effect]!, cue.volume * Mix.effects))

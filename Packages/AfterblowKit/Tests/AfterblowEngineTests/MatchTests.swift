@@ -45,6 +45,11 @@ func damage(in events: [FightEvent], to side: Int) -> Double {
     }
 }
 
+/// What one blow of theirs costs, later in a combo only a share of it.
+func damage(of slot: MoveSlot, by fighter: FighterID = .juno, share: Double = 1) -> Double {
+    (fighter.spec.move(for: slot).damage * share).rounded()
+}
+
 func blocked(_ events: [FightEvent]) -> Bool {
     events.contains { if case .blocked = $0 { true } else { false } }
 }
@@ -161,7 +166,7 @@ func blocked(_ events: [FightEvent]) -> Bool {
     @Test func nothingIsBlockedWithoutHoldingAnything() {
         var match = ready(gap: 6)
         let events = tap(&match, .light)
-        #expect(damage(in: events, to: 1) == 34)
+        #expect(damage(in: events, to: 1) == damage(of: .light1))
     }
 }
 
@@ -174,7 +179,7 @@ func blocked(_ events: [FightEvent]) -> Bool {
         let slots = events.compactMap { if case .attack(0, let slot) = $0 { slot } else { nil } }
         #expect(slots == [.light1, .light2, .light3])
         // Each further hit in a combo does a little less.
-        #expect(damage(in: events, to: 1) == 34 + (36 * 0.9).rounded() + (54 * 0.8).rounded())
+        #expect(damage(in: events, to: 1) == damage(of: .light1) + damage(of: .light2, share: 0.9) + damage(of: .light3, share: 0.8))
     }
 
     @Test func specialsOnlyCancelAnAttackThatConnected() {
@@ -228,7 +233,7 @@ func blocked(_ events: [FightEvent]) -> Bool {
         match.fighters[0].charge = 100
         #expect(match.echoWouldConnect(0) != nil)
         let events = run(&match, 1, .echo) + run(&match, Arena.echoTicks + 20)
-        #expect(damage(in: events, to: 1) == (96 * Arena.echoDamage).rounded())
+        #expect(damage(in: events, to: 1) == damage(of: .heavy, share: Arena.echoDamage))
         #expect(events.contains(.echoEnded(side: 0)))
         #expect(match.echoes.isEmpty)
     }
@@ -301,11 +306,11 @@ func blocked(_ events: [FightEvent]) -> Bool {
             match.fighters[1].x = match.fighters[0].x + side * 50
             let away: Buttons = side < 0 ? .left : .right
             var events: [FightEvent] = []
-            while !blocked(events), damage(in: events, to: 1) == 0, match.tick < 300 {
+            while !blocked(events), !events.contains(.cinemaEnded(side: 0)), match.tick < 600 {
                 match.step([[], guarding ? away : []])
                 events += match.events
             }
-            #expect(blocked(events) == guarding)
+            #expect(blocked(events) == guarding && (damage(in: events, to: 1) > 200) == !guarding)
             #expect(match.fighters[1].vx * side > 0)
         }
     }
@@ -352,8 +357,8 @@ func blocked(_ events: [FightEvent]) -> Bool {
 
     @Test func theClockDecidesByShareOfHealth() {
         var match = ready(gap: 200, roundSeconds: 1)
-        match.fighters[0].health = 600
-        match.fighters[1].health = 700
+        match.fighters[0].health = match.fighters[0].maxHealth * 0.5
+        match.fighters[1].health = match.fighters[1].maxHealth * 0.6
         let events = run(&match, 70)
         #expect(events.contains(.timeUp) && events.contains(.roundEnd(winner: 1)))
     }
@@ -376,8 +381,9 @@ func blocked(_ events: [FightEvent]) -> Bool {
     /// The clock goes by the share that is left, so the winner can have less in numbers.
     @Test func theWinnerCheersAndTheLoserSinksDown() {
         var match = ready(.juno, .silas, gap: 200, roundSeconds: 1)
-        match.fighters[0].health = 600
-        match.fighters[1].health = 500
+        match.fighters[0].health = match.fighters[0].maxHealth * 0.6
+        match.fighters[1].health = match.fighters[0].health - 20
+        #expect(match.fighters[1].health / match.fighters[1].maxHealth > 0.6)
         #expect(run(&match, 60).contains(.roundEnd(winner: 1)))
         run(&match, 80)
         #expect(match.fighters.map(\.stance) == [.defeat, .victory])
@@ -421,7 +427,8 @@ func blocked(_ events: [FightEvent]) -> Bool {
         match.fighters[cornered].x = out * wall
         match.fighters[1 - cornered].x = out * (wall - 38)
         let events = run(&match, 8, .light, .light)
-        #expect(damage(in: events, to: 0) == 34 && damage(in: events, to: 1) == 34)
+        let blow = damage(of: .light1, by: .ysolde)
+        #expect(damage(in: events, to: 0) == blow && damage(in: events, to: 1) == blow)
     }
 
     @Test func eachRoundStartsFreshButKeepsTheSurge() {

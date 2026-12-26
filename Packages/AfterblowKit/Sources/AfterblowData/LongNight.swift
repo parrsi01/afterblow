@@ -51,10 +51,25 @@ public struct LongNight: Codable, Sendable, Equatable {
     public private(set) var gifts: [Gift] = []
     /// Won the last bout, and has not picked anything for it yet.
     public private(set) var isChoosing = false
+    /// The Night Kit from the shop: a gift to start with, and one more to choose from every time.
+    public var hasKit: Bool
 
-    public init(player: FighterID, seed: UInt64) {
+    public init(player: FighterID, seed: UInt64, hasKit: Bool = false) {
         self.player = player
         self.seed = seed
+        self.hasKit = hasKit
+        isChoosing = hasKit
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        player = try values.decode(FighterID.self, forKey: .player)
+        seed = try values.decode(UInt64.self, forKey: .seed)
+        wins = values.value(.wins, or: 0)
+        health = values.value(.health, or: 1)
+        gifts = values.value(.gifts, or: [])
+        isChoosing = values.value(.isChoosing, or: false)
+        hasKit = values.value(.hasKit, or: false)
     }
 
     private func count(_ gift: Gift) -> Int { gifts.reduce(0) { $0 + ($1 == gift ? 1 : 0) } }
@@ -127,12 +142,12 @@ public struct LongNight: Codable, Sendable, Equatable {
     /// health than they left with. So leaving is allowed, and never worth it.
     public mutating func leave(healthLeft: Double) { health = min(health, max(0.01, healthLeft)) }
 
-    /// Three to choose from, never two alike and nothing that would be wasted.
+    /// Three or four to choose from, never two alike and nothing that would be wasted.
     public var offer: [Gift] {
         var dice = dice(3)
         var left = Gift.allCases.filter { count($0) < $0.limit && !($0 == .breath && health > 0.95) }
         var offer: [Gift] = []
-        while offer.count < 3, !left.isEmpty { offer.append(left.remove(at: dice.int(0...left.count - 1))) }
+        while offer.count < (hasKit ? 4 : 3), !left.isEmpty { offer.append(left.remove(at: dice.int(0...left.count - 1))) }
         return offer
     }
 

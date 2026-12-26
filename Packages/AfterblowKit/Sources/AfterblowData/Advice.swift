@@ -5,7 +5,7 @@ public struct FightNotes: Sendable, Equatable {
     /// Blows taken, and how many of them came low under a standing guard or were throws.
     public private(set) var taken = 0, underGuard = 0, thrown = 0
     public private(set) var guarded = 0
-    public private(set) var echoes = 0, surges = 0, specials = 0
+    public private(set) var echoes = 0, surges = 0, specials = 0, signatures = 0
     /// Ticks in which an echo or a surge was ready and nobody asked for it.
     public private(set) var idleEcho = 0, idleSurge = 0
     /// The longest row of blows the player landed.
@@ -33,6 +33,7 @@ public struct FightNotes: Sendable, Equatable {
             case .echo(side: 0): echoes += 1
             case .surge(side: 0, _): surges += 1
             case .special(side: 0, _): specials += 1
+            case .attack(side: 0, .signature): signatures += 1
             default: break
             }
         }
@@ -45,7 +46,7 @@ public struct FightNotes: Sendable, Equatable {
             return "Your afterblow was ready for \(idleEcho / Arena.ticksPerSecond) seconds. Land a few hits, then tap AGAIN."
         }
         if thrown >= 3 { return "You were thrown \(thrown) times. Jump away when they step up to your guard." }
-        if underGuard >= 2 { return "Low kicks got under your guard. Hold GUARD and push the stick down." }
+        if underGuard >= 2 { return "Low kicks got under your guard. Hold GUARD and press down as well." }
         if surges == 0, idleSurge >= 240 { return "Your surge was full. Tap SURGE when you are close: nothing hits harder." }
         if taken >= 8, guarded * 4 < taken { return "\(taken) hits got through. Hold GUARD as soon as they swing." }
         if idleEcho >= 900 { return "Your afterblow waited \(idleEcho / Arena.ticksPerSecond) seconds in all. Call it as soon as it is ready." }
@@ -54,7 +55,8 @@ public struct FightNotes: Sendable, Equatable {
                 ? "SPECIAL hits from across the stage. Use it before they reach you."
                 : "Try SPECIAL: \(fighter.spec.special.name) hits harder than a punch."
         }
-        if combo < 3 { return "Tap LIGHT three times, then SPECIAL. Once the first hit lands, the rest cannot be guarded." }
+        if combo < 3 { return "Tap LIGHT three times, then HEAVY. Once the first hit lands, the rest cannot be guarded." }
+        if signatures == 0 { return "Hold toward them and tap HEAVY: your \(fighter.spec.signature.name) hits harder than any punch." }
         return "Hit them, jump over them, then tap AGAIN: now they are between the two of you."
     }
 }

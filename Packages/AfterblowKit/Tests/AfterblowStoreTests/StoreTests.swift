@@ -14,21 +14,26 @@ struct ProductTests {
         #expect(product.rawValue.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "._-".contains($0)) })
     }
 
-    @Test("Premium has everything the others have, and no two of those overlap")
+    @Test("Every product has something in it, and nobody pays for the same thing twice")
     func contents() {
-        let others = ProductID.allCases.filter { $0 != .premium }
-        for product in others {
-            #expect(ProductID.premium.contents.contains(product.contents) && !product.contents.isEmpty)
-            for other in others where other != product {
-                #expect(product.contents.colors.isDisjoint(with: other.contents.colors))
-                #expect(product.contents.echoes.isDisjoint(with: other.contents.echoes))
-            }
+        for product in ProductID.allCases {
+            #expect(!product.contents.isEmpty)
+            for other in ProductID.allCases where other != product { #expect(product.contents.isDisjoint(with: other.contents)) }
         }
-        #expect(ProductID(selling: .candy) == .candy && ProductID(selling: .static) == .echoes)
+        #expect(ProductID(selling: .candy) == .candy && ProductID(selling: .static) == .staticVoid && ProductID(selling: .aurora) == .supporter)
         // These are earned, never sold on their own.
         for colors in [ColorSet.first, .second, .frozen, .gold] { #expect(ProductID(selling: colors) == nil) }
-        #expect(!ProductID.premium.contents.colors.contains(.gold) && !ProductID.premium.contents.colors.contains(.frozen))
-        #expect(!ProductID.premium.contents.echoes.contains(.rose))
+        let all = Entitlements(products: Set(ProductID.allCases)).goods
+        #expect(all.colors.isDisjoint(with: [.gold, .frozen]) && !all.echoes.contains(.rose))
+        #expect(all.extras == Set(Extra.allCases))
+    }
+
+    @Test("Only three products make a difference in a fight")
+    func upgrades() {
+        #expect(ProductID.allCases.filter(\.isUpgrade) == [.gymBag, .lunchBox, .nightKit])
+        for product in ProductID.allCases {
+            #expect(product.isUpgrade == !product.contents.extras.isDisjoint(with: [.gymBag, .lunchBox, .nightKit]))
+        }
     }
 
     /// Xcode's test store sells exactly what the game asks for.
@@ -61,29 +66,15 @@ struct EntitlementTests {
     @Test("Owning nothing gives nothing, and everything is for sale")
     func nothing() {
         let entitlements = Entitlements()
-        #expect(entitlements.costumes.isEmpty)
+        #expect(entitlements.goods.isEmpty)
         #expect(ProductID.allCases.allSatisfy(entitlements.canBuy))
-    }
-
-    @Test("Premium brings the others along, so nobody buys them again")
-    func premium() {
-        let entitlements = Entitlements(products: [.premium])
-        #expect(ProductID.allCases.allSatisfy(entitlements.has))
-        #expect(!ProductID.allCases.contains(where: entitlements.canBuy))
-        #expect(entitlements.costumes == ProductID.premium.contents)
     }
 
     @Test("One set is one set")
     func single() {
-        let entitlements = Entitlements(products: [.ink, .echoes])
-        #expect(entitlements.costumes == Costumes(colors: [.ink], echoes: [.ember, .prism, .static, .void]))
-        #expect(entitlements.canBuy(.candy) && entitlements.canBuy(.premium) && !entitlements.canBuy(.ink))
-    }
-
-    @Test("Whoever bought everything one by one is not asked to pay for Premium")
-    func everythingButPremium() {
-        let entitlements = Entitlements(products: Set(ProductID.allCases).subtracting([.premium]))
-        #expect(!entitlements.canBuy(.premium) && !entitlements.has(.premium))
+        let entitlements = Entitlements(products: [.ink, .emberPrism, .gymBag])
+        #expect(entitlements.goods == Goods(colors: [.ink], echoes: [.ember, .prism], extras: [.gymBag]))
+        #expect(entitlements.canBuy(.candy) && entitlements.canBuy(.staticVoid) && !entitlements.canBuy(.ink))
     }
 }
 
@@ -94,21 +85,21 @@ struct StoreModelTests {
     func disabled() async {
         let store = StoreModel(backend: nil)
         await store.start()
-        await store.purchase(.premium)
+        await store.purchase(.supporter)
         await store.restore()
         await store.redeemCode()
         #expect(store.availability == .disabled && !store.isEnabled && !store.takesCodes)
-        #expect(store.entitlements == Entitlements() && store.notice == nil && store.price(of: .premium) == nil)
+        #expect(store.entitlements == Entitlements() && store.notice == nil && store.price(of: .supporter) == nil)
     }
 
     @Test("Starting loads what is owned and what is for sale")
     func start() async {
-        let store = StoreModel(backend: MockBackend(owned: [.premium]))
+        let store = StoreModel(backend: MockBackend(owned: [.supporter]))
         #expect(store.availability == .loading && store.price(of: .ink) == nil)
         await store.start()
         #expect(store.availability == .ready(MockBackend.catalog))
-        #expect(store.price(of: .ink) == "$0.99" && store.price(of: .premium) == "$0.99")
-        #expect(store.entitlements.has(.premium))
+        #expect(store.price(of: .ink) == "$0.99" && store.price(of: .supporter) == "$0.99")
+        #expect(store.entitlements.has(.supporter))
         store.stop()
     }
 
@@ -118,7 +109,7 @@ struct StoreModelTests {
         await store.start()
         await store.purchase(product)
         #expect(store.entitlements.has(product))
-        #expect(store.entitlements.costumes == product.contents)
+        #expect(store.entitlements.goods == product.contents)
         #expect(store.notice == .purchased(product))
         #expect(store.activity == nil && store.waiting.isEmpty)
         store.stop()
@@ -144,7 +135,7 @@ struct StoreModelTests {
 
     @Test("What is already owned is never charged again")
     func alreadyOwned() async {
-        let backend = MockBackend(owned: [.premium])
+        let backend = MockBackend(owned: Set(ProductID.allCases))
         let store = StoreModel(backend: backend)
         await store.start()
         for product in ProductID.allCases { await store.purchase(product) }
@@ -221,7 +212,7 @@ struct StoreModelTests {
     func failures(scenario: MockBackend.Scenario, error: StoreError) async {
         let store = StoreModel(backend: MockBackend(scenario: scenario))
         await store.start()
-        await store.purchase(.premium)
+        await store.purchase(.supporter)
         #expect(store.notice == .failed(error))
         #expect(store.entitlements == Entitlements())
         store.stop()
@@ -229,11 +220,11 @@ struct StoreModelTests {
 
     @Test("Offline at launch keeps what is owned and can be retried")
     func offlineThenOnline() async {
-        let backend = MockBackend(scenario: .offline, owned: [.premium])
+        let backend = MockBackend(scenario: .offline, owned: [.supporter])
         let store = StoreModel(backend: backend)
         await store.start()
         #expect(store.availability == .failed(.offline))
-        #expect(store.entitlements.has(.premium))
+        #expect(store.entitlements.has(.supporter))
 
         await backend.setScenario(.succeeds)
         await store.loadProducts()
@@ -247,9 +238,9 @@ struct StoreModelTests {
         await empty.restore()
         #expect(empty.notice == .nothingToRestore)
 
-        let owner = StoreModel(backend: MockBackend(owned: [.premium]))
+        let owner = StoreModel(backend: MockBackend(owned: [.supporter]))
         await owner.restore()
-        #expect(owner.notice == .restored && owner.entitlements.has(.premium))
+        #expect(owner.notice == .restored && owner.entitlements.has(.supporter))
     }
 
     @Test("Closing Apple's sign-in is not a failure")
@@ -279,10 +270,10 @@ struct StoreModelTests {
 
     @Test("What the App Store does not know is not on the shelf")
     func missingProducts() async {
-        let store = StoreModel(backend: SlowBackend(sells: [.ink, .echoes]))
+        let store = StoreModel(backend: SlowBackend(sells: [.ink, .gymBag]))
         #expect(ProductID.allCases.allSatisfy(store.isOnShelf), "nobody knows yet")
         await store.start()
-        #expect(ProductID.allCases.filter(store.isOnShelf) == [.ink, .echoes])
+        #expect(ProductID.allCases.filter(store.isOnShelf) == [.gymBag, .ink])
         // Theirs already: it stays, to be worn.
         let owner = StoreModel(backend: SlowBackend(sells: [.ink], owned: [.candy]))
         await owner.start()

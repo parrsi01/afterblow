@@ -22,6 +22,8 @@ public struct FightPlan: Sendable, Equatable {
     public var stage: StageID
     /// What the two sides wear. It changes nothing about the fight.
     public private(set) var looks: [Look]
+    /// A star next to the player's name.
+    public var hasStar = false
 
     public init(kind: FightKind, setup: MatchSetup, skill: Skill, stage: StageID) {
         self.kind = kind
@@ -35,6 +37,24 @@ public struct FightPlan: Sendable, Equatable {
     public func wearing(_ look: Look) -> FightPlan {
         var plan = self
         plan.looks = [look, .rival(of: look, isTwin: setup.first == setup.second)]
+        return plan
+    }
+
+    /// Whether the player's perks and lunch box come along. Not where everybody is meant to have the
+    /// same chances, and not where the player does not fight.
+    public var takesGear: Bool {
+        switch kind {
+        case .story, .freestyle, .training, .night: true
+        case .watch, .duel, .daily: false
+        }
+    }
+
+    /// The same fight with what the player carries.
+    public func carrying(_ perks: [Perk], lunch: PickupKind?) -> FightPlan {
+        guard takesGear else { return self }
+        var plan = self
+        plan.setup.firstPerks = Set(perks)
+        plan.setup.firstLunch = plan.setup.training ? nil : lunch
         return plan
     }
 

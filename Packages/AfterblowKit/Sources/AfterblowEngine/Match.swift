@@ -18,6 +18,12 @@ public struct MatchSetup: Sendable, Equatable {
     /// What the first fighter brings into the first round: a share of their health, and what
     /// is in the two bars. It counts again if nobody wins that round and it is fought once more.
     public var firstStart = Start()
+    /// What the first fighter has in their bag, and a power-up they bring along for when it gets
+    /// tight. Never in a fight that is meant to be the same for everybody.
+    public var firstPerks: Set<Perk> = []
+    public var firstLunch: PickupKind?
+    /// How much is shown when a surge lands. It changes how long that takes and nothing else.
+    public var cutscenes = Cinema.Length.full
 
     public struct Start: Sendable, Equatable {
         public var health = 1.0
@@ -58,6 +64,8 @@ public struct Match: Sendable {
     public static let introTicks = 100
     public static let roundOverTicks = 190
     static let chargePerTick = 100.0 / 540.0
+    /// The share of health below which the lunch box opens.
+    public static let hungry = 0.35
 
     public let setup: MatchSetup
     public internal(set) var fighters: [Fighter]
@@ -79,6 +87,10 @@ public struct Match: Sendable {
     public internal(set) var tick = 0
     public internal(set) var events: [FightEvent] = []
     public internal(set) var winner: Int?
+    /// A surge that has landed and is being shown.
+    public internal(set) var cinema: Cinema?
+    /// The power-up the first fighter still has with them.
+    public internal(set) var lunch: PickupKind?
 
     /// Who took the last round, `nil` after a draw.
     var roundWinner: Int?
@@ -90,8 +102,11 @@ public struct Match: Sendable {
     public init(setup: MatchSetup) {
         self.setup = setup
         dice = Dice(seed: setup.seed)
+        lunch = setup.firstLunch
         fighters = [
-            Fighter(spec: setup.first.spec, healthScale: setup.firstHealth, power: setup.firstPower),
+            Fighter(
+                spec: setup.first.spec, healthScale: setup.firstHealth * setup.firstPerks.factor(.mouthguard, 1.12),
+                power: setup.firstPower * setup.firstPerks.factor(.tape, 1.08), perks: setup.firstPerks),
             Fighter(spec: setup.second.spec, healthScale: setup.secondHealth, power: setup.secondPower),
         ]
         clock = setup.roundSeconds * Arena.ticksPerSecond
@@ -166,6 +181,14 @@ public struct Match: Sendable {
         for side in 0..<2 {
             fighters[side].note(side < inputs.count ? inputs[side] : [], at: tick)
         }
+        if cinema != nil {
+            advanceCinema()
+            // Whatever was hammered meanwhile was for the pictures.
+            for side in 0..<2 {
+                for button in Buttons.taps { fighters[side].consume(button) }
+            }
+            return
+        }
         if freeze > 0 {
             freeze -= 1
             if freeze == 0 { holder = nil }
@@ -213,6 +236,7 @@ public struct Match: Sendable {
         advanceEchoes()
         advanceProjectiles()
         resolveHits()
+        openLunchBox()
         arrange(previous: before)
         record()
         advancePickups()
@@ -279,7 +303,7 @@ public struct Match: Sendable {
             var fresh = Fighter(
                 spec: fighters[side].spec,
                 healthScale: fighters[side].maxHealth / fighters[side].spec.health,
-                power: fighters[side].power)
+                power: fighters[side].power, perks: fighters[side].perks)
             // Surge carries over; everything else starts clean.
             fresh.surge = fighters[side].surge
             fresh.held = fighters[side].held
@@ -342,7 +366,8 @@ public struct Match: Sendable {
                 }
                 fighters[side].health = max(1, fighters[side].health)
             } else if !busy {
-                fighters[side].charge = min(100, fighters[side].charge + Self.chargePerTick)
+                fighters[side].charge = min(
+                    100, fighters[side].charge + Self.chargePerTick * fighters[side].perks.factor(.stopwatch, 1.5))
             }
         }
     }
@@ -368,7 +393,7 @@ public struct Match: Sendable {
         }
         for projectile in projectiles { mix(projectile.x); mix(projectile.y) }
         for pickup in pickups { mix(pickup.x); mix(pickup.y) }
-        mix(Double(clock)); mix(Double(round)); mix(Double(wins[0] * 10 + wins[1])); mix(Double(echoes.count))
+        mix(Double(clock)); mix(Double(round)); mix(Double(wins[0] * 10 + wins[1])); mix(Double(echoes.count)); mix(Double(cinema?.time ?? -1))
         return hash
     }
 }

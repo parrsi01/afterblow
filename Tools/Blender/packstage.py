@@ -73,16 +73,17 @@ def stages(source, folder, which):
     print(f"together {total / 1e6:.1f} MB")
 
 
-def things(source, folder):
-    """Projectiles and power-ups: one file, several drawings each, measured from their middle."""
-    d = np.load(os.path.join(source, "things.npz"))
+def things(source, folder, what="things"):
+    """Projectiles and power-ups, or the goods in the shop: one file, one or more drawings each,
+    measured from their middle."""
+    d = np.load(os.path.join(source, what + ".npz"))
     f = File()
     actions = {}
     keys = [str(k) for k in d["keys"]]
     names = list(dict.fromkeys(k.split(":")[0] for k in keys))
     for name in names:
         images = [[d[k]] for k in keys if k.split(":")[0] == name]
-        palettes, pictures = indexed(images, 96)
+        palettes, pictures = indexed(images, 96 if what == "things" else 200)
         p = f.add_palettes(palettes)
         first = None
         for im in pictures:
@@ -90,5 +91,5 @@ def things(source, folder):
             first = i if first is None else first
         actions[name] = [first, len(pictures)]
     f.extra["actions"] = actions
-    size, raw = f.write(os.path.join(folder, "things.art"))
-    print(f"things: {len(names)} kinds, {len(f.pictures)} pictures, {size / 1024:.0f} KB")
+    size, raw = f.write(os.path.join(folder, what + ".art"))
+    print(f"{what}: {len(names)} kinds, {len(f.pictures)} pictures, {size / 1024:.0f} KB")

@@ -20,6 +20,8 @@ public struct Hit: Sendable, Equatable {
     var pulls = false
     /// Strikes on both sides, and pushes away from its middle whichever way the attacker faces.
     var isAround = false
+    /// Leaves them dizzy on their feet, once in a combo.
+    var staggers = false
     /// Which move this came from.
     public internal(set) var slot = MoveSlot.light1
 }
@@ -29,6 +31,8 @@ public enum Flight: Sendable, Equatable {
     case straight, arc, returning, trap, wave, drop, pull
     /// Along the floor on legs of its own, and on after it has run into somebody.
     case run
+    /// Slanting down from somebody in the air.
+    case slant
 }
 
 public struct Projectile: Sendable, Equatable, Identifiable {
@@ -181,6 +185,11 @@ public enum FightEvent: Sendable, Equatable {
     case attack(side: Int, slot: MoveSlot)
     case special(side: Int, name: String)
     case surge(side: Int, name: String)
+    /// A surge has landed, and is over.
+    case cinema(side: Int)
+    case cinemaEnded(side: Int)
+    /// A quick step closer, or back.
+    case step(side: Int, forward: Bool)
     case jump(side: Int)
     case land(side: Int)
     case hit(victim: Int, x: Double, y: Double, damage: Double, heavy: Bool, fromEcho: Bool, slot: MoveSlot)
@@ -196,6 +205,8 @@ public enum FightEvent: Sendable, Equatable {
     case denied(side: Int)
     case pickupAppeared(PickupKind)
     case pickup(side: Int, kind: PickupKind)
+    /// What was brought along comes out when it is needed most. The pickup itself follows.
+    case lunchBox(side: Int, kind: PickupKind)
     /// Hurt by the thistles of whoever they have just hit.
     case stung(side: Int, x: Double, y: Double, damage: Double)
     case knockedOut(side: Int)

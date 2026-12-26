@@ -25,6 +25,8 @@ public struct Move: Sendable, Equatable {
         case strike
         case shot, lob, boomerang, trap, wave, rain, pull
         case dash, rising, dive, warp, grab, flurry, spin, beam, counter, burst, buff
+        /// Only from the air: straight down with a jolt all round, or something thrown at the floor.
+        case slam, airShot
     }
 
     public var name: String
@@ -51,6 +53,10 @@ public struct Move: Sendable, Equatable {
     public var count: Int
     public var invulnerable: Int
     public var visual: Visual
+    /// Drags whoever it hits up to the attacker.
+    public var pulls = false
+    /// Leaves them reeling on their feet, once in a combo.
+    public var staggers = false
 
     public init(
         _ name: String, _ kind: Kind,
@@ -91,23 +97,24 @@ public struct Move: Sendable, Equatable {
 // MARK: Punches, kicks and the throw everyone has
 
 extension Move {
+    // How far and how high each of them really goes is in `Reach`: these are the least.
     static let light1 = Move(
-        "Jab", .strike, startup: 4, active: 3, recovery: 8, damage: 34,
+        "Jab", .strike, startup: 4, active: 4, recovery: 7, damage: 34,
         reach: 18, low: 48, high: 70, push: 1.2, hitstun: 15, blockstun: 10)
     static let light2 = Move(
-        "Cross", .strike, startup: 5, active: 3, recovery: 9, damage: 36,
+        "Cross", .strike, startup: 5, active: 4, recovery: 8, damage: 36,
         reach: 20, low: 46, high: 70, push: 1.4, hitstun: 16, blockstun: 10)
     static let light3 = Move(
         "Finisher", .strike, startup: 7, active: 4, recovery: 16, damage: 54,
         reach: 24, low: 28, high: 72, push: 3.6, hitstun: 22, blockstun: 12)
     static let heavy = Move(
-        "Heavy kick", .strike, startup: 11, active: 4, recovery: 18, damage: 96,
+        "Heavy kick", .strike, startup: 11, active: 5, recovery: 17, damage: 96,
         reach: 30, low: 34, high: 76, push: 4, hitstun: 22, blockstun: 15)
     static let crouchLight = Move(
-        "Low poke", .strike, startup: 4, active: 3, recovery: 9, damage: 28,
+        "Low poke", .strike, startup: 4, active: 4, recovery: 8, damage: 28,
         reach: 20, low: 2, high: 30, guardType: .low, push: 1, hitstun: 14, blockstun: 9)
     static let sweep = Move(
-        "Sweep", .strike, startup: 11, active: 4, recovery: 22, damage: 70,
+        "Sweep", .strike, startup: 11, active: 5, recovery: 21, damage: 70,
         reach: 32, low: 0, high: 18, guardType: .low, push: 2, launch: 3.2,
         hitstun: 20, blockstun: 14, knockdown: true)
     static let airLight = Move(
@@ -117,9 +124,69 @@ extension Move {
         "Flying kick", .strike, startup: 8, active: 12, recovery: 10, damage: 82,
         reach: 24, low: 0, high: 48, guardType: .high, push: 3, hitstun: 22, blockstun: 14)
     static let toss = Move(
-        "Throw", .grab, startup: 5, active: 3, recovery: 22, damage: 112,
-        reach: 14, low: 10, high: 70, guardType: .unblockable, push: 3.4, launch: 4.6,
+        "Throw", .grab, startup: 5, active: 4, recovery: 21, damage: 112,
+        reach: 24, low: 10, high: 70, guardType: .unblockable, push: 3.4, launch: 4.6,
         hitstun: 30, knockdown: true)
+}
+
+// MARK: Signature blows
+
+/// What a signature blow does to whoever it lands on.
+public enum Signature: Sendable, Equatable {
+    /// Up into the air, where more can follow.
+    case up
+    /// Down to the floor. Guarding low does not help.
+    case down
+    /// Across half the stage.
+    case away
+    /// Left standing and dizzy, for as long as it takes to hit them again.
+    case dizzy
+}
+
+extension Move {
+    /// The blow with the tool of the trade. It costs nothing and goes into specials like any other.
+    static func signature(_ name: String, _ effect: Signature, damage: Double? = nil, pulls: Bool = false) -> Move {
+        var move = Move(name, .strike, startup: 13, active: 5, recovery: 20, damage: 96, reach: 36, low: 20, high: 80, blockstun: 16)
+        switch effect {
+        case .up: (move.launch, move.push, move.hitstun) = (7.2, 1.2, 28)
+        case .down: (move.launch, move.push, move.hitstun, move.knockdown, move.guardType, move.damage) = (2.8, 1.6, 26, true, .high, 112)
+        case .away: (move.launch, move.push, move.hitstun, move.knockdown, move.damage) = (3.6, 6.4, 24, true, 104)
+        case .dizzy: (move.push, move.hitstun, move.staggers, move.damage) = (0.9, 36, true, 88)
+        }
+        move.pulls = pulls
+        if let damage { move.damage = damage }
+        return move
+    }
+
+    // SPECIAL in the air. Everybody has one of these.
+
+    /// Feet first and slanting down.
+    static func plunge(_ name: String, damage: Double = 74, speed: Double = 3.4) -> Move {
+        Move(name, .dive, startup: 7, active: 44, recovery: 11, damage: damage, reach: 26, low: -4, high: 46, guardType: .high,
+             push: 2.6, launch: 4.6, hitstun: 22, blockstun: 14, knockdown: true, speed: speed)
+    }
+
+    /// Hangs for a moment, then comes straight down so that the floor shakes.
+    static func slam(_ name: String, damage: Double = 88) -> Move {
+        Move(name, .slam, startup: 10, active: 44, recovery: 16, damage: damage, reach: 16, low: -4, high: 50, guardType: .high,
+             push: 3, launch: 4.8, hitstun: 24, blockstun: 16, knockdown: true, speed: 8.6)
+    }
+
+    /// Throws something at the floor in front.
+    static func airShot(_ name: String, _ visual: Visual, damage: Double = 62, speed: Double = 4) -> Move {
+        Move(name, .airShot, startup: 8, active: 2, recovery: 16, damage: damage, low: 14, high: 32, push: 2, launch: 3.2,
+             hitstun: 20, blockstun: 12, speed: speed, visual: visual)
+    }
+
+    /// What a surge does once it has really hit somebody, all of it together.
+    public var impact: Double {
+        switch kind {
+        case .flurry, .beam, .warp, .spin: damage * Double(count)
+        // Not everything that falls would have hit.
+        case .rain, .shot: damage * Double(count) * 0.85
+        default: damage
+        }
+    }
 }
 
 // MARK: Building special moves

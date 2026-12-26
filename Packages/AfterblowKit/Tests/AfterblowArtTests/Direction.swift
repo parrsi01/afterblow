@@ -28,7 +28,9 @@ private func play(
             default: false
             }
         }
-        #expect(bodies.count == 2)
+        // Nobody stands behind the picture of a cutscene.
+        let isCovered = match.cinema.map { Cutscene(match, $0).coversThem } ?? false
+        #expect(bodies.count == (isCovered ? 0 : 2))
         for body in bodies {
             let column = Double(view.width) / 2 + Double(body.x) - director.camera * ArtScale.density
             #expect(column > 0 && column < Double(view.width))
