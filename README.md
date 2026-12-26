@@ -32,17 +32,25 @@ the fight and lists what to show; SpriteKit only puts that list on screen. That 
 fights can be painted, filmed and tested on a Linux machine without a phone.
 
 **The computer plays by the player's rules.** It presses the same buttons and sees the same
-state. 15,200 matches of everybody against everybody take two minutes and show who is too
-strong: now 19 fighters win between 44% and 52%, and the boss 63%, as he should.
+state. 7,600 matches of everybody against everybody take two minutes and show who is too
+strong; another tool then looks for the health and the strength at which nobody is. Now all 20
+win between 44% and 55%.
 
 **Beginners are simulated too.** One hammers every button, one only knows LIGHT, one has
 understood the lessons, and all three are far worse than any computer player. In the first
-version of the story one of the first kind won chapter 5 in 8 tries out of 100. Now it is 72,
+version of the story one of the first kind won chapter 5 in 8 tries out of 100. Now it is 90,
 later rivals tire a little when somebody keeps losing, and the tests fail if the way in ever gets
-that steep again.
+that steep again. They also found the opposite: once close hits landed, tapping LIGHT alone beat
+the hard computer in 7 fights out of 10. Now it notices, guards and hits back.
+
+**A blow that looks like a hit is one.** Close fights felt unfair, so a test compared the
+drawings with the rules: 39% of the blows that visibly touched somebody did not count. Now a
+script measures how far every drawn fist, foot and rolling pin goes, and the hit boxes come from
+that. The test plays all 400 pairings at every distance and fails if a blow that touches misses,
+or if thin air hits.
 
 **3D models become pixel art.** Fighters and stages are modeled by Python scripts in Blender,
-rendered in about 3,800 poses and turned into pixel drawings with outlines and a small
+rendered in about 4,200 poses and turned into pixel drawings with outlines and a small
 palette. Eight color sets are computed from two palettes in a fraction of a millisecond, so
 new clothes cost no download.
 
@@ -50,9 +58,10 @@ new clothes cost no download.
 
 **Purchases that can be tested.** StoreKit 2 sits behind a small protocol with a pretend store
 next to it. Ownership is read from the store and never saved, and the tests go through
-pending, canceled, offline, refunded and unverified purchases. Everything sold is something
-to wear; nothing sold changes a fight. Ads that only the player can start are built the same
-way, with a pretend network; no real one is connected.
+pending, canceled, offline, refunded and unverified purchases. What helps in a fight helps only
+against the computer: the daily fight and two people on one phone never hear about it. Ads that
+only the player can start are built the same way, with a pretend network; no real one is
+connected.
 
 **Sound without sound files.** Every effect and all three pieces of music are computed from
 simple waves when the game starts. A test mixes whole fights the way the phone does and fails
@@ -79,25 +88,29 @@ flowchart TD
 
 | Folder | Holds | Lines |
 |---|---|---|
-| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 6,500 |
-| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 8,600 |
-| `Packages/AfterblowKit/Tests/` | 161 tests, and tools that film and draw fights | 3,400 |
-| `AfterblowUITests/` | 20 tests that play the game on a simulator and take pictures | 640 |
-| `Website/` | The game's website: HTML, CSS, and the scripts that publish it | 530 |
-| `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 8,500 |
+| `Afterblow/` | The app: SwiftUI screens, SpriteKit scene, controls, services | 7,000 |
+| `Packages/AfterblowKit/Sources/` | Engine, art, data, store and sound, without UIKit | 10,500 |
+| `Packages/AfterblowKit/Tests/` | 170 tests, and tools that film and draw fights | 3,700 |
+| `AfterblowUITests/` | 26 tests that play the game on a simulator and take pictures | 800 |
+| `Website/` | The game's website: HTML, CSS, and the scripts that publish it | 600 |
+| `Tools/Blender/` | Models, poses, scenes, and the way from there to pixel art (Python, C) | 9,500 |
 | `Config/`, `docs/` | Build settings, StoreKit test file; what the game wants to be, purchases, store page | |
 
 ## What is in the game
 
-- **20 fighters** with their own speed, reach, two specials and a surge move
+- **20 fighters,** each with a big swing of their own (a mailbag, a rolling pin, a tuna), three
+  specials, and a surge that gets a cutscene when it lands
+- **Combos** on the ground and in the air: LIGHT three times and HEAVY, a launcher and a jump after
+  it, a special out of every hit and the surge out of every special
 - **Story** with 16 chapters, **Freestyle** with your own rules, and training
 - **Two players on one iPhone:** it lies flat between them, and each half of the screen faces
-  one of them, with a stick and buttons of its own
+  one of them, with a pad and buttons of its own
 - **The Long Night:** one bar of health against everybody, with a gift after every win
 - **Daily Bout:** the same fight for everyone, one new each day
 - **Twelve power-ups,** from a warm bun that heals until somebody hits you to a cat that trips
   your rival, and one that calls your rival's last three seconds instead of yours
-- **Six stages** that move, eight color sets and eight kinds of afterblow
+- **Six stages** that move, eight color sets and nine kinds of afterblow
+- **A locker** with six perks to earn, for fights against the computer
 
 ![The six stages](docs/images/stages.png)
 
@@ -114,8 +127,10 @@ your bundle identifier and team. Without a simulator the game also runs on a Mac
 
 | Action | Touch | Keyboard | Game controller |
 |---|---|---|---|
-| Walk, jump, crouch | Stick under the left thumb | Arrows or WASD | Left stick or cross |
+| Walk, jump, crouch | Pad under the left thumb; it stays put, or follows the thumb if you like | Arrows or WASD | Left stick or cross |
+| Quick step | Twice in one direction | Twice in one direction | Twice in one direction |
 | Light, heavy | LIGHT, HEAVY | J, K | X, Y |
+| The fighter's own big swing | Toward them + HEAVY, or HEAVY at the end of a combo | K | Y |
 | Special (hold down for the second one) | SPECIAL | L | A |
 | Guard (add down against low attacks) | GUARD | H or Space | Left shoulder or trigger |
 | Throw | GUARD + LIGHT | H + J | Left shoulder + X |
@@ -129,10 +144,12 @@ Outside of a fight, A does what the golden button does and B goes back.
 | Command | Runs |
 |---|---|
 | `make test` | Rules, data, store, sound and art, in seconds and without a simulator. Also on Linux |
-| `make test-ui` | The tests that play the game: every menu, whole fights, buying in Xcode's test store |
+| `make test-ui` | The tests that play the game: every menu, whole fights, a cutscene, buying in Xcode's test store |
 | `make balance` | Everybody against everybody, played by the computer |
 
-In Xcode, Product > Test does the first two, and GitHub runs the first on every pull request.
+In Xcode, Product > Test does the first two. GitHub does both on every pull request, the second
+one on a simulated iPhone; the pictures it takes of every screen are on the branch
+[`pictures`](https://github.com/parrsi01/afterblow/tree/pictures).
 [`HANDOFF.md`](HANDOFF.md) says what was last run and what is still open;
 [`AGENTS.md`](AGENTS.md) has the rules for changing things.
 

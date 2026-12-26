@@ -32,6 +32,17 @@ struct DifficultyTests {
         #expect(share(.masher, tries: 24) { .freestyle(Freestyle(), unlocked: FighterID.allCases.filter { $0 != .warden }, seed: $0) } >= 0.7)
     }
 
+    /// Enough for the first fights, and never the best way to play.
+    @Test func oneButtonIsNotEnoughForLong() {
+        func share(_ kind: Beginner.Kind, _ skill: Skill) -> Double {
+            var choice = Freestyle()
+            choice.skill = skill
+            return AfterblowDataTests.share(kind, tries: 40) { .freestyle(choice, unlocked: FighterID.allCases.filter { $0 != .warden }, seed: $0) }
+        }
+        #expect(share(.tapper, .normal) < share(.masher, .normal))
+        #expect(share(.tapper, .hard) <= 0.15)
+    }
+
     @Test func rivalsTireOnlyWhereTheyShould() {
         for difficulty in [StoryDifficulty.relaxed, .standard] {
             #expect(difficulty.vigor(0.8, losses: 1) < difficulty.vigor(0.8, losses: 0))
@@ -91,6 +102,15 @@ struct AdviceTests {
         #expect(notes.guarded > 0 && notes.thrown + notes.underGuard > 0)
         let words = notes.advice(for: .juno)
         #expect(words.contains("thrown") || words.contains("under your guard"), "\(words) \(notes)")
+    }
+
+    @Test func whoeverOnlyJabsIsFoundOut() {
+        let notes = notes { tick, match in
+            let toward: Buttons = match.fighters[1].x > match.fighters[0].x ? .right : .left
+            return tick % 14 < 3 ? [toward, .light] : tick % 90 == 0 ? .echo : toward
+        }
+        #expect(notes.jabs == notes.swings && notes.swings >= 12)
+        #expect(notes.advice(for: .juno).contains("LIGHT and nothing else"), "\(notes)")
     }
 
     @Test func everyWordOfAdviceFitsIntoTwoLines() {

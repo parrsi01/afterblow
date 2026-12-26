@@ -32,7 +32,7 @@ struct LockerScreen: View {
                 .padding(.vertical, 8)
             }
         }
-        .onAppear { shown = model.bag.first ?? Perk.allCases.first(where: model.owns) ?? .mouthguard }
+        .onAppear { shown = model.bag.first ?? Perk.allCases.first(where: model.owns) ?? .sweater }
     }
 
     // MARK: The bag

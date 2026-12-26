@@ -1,13 +1,40 @@
 # Hand-off
 
-State on 26 December 2026, version 0.1.0 (1). Read `AGENTS.md` before changing things.
+State on 26 December 2026, version 1.0.0 (1). The version number stays at 1.0.0 until the owner
+says otherwise. Read `AGENTS.md` before changing things.
 
 ## Done
 
 Everything listed in `README.md` exists in code. Latest pass:
 
+- **Close hits land.** 39% of the ground blows whose drawing touched somebody counted as misses,
+  69% for the light punch. The hit boxes now come from the drawings (`Tools/Blender/reach.py`,
+  `Reach.swift`), a blow steps in when it would fall short by a little, turns round if the rival
+  has slipped past, and goes low by itself against somebody who ducks under it.
+- **The pad stays put.** Settings > D-pad > Floating brings back the one that comes to the thumb.
+- **A signature blow for everybody.** Toward + HEAVY, with the tool of their trade. Some launch, some
+  leave the rival dizzy, some come from above, some reach far. Each has its own effect and sound.
+- **Combos.** LIGHT three times and HEAVY; HEAVY twice; low LIGHT into another or a sweep; LIGHT, HEAVY,
+  SPECIAL in the air; UP after a launcher. Any hit goes over into a special, a special into the surge.
+  Everybody has a special in the air, and a double tap is a quick step.
+- **Cutscenes.** A surge that gets through has the screen to itself for two and a half seconds: a
+  picture and a line, four blows, the big one. Settings > Cutscenes off keeps the last part only.
+- **The locker,** with six perks to earn and room for one, and **a new shop** (`docs/IN_APP_PURCHASES.md`):
+  ten products instead of six. Gym Bag, Lunch Box and Night Kit help against the computer; the
+  others are looks, and each color set has sparks of its own.
+- **The computer notices jabbers.** Now that the light punch lands, somebody who only taps LIGHT won 7
+  of 10 fights on Hard. After five in a row the computer guards and hits back (`Pilot.expectsJabs`),
+  and the advice after a defeat says so.
+- **Long shadows** on the floor, lighter at night.
+- **Names and ideas looked up** on 26 December: a mouthguard that gives health is in a boxing game, so
+  ours is a sweater. Nobody was found with a lunch box that opens by itself, or a cast that fights
+  with what they work with in this way. Super moves with a cutscene and a push toward the rival for a
+  special blow are as old as the genre.
+
+Before that:
+
 - **Two players on one iPhone.** Freestyle > Mode > 2 players. The phone lies between them, each
-  end shows the same fight upright, with a stick and buttons of its own. No records, no health
+  end shows the same fight upright, with a pad and buttons of its own. No records, no health
   help, its own running score. `Seat` in `FightInput.swift`; try it with `-duel -bout juno,rook,fair`.
 - **Six more power-ups,** twelve now: Warm Bun, Spring Heels, Thistle Coat, Slow Hour, Borrowed
   Time (the next afterblow is made of the rival's last three seconds) and the Mill Cat, which
@@ -24,8 +51,7 @@ Everything listed in `README.md` exists in code. Latest pass:
 - **Easier for beginners.** Weaker rivals in the first chapters and after defeats, tips that fit
   the defeat, shorter lessons. `Beginners.swift` measures it, `DifficultyTests.swift` guards it.
 - **The thirteen bugs** listed here on 24 December are fixed.
-- **In-app purchases.** Six one-time products at $0.99 (`docs/IN_APP_PURCHASES.md`): four color sets,
-  the echo styles, and Premium with everything. A shop with a fitting room, a wardrobe for
+- **In-app purchases.** One-time products at $0.99, a shop with a fitting room, a wardrobe for
   every fighter, restore, codes, and purchases started in the App Store. On in debug builds,
   off in release builds until the products exist in App Store Connect.
 - **Ads the player asks for, switched off.** "Watch an ad: once more" when a Long Night ends, and
@@ -35,7 +61,8 @@ Everything listed in `README.md` exists in code. Latest pass:
   story, clockwork and meadow echoes for echo hits and daily days.
 - **The Long Night:** one bar of health against everybody, a gift after every win, the Warden
   every tenth bout.
-- **Balance.** Health values adjusted: 19 fighters now win 44 to 52% on Hard (first version: 40 to 60%).
+- **Balance.** All 20 win 44 to 55% on Hard (first version: 40 to 60%). `Tuning.swift` looks for the
+  health and the strength at which nobody stands out: `AFTERBLOW_TUNE=9 SEEDS=14 ... --filter tuneRoster`.
 - **For the store:** texts and answers in `docs/APP_STORE.md`, `PRIVACY.md`, links to both
   addresses in the settings.
 - **Questions** ("Give up", "Erase progress") go through `AppModel.question`: SwiftUI showed
@@ -68,8 +95,8 @@ Everything listed in `README.md` exists in code. Latest pass:
 - Daily Bout > Share > Save Image. The text iOS wants for it (`NSPhotoLibraryAddUsageDescription`)
   was missing until 24 December; without it iOS may end the app. Try it on a simulator or an iPhone.
 - Nothing has run on a real iPhone. Frame rate, heat, memory in long sessions, haptics
-  and the feel of the stick need one. Above all two players: does the glass of a real phone
-  follow both sticks and four buttons at once, and do two people have room for their thumbs?
+  and the feel of the pad need one. Above all two players: does the glass of a real phone
+  follow both pads and four buttons at once, and do two people have room for their thumbs?
 - Nobody has judged the sound.
 - iOS 15 and 16: use `-olderSystem` on a current system; an old iPhone is the real test.
 
@@ -91,7 +118,7 @@ None that anybody has written down.
 |---|---|
 | Apple's agreements, on developer.apple.com and in App Store Connect. Both sites stay locked while a new version waits | Everything below |
 | Team and bundle identifier in `Config/Local.xcconfig` | Running on an iPhone, TestFlight |
-| App Store Connect: the app, the Paid Apps Agreement, the six products | `AFTERBLOW_PURCHASES_Release = YES` |
+| App Store Connect: the app, the Paid Apps Agreement, the ten products | `AFTERBLOW_PURCHASES_Release = YES` |
 | Game Center capability and leaderboard `afterblow.daily` | Turning it on |
 | An account with an ad network, if there are to be ads | `docs/ADS.md` |
 | A trademark check of the name | Anything public |

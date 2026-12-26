@@ -16,12 +16,15 @@ struct Fight {
     private var pilots: [Pilot]
     private var keys: Keys?
 
-    init(_ first: FighterID, _ second: FighterID, seed: UInt64, weather: StageArt.Weather, start: MatchSetup.Start? = nil, keys: Keys? = nil) {
+    init(
+        _ first: FighterID, _ second: FighterID, seed: UInt64, weather: StageArt.Weather, sun: Double = 1, start: MatchSetup.Start? = nil,
+        keys: Keys? = nil
+    ) {
         var setup = MatchSetup(first: first, second: second, seed: seed)
         if let start { setup.firstStart = start }
         if keys != nil { setup.powerUps = false }
         match = Match(setup: setup)
-        director = Director(looks: looks(first, second), weather: weather)
+        director = Director(looks: looks(first, second), weather: weather, sun: sun)
         pilots = [Pilot(skill: .hard, seed: seed), Pilot(skill: .hard, seed: seed &+ 99)]
         self.keys = keys
     }
@@ -118,7 +121,8 @@ func filmAFight() throws {
     let keys = try settings["KEYS"].map { Keys(try String(contentsOf: URL(fileURLWithPath: $0), encoding: .utf8)) }
     let start = settings["CHARGE"] == nil && settings["SURGE"] == nil ? nil
         : MatchSetup.Start(health: 1, surge: Double(number("SURGE", 0)), charge: Double(number("CHARGE", 0)))
-    var fight = Fight(who[0], who[1], seed: UInt64(number("SEED", 3)), weather: painter.weather, start: start, keys: keys)
+    var fight = Fight(who[0], who[1], seed: UInt64(number("SEED", 3)), weather: painter.weather, sun: painter.sun, start: start,
+        keys: keys)
     let from = number("FROM", 0), every = number("EVERY", 1)
     for tick in 0..<(from + number("TICKS", 600)) {
         fight.step(view: reel.view)
@@ -176,7 +180,7 @@ func filmANight() throws {
             if match.phase == .fighting { ticks = match.tick }
         }
         var painter = Painter(stage: night.stage, width: reel.view.width, height: reel.view.height)
-        var director = Director(looks: [Look(), Look(echo: .rose)], weather: painter.weather), again = Match(setup: night.setup)
+        var director = Director(looks: [Look(), Look(echo: .rose)], weather: painter.weather, sun: painter.sun), again = Match(setup: night.setup)
         players = pilots()
         while again.tick < ticks + after {
             again.step([players[0].input(side: 0, match: again), players[1].input(side: 1, match: again)])

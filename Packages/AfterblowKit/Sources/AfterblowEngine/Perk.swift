@@ -1,11 +1,11 @@
 /// Something to carry in the gym bag. It helps in fights against the computer, a little; the Daily
 /// Bout and fights between two people are the same for everybody, so nobody carries anything there.
 public enum Perk: String, Codable, Sendable, Hashable, CaseIterable {
-    case mouthguard, tape, laces, stopwatch, sauce, pockets
+    case sweater, tape, laces, stopwatch, sauce, pockets
 
     public var title: String {
         switch self {
-        case .mouthguard: "Mouthguard"
+        case .sweater: "Thick Sweater"
         case .tape: "Knuckle Tape"
         case .laces: "New Laces"
         case .stopwatch: "Stopwatch"
@@ -16,7 +16,7 @@ public enum Perk: String, Codable, Sendable, Hashable, CaseIterable {
 
     public var note: String {
         switch self {
-        case .mouthguard: "12% more health."
+        case .sweater: "12% more health."
         case .tape: "Your blows do 8% more damage."
         case .laces: "You walk and step 12% faster."
         case .stopwatch: "Your afterblow is ready a third sooner."

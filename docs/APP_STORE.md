@@ -19,7 +19,8 @@ their own page: `IN_APP_PURCHASES.md`.
 
 > The game records your last 3 seconds. Tap AGAIN and a copy of you does them once more, punches included, while you keep fighting. That's your afterblow. Hit somebody, jump over them, tap AGAIN: now they are between the two of you.
 >
-> • 20 fighters, among them a baker, a firefighter, a ferry captain and a delivery robot. Each has two specials and a super
+> • 20 fighters, among them a baker, a firefighter, a ferry captain and a delivery robot. Each has a big swing of their own, three specials, and a super with its own cutscene
+> • Combos on the ground and in the air, each of them three or four taps long
 > • Two players on one iPhone: put it flat between you and each of you gets one end
 > • Story with 16 chapters, which also teach you the game
 > • Freestyle: any two fighters, any stage, your rules
@@ -28,7 +29,7 @@ their own page: `IN_APP_PURCHASES.md`.
 > • 12 power-ups, from a warm bun to a cat that trips people
 > • Works offline, needs no account, and never shows an ad you did not ask for
 >
-> The whole game is free. The shop sells new looks for your fighters and your afterblow. You pay once, and nothing in it makes a fighter stronger.
+> The whole game is free. The shop has new looks, and three things that help you against the computer. You pay once for each and keep it. You can earn every perk by playing, too, and the Daily Bout and two players are the same for everybody.
 
 **What's New:** `First version.`
 
@@ -56,12 +57,13 @@ read on 24 December 2026).
 
 **Notes for review:** "Afterblow is a fighting game for one player, or for two on the same
 device (Freestyle > Mode > 2 players: put the iPhone flat between you). It needs no account and
-works offline; only the shop talks to the App Store. It is played in landscape with a stick
+works offline; only the shop talks to the App Store. It is played in landscape with a pad
 on the left and buttons on the right, or with a game controller, and chapter 1 of the story
 teaches the controls. The AGAIN button lets a ghost repeat the player's last three seconds.
-There are six in-app purchases, all non-consumable and cosmetic: Afterblow Premium, Midnight
-Colors, Ink Colors, Candy Colors, Phosphor Colors and Afterblow Styles. They are under Shop on
-the title screen;
+There are ten in-app purchases, all non-consumable. Three help in fights against the computer:
+Gym Bag and Lunch Box (used in the Locker, on the title screen) and Night Kit (used in the Long
+Night). Seven are cosmetic: Supporter Pack, Ember and Prism, Static and Void, Midnight Colors, Ink
+Colors, Candy Colors and Phosphor Colors. All are under Shop on the title screen;
 Restore purchases is at the top right of the shop and in Settings. The 20th fighter, the
 Warden, joins after chapter 16. The game asks for one permission: to add a picture to
 Photos, when the player shares a Daily Bout and chooses Save Image."
@@ -92,17 +94,17 @@ carry an alpha channel, which App Store Connect refuses.
 
 - [ ] Apple Developer Program membership
 - [ ] The name checked as a trademark, and the app created in App Store Connect
-- [ ] Bundle identifier and team in `Config/Local.xcconfig`; `MARKETING_VERSION` 1.0.0 (Apple
-      takes no betas)
+- [ ] Bundle identifier and team in `Config/Local.xcconfig`. The version is 1.0.0 and stays there
+      until the owner says otherwise; every upload needs a new `CURRENT_PROJECT_VERSION`
 - [ ] Built with Xcode 27: from April 2027 Apple only takes apps built with the iOS 27 SDK or later
 - [ ] Played on a real iPhone: controls, heat, frame rate, sound
 - [ ] On that iPhone, a Daily Bout shared with Save Image: iOS asks, the picture is in Photos
 - [ ] Every screen looked at on an iPad, where iPhone apps run too
 - [ ] A TestFlight round with a few people
-- [ ] Paid Apps Agreement, bank, tax; the six products
+- [ ] Paid Apps Agreement, bank, tax; the ten products
 - [ ] `AFTERBLOW_PURCHASES_Release = YES`. Without it there is no shop, and the description and
       the notes for review promise one
-- [ ] All six products show a price in the TestFlight build, and are submitted with the version
+- [ ] All ten products show a price in the TestFlight build, and are submitted with the version
 - [ ] EU trader status declared
 - [ ] Availability: without China mainland and Vietnam, where a game needs a license first
 - [ ] Privacy and support addresses open in a browser that is signed in nowhere, and the

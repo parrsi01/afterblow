@@ -124,7 +124,7 @@ extension Perk {
     /// All of them can be earned. The gym bag only saves the way there.
     public var origin: Origin {
         switch self {
-        case .mouthguard: .victories(5)
+        case .sweater: .victories(5)
         case .tape: .knockouts(25)
         case .laces: .combo(8)
         case .stopwatch: .echoHits(40)

@@ -1,7 +1,7 @@
 # Two kinds of tests on every pull request: rules, data, store, sound and art on Linux, and the
 # tests that play the game on a simulated iPhone. The second kind also takes pictures of every
-# screen; they hang on the run for a week, because a test notices a missing button but not an
-# ugly one.
+# screen, because a test notices a missing button but not an ugly one. They hang on the run for a
+# week, and smaller ones of the latest run are on the branch `pictures`.
 name: Tests
 
 on:
@@ -44,10 +44,38 @@ jobs:
           device=$(Scripts/simulator.sh)
           xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
             -destination "id=$device" -retry-tests-on-failure $(Scripts/shard.sh ${{ matrix.part }} 4) test \
-            | grep --line-buffered -E "^Test (Case|Suite)|error:|warning:|\*\* TEST"
+            | grep --line-buffered -E "^Test (Case|Suite)|\.swift:[0-9]+:|\*\* TEST"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pictures-${{ matrix.part }}
           path: Screenshots
           retention-days: 7
+
+  pictures:
+    name: Keep the pictures
+    needs: play
+    # Somebody else's copy of the project may not write here.
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Put smaller ones on a branch of their own
+        run: |
+          command -v convert > /dev/null || { sudo apt-get update -q && sudo apt-get install -yq imagemagick; }
+          gh run download ${{ github.run_id }} --repo ${{ github.repository }} --pattern 'pictures-*' --dir all
+          mkdir small
+          find all -name '*.png' | while read -r file; do
+            convert "$file" -resize 50% -quality 74 "small/$(basename "$file" .png).jpg" < /dev/null
+          done
+          cd small
+          git init -q -b pictures
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Every screen, as the tests saw it at ${{ github.event.pull_request.head.sha }}"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" pictures

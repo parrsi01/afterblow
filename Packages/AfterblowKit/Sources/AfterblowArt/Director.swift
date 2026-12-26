@@ -20,6 +20,8 @@ public struct Prop: Sendable, Equatable {
         case dizzy(frame: Int)
         case pickup(PickupKind, frame: Int)
         case shadow(width: Int)
+        /// The long one, leaning away from the light, of somebody who looks this way.
+        case cast(FighterID, PoseKey, mirrored: Bool)
         case mote(StageArt.Weather, shape: Int)
         /// A cutscene: the picture, measured from the middle of its lower edge, the band behind it
         /// and what they shout.
@@ -53,6 +55,8 @@ public struct Director: Sendable {
         didSet { if reducedMotion != oldValue { motes = [] } }
     }
     public let weather: StageArt.Weather
+    /// How strong the light is that throws shadows, from 0 to 1.
+    public let sun: Double
 
     /// Units the view has moved along the arena.
     public private(set) var camera = 0.0
@@ -124,9 +128,10 @@ public struct Director: Sendable {
     /// The size of the screen in pixels, and how high above its lower edge the floor is.
     private var frame = (width: 852, height: 393, floor: 67)
 
-    public init(looks: [Look], weather: StageArt.Weather) {
+    public init(looks: [Look], weather: StageArt.Weather, sun: Double = 1) {
         precondition(looks.count == 2)
         self.weather = weather
+        self.sun = sun
         self.looks = looks
         dice = Dice(seed: 77)
     }
@@ -483,6 +488,11 @@ public struct Director: Sendable {
                 column += (stageTick % 2 == 0 ? 1 : -1) * (6 - cutscene.late / 3)
             }
 
+            // Whoever is in the air is further away from their long shadow.
+            let up = Double(pixels(y))
+            props.append(Prop(
+                picture: .cast(spec.id, key, mirrored: facing < 0), x: column + Int(up * EffectArt.castLean), y: Int(up * EffectArt.castFlat),
+                alpha: sun * max(0.4, 1 - y / 200), z: 0.8))
             let small = max(0.45, 1 - y / 160)
             props.append(Prop(picture: .shadow(width: Int(66 * small * spec.width / 24) / 4 * 4), x: pixels(x), y: -1, z: 1))
             for (age, alpha) in [(3, 0.50), (6, 0.32), (9, 0.18)] where !reducedMotion && traces[side].count > age {

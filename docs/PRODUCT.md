@@ -19,15 +19,20 @@ hit back.
 | | |
 |---|---|
 | The afterblow | A ghost repeats what you just did, blows included. Everything else supports this idea. The code calls it an echo |
+| A blow of one's own | Toward + HEAVY: every fighter swings the tool of their trade. Rows of blows end in it |
+| Cutscenes | A surge that gets through has the screen to itself for two and a half seconds |
 | Story | 16 chapters that teach the game and end it |
 | Freestyle | Any two fighters, any stage, your rules, training, and two people on one phone |
 | Power-ups | Twelve. The best ones play with time, like the idea itself |
 | Long Night, Daily Bout | Reasons to come back tomorrow |
-| Wardrobe | Earned with wins, or bought once |
+| Wardrobe, locker | Looks and perks: earned by playing, or bought once |
 
 ## What it will not do
 
-- Sell strength. What is sold is worn, and the whole game is free without it.
+- Sell an advantage over other people. What is sold is a look, or a little help against the
+  computer. The Daily Bout and two players on one phone are the same for everybody.
+- Hold anything back from people who do not pay: the whole game is free, and every perk can be
+  earned.
 - Show an ad nobody asked for, sell a subscription, coins or anything random.
 - Need an account, a server or a connection.
 - Copy anybody else's characters, stages, moves or lettering. Before a new mode, power-up or name
@@ -47,5 +52,8 @@ prints their table; `DifficultyTests.swift` fails when a share of wins falls bel
 | Hammers every button | Freestyle on Easy | 7 of 10 |
 | Has understood the lessons | Chapter 16 on Relaxed | 7 of 10 |
 | Has understood the lessons | Chapter 16 on Standard, after six defeats | 4 of 10 |
+
+Taps on LIGHT alone win hardly anything on Hard (3 of 20 at the most): the computer notices when
+somebody does nothing else.
 
 Tough never gets easier: there the rivals keep their full strength.

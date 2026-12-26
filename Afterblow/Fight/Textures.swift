@@ -53,7 +53,7 @@ final class Textures {
 
     private var cast: [Role: Cast] = [:]
     private var props: [Prop.Picture: Cel] = [:]
-    /// The echoes among them, oldest first.
+    /// The echoes and long shadows among them, oldest first.
     private var ghosts: [Prop.Picture] = []
     private var pieces: [Piece: SKTexture] = [:]
     private var set: Stage?
@@ -72,14 +72,16 @@ final class Textures {
         if let found = props[picture] { return found }
         let cel = make(picture)
         props[picture] = cel
-        if case .ghost = picture {
-            // An echo that shimmers has several pictures for every drawing. In a long training
-            // session that would add up, so only the latest ones are kept.
+        switch picture {
+        case .ghost, .cast:
+            // An echo that shimmers has several pictures for every drawing, and there is a shadow for
+            // each. In a long training session that would add up, so only the latest ones are kept.
             ghosts.append(picture)
-            if ghosts.count > 240 {
+            if ghosts.count > 320 {
                 for old in ghosts.prefix(80) { props[old] = nil }
                 ghosts.removeFirst(80)
             }
+        default: break
         }
         return cel
     }
@@ -102,6 +104,11 @@ final class Textures {
             let image = EffectArt.image(for: picture) { _, _, _ in drawn.image }
             return Cel(texture: image.texture, anchor: Self.anchor(drawn.left, drawn.top, image.width, image.height),
                        size: CGSize(width: image.width, height: image.height))
+        case .cast(let id, let key, let mirrored):
+            let sheet = cast.first { $0.key.id == id }?.value.sheet ?? FighterArt.sheet(id)
+            let shade = EffectArt.cast(sheet.image(key, colors: .first), mirrored: mirrored)
+            return Cel(texture: shade.image.texture, anchor: Self.anchor(shade.left, shade.top, shade.image.width, shade.image.height),
+                       size: CGSize(width: shade.image.width, height: shade.image.height))
         default:
             let image = EffectArt.image(for: picture) { _, _, _ in PixelImage(width: 1, height: 1) }
             let isBeam = if case .beam = picture { true } else { false }
@@ -197,7 +204,7 @@ final class Textures {
             switch picture {
             case .sprite(let id, _, let colors), .flash(let id, _, let colors), .trace(let id, _, let colors),
                  .ghost(let id, _, let colors, _, _), .cut(let id, let colors): roles.contains(Role(id: id, colors: colors))
-            case .flourish(let id, _, _): roles.contains { $0.id == id }
+            case .flourish(let id, _, _), .cast(let id, _, _): roles.contains { $0.id == id }
             case .band, .shout: false
             default: true
             }

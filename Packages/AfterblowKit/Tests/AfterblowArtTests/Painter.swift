@@ -19,6 +19,7 @@ struct Painter {
     }
 
     var weather: StageArt.Weather { scene.plan.weather }
+    var sun: Double { scene.sun }
 
     private mutating func sheet(_ id: FighterID) -> FighterSheet {
         if let found = sheets[id] { return found }
@@ -36,6 +37,8 @@ struct Painter {
             made = sheet(id).image(key, colors: colors)
             let drawn = made.image
             made.image = EffectArt.image(for: picture) { _, _, _ in drawn }
+        case .cast(let id, let key, let mirrored):
+            made = EffectArt.cast(sheet(id).image(key, colors: .first), mirrored: mirrored)
         default:
             let image = EffectArt.image(for: picture) { _, _, _ in PixelImage(width: 1, height: 1) }
             let isBeam = if case .beam = picture { true } else { false }

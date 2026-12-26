@@ -5,8 +5,8 @@ gets something for it:
 
 | Button | Where | What it brings | How often |
 |---|---|---|---|
-| Watch an ad: once more | When a Long Night ends | The last bout again: same rival, same health, same gifts | Once a night |
-| Wear it today | In the shop, below Buy | That product to wear until midnight | One thing a day; not Premium |
+| Watch an ad: once more | When a Long Night ends | The last bout again: same rival, same health, same gifts | Once a night. Whoever owns the Night Kit gets it without an ad |
+| Try it today, Wear it today | In the shop, below Buy | That product until midnight | One thing a day; not the Supporter Pack |
 
 The button says that it is an ad and what it brings. It is only there while an ad is ready,
 and nobody misses anything without it. There are no ads before, during or after fights.

@@ -71,7 +71,7 @@ func previewStages() throws {
     for (index, id) in stages.enumerated() {
         var painter = Painter(stage: id)
         var match = Match(setup: MatchSetup(first: .juno, second: .bram, seed: 3))
-        var director = Director(looks: looks(.juno, .bram), weather: painter.weather)
+        var director = Director(looks: looks(.juno, .bram), weather: painter.weather, sun: painter.sun)
         for _ in 0..<160 {
             match.step([[], []])
             director.advance(match, view: (852, 393))
@@ -138,7 +138,7 @@ func previewCutscenes() throws {
     for (row, id) in who.enumerated() {
         var painter = Painter(stage: stages[row % stages.count])
         let rival = FighterID.allCases[(row * 7 + 3) % 20]
-        guard let (first, before) = surge(of: id, on: rival, length: length, weather: painter.weather) else { continue }
+        guard let (first, before) = surge(of: id, on: rival, length: length, weather: painter.weather, sun: painter.sun) else { continue }
         var match = first, director = before
         var sheet = PixelImage(width: 856 * min(times.count, 5), height: 397 * ((times.count + 4) / 5))
         var shown = 0
@@ -155,13 +155,15 @@ func previewCutscenes() throws {
 }
 
 /// A fight at the moment a surge gets through.
-func surge(of id: FighterID, on rival: FighterID, length: Cinema.Length = .full, weather: StageArt.Weather = .clear) -> (Match, Director)? {
+func surge(
+    of id: FighterID, on rival: FighterID, length: Cinema.Length = .full, weather: StageArt.Weather = .clear, sun: Double = 1
+) -> (Match, Director)? {
     for gap in [14.0, 60, 100] {
         var setup = MatchSetup(first: id, second: rival, powerUps: false, seed: 5)
         setup.cutscenes = length
         setup.firstStart.surge = 100
         var match = Match(setup: setup)
-        var director = Director(looks: looks(id, rival), weather: weather)
+        var director = Director(looks: looks(id, rival), weather: weather, sun: sun)
         func step(_ buttons: Buttons) {
             match.step([buttons, []])
             director.advance(match, view: (852, 393))
@@ -202,7 +204,7 @@ func previewFights() throws {
     var sheet = PixelImage(width: 852 * 2 + 4, height: (bouts + 1) / 2 * 397, fill: Tint(0x000000))
     for number in 0..<bouts {
         var painter = Painter(stage: stages[number % stages.count])
-        var fight = Fight(who[number * 2], who[number * 2 + 1], seed: UInt64(number * 3 + 3), weather: painter.weather)
+        var fight = Fight(who[number * 2], who[number * 2 + 1], seed: UInt64(number * 3 + 3), weather: painter.weather, sun: painter.sun)
         var best = (score: 0, director: fight.director, match: fight.match)
         for _ in 0..<5400 where fight.match.phase != .matchOver {
             fight.step()

@@ -32,17 +32,32 @@ def prism(m, fr, points, front, back, mat, side=None):
              out if np.dot(out, mid) > 0 else -out)
 
 
-def mouthguard(m):
-    fr = facing(-0.18).rolled(0.62).moved(0, 0, 1)
-    gum, light, tooth = Mat(0xF0405E, rough=0.25, spec=0.9), Mat(0xFF8AA0, rough=0.25, spec=0.9), Mat(0xFFFFFF, rough=0.2, spec=0.9)
-    arc = [(15.5 * math.cos(a), 19 * math.sin(a) - 8) for a in np.linspace(-0.12, PI + 0.12, 21)]
-    m.tube([fr.at(x, y, 0) for x, y in arc], 6.0, gum, sides=16, flat=0.55, up=fr.u)
-    for wide in (0.74, 1.24):
-        m.tube([fr.at(x * wide, (y + 8) * wide - 8, 4.0) for x, y in arc], 1.7, light, sides=10)
-    for a in np.linspace(0.10, PI - 0.10, 9):
-        x, y = 15.5 * math.cos(a), 19 * math.sin(a) - 8
-        across = unit(fr.f * -15.5 * math.sin(a) + fr.r * 19 * math.cos(a))
-        m.box(fr.at(x, y, 4.0), (2.5, 2.7, 1.9), tooth, Frame(vec(0, 0, 0), across, unit(np.cross(fr.u, across)), fr.u), round=1.2)
+def sweater(m):
+    fr = facing(-0.14, 0.0).moved(0, 0, -1.5)
+    wool, rib, cream, zig = Mat(0xE0452E, rough=0.95), Mat(0xA82A24, rough=0.95), Mat(0xFFF0D0, rough=0.95), Mat(0x2C9C8E, rough=0.95)
+    c = Clay(0.5)
+    c.box(fr.at(0, 0, 0), (10.6, 4.6, 13.0), wool, fr, round=3.6)
+    for s in (-1, 1):
+        # The arms hang down beside it, a little bent.
+        c.cone(fr.at(s * 9.4, 0, 9.0), fr.at(s * 17.0, 1.0, -1.0), 5.0, 4.4, wool, k=1.6, flat=(1, 0.86), side=fr.r)
+        c.cone(fr.at(s * 17.0, 1.0, -1.0), fr.at(s * 17.4, 2.2, -8.6), 4.4, 3.9, wool, k=1.2, flat=(1, 0.86), side=fr.r)
+        c.cone(fr.at(s * 17.4, 2.2, -8.6), fr.at(s * 17.4, 2.4, -12.4), 3.7, 3.7, rib, k=0.4, flat=(1, 0.86), side=fr.r)
+    c.ball(fr.at(0, 0, 15.2), (5.4, 5.6, 4.4), None, k=0.5, op=CUT, frame=fr)
+    m.clay(c)
+    m.box(fr.at(0, 0, -12.6), (10.2, 4.6, 2.6), rib, fr, round=1.6)
+    # A rolled collar that leans back.
+    ring = [fr.at(6.0 * math.cos(a), 4.6 * math.sin(a), 12.4 - 1.5 * math.sin(a)) for a in np.linspace(0, 2 * PI, 25)]
+    m.tube(ring, 1.9, rib, sides=12)
+    # Two stripes with a zigzag between them.
+    for z in (5.4, -5.2):
+        m.tube([fr.at(-10.2, 3.2, z), fr.at(-8.0, 4.7, z), fr.at(0, 5.0, z), fr.at(8.0, 4.7, z), fr.at(10.2, 3.2, z)], 0.95, cream, sides=8)
+    peaks = [fr.at(-9.2 + i * 2.3, 4.6 + 0.5 * (1 - abs(i - 4) / 4), 2.7 if i % 2 else -2.6) for i in range(9)]
+    for a, b in zip(peaks, peaks[1:]):
+        m.tube([a, b], 1.25, cream, sides=8)
+    for i in range(4):
+        m.ball(fr.at(-6.9 + i * 4.6, 5.0, -2.0), (1.0, 0.8, 1.0), zig, fr, sides=10)
+    for s in (-1, 1):
+        m.tube([fr.at(s * 12.4, 3.9, 0.6), fr.at(s * 17.0, 5.1, 3.4)], 1.1, cream, sides=8)
 
 
 def tape(m):
@@ -220,7 +235,7 @@ def star(m):
         poly(m, [fr.at(a[0], 1.6, a[1]), fr.at(b[0], 1.6, b[1]), fr.at(b[0], -2.6, b[1]), fr.at(a[0], -2.6, a[1])], deep, out)
 
 
-GOODS = dict(mouthguard=mouthguard, tape=tape, laces=laces, stopwatch=stopwatch, sauce=sauce, pockets=pockets, gymBag=gymBag, lunchBox=lunchBox, nightKit=nightKit, star=star)
+GOODS = dict(sweater=sweater, tape=tape, laces=laces, stopwatch=stopwatch, sauce=sauce, pockets=pockets, gymBag=gymBag, lunchBox=lunchBox, nightKit=nightKit, star=star)
 
 
 def main():

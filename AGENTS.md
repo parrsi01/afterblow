@@ -14,12 +14,13 @@ For Claude Code, Codex and people. Read `HANDOFF.md` for the current state.
 - `make sprites WHO=juno,bram` after changing art or effects, then look at the pictures:
   whole fight scenes, painted by the code that decides what the app shows.
 - `make test-ui` after changing a screen or a control. Look at `Screenshots/` too: the
-  tests notice a missing button, not an ugly one.
+  tests notice a missing button, not an ugly one. GitHub runs the same tests on every pull
+  request; smaller pictures of its latest run are on the branch `pictures`.
 - Say what you ran. Do not report a build or a test you did not see succeed.
 
 **Done means:** the package tests and the tests that play the game are green, their pictures
 have been looked at, and `HANDOFF.md` says what was checked and what was not. The whole way is
-in `.claude/skills/verify/SKILL.md`; GitHub runs the package tests on every pull request.
+in `.claude/skills/verify/SKILL.md`.
 
 ## What the game wants to be
 
@@ -31,14 +32,19 @@ first change, and change them when a decision changes.
 | Change | Place |
 |---|---|
 | Rules, damage, afterblow (`Echo` in the code), power-ups, computer player | `AfterblowEngine` |
-| A fighter's numbers and moves | `AfterblowEngine/Roster.swift` |
+| A fighter's numbers, moves and what they shout | `AfterblowEngine/Roster.swift` |
+| How far a blow reaches | `Reach.swift`, written by `Tools/Blender/reach.py` from the drawings; the limits in `FighterSpec.fitted` |
+| Which buttons lead to what, and which blow goes over into which | `AfterblowEngine/Match+Control.swift` |
+| What happens when a surge gets through | Damage and beats in `Cinema.swift`, who stands where in `AfterblowArt/Cutscene.swift` |
 | Which drawing shows when, and for how long | `AfterblowArt/Animation.swift` |
 | Shaking, flashes, after-images, camera, weather | `AfterblowArt/Director.swift` |
 | Sparks, beams, bursts, echoes | `AfterblowArt/Effects.swift` |
-| The pictures on the buttons | `AfterblowArt/ControlArt.swift` |
+| What flies about when a signature blow lands | `AfterblowArt/Flourish.swift` |
+| The pad and the pictures on the buttons | `AfterblowArt/ControlArt.swift` |
 | How a fighter looks or moves, stages, objects, the icon | `Tools/Blender` (its README) |
 | Color sets and afterblow styles | `AfterblowEngine/Looks.swift`, `AfterblowArt/Dye.swift` |
-| How a look is earned, and what everybody wears | `AfterblowData/Wardrobe.swift` |
+| How a look or a perk is earned, what everybody wears, what is in the bag | `AfterblowData/Wardrobe.swift` |
+| What a perk does | `AfterblowEngine/Perk.swift` |
 | What is sold | `AfterblowStore/Products.swift`; steps in `docs/IN_APP_PURCHASES.md` |
 | Ads the player asks for | `AfterblowStore/Ads.swift`; rules and steps in `docs/ADS.md` |
 | Story lines and chapters, lessons, daily, Long Night, saving | `AfterblowData` |
@@ -70,10 +76,15 @@ New files in `Afterblow/` join the build by themselves. Build settings live in
 6. **Saved data stays readable.** New fields in `PlayerProfile` or `GameSettings` need a
    default when missing (see the decoders).
 7. **Purchases:** ownership is always read from the store, never saved in the profile. A look
-   that is no longer owned comes off. Nothing bought may change a fight.
+   that is no longer owned comes off. Three products help against the computer, and only there:
+   what the player carries goes through `FightPlan.carrying`, which leaves the Daily Bout and
+   fights between two people alone. Every perk that is sold can also be earned.
 8. **The game's English is American** (color, honor), on screen and in the store. It is also
    plain: say what a thing is or does, the way you would tell a friend. No slogans, no moods in
    threes, no riddles. On screen the skill is the afterblow and its button AGAIN, never "echo".
+9. **What touches hits.** `CloseRange.swift` plays every pairing at every distance and fails if a
+   blow whose drawing touches somebody misses. After changing a pose of a blow, run `reach.py`.
+10. **The version is 1.0.0** (`Config/Shared.xcconfig`) and stays there until the owner says otherwise.
 
 ## Debug switches
 
@@ -86,10 +97,12 @@ Launch arguments, all off in the shared scheme (debug builds only):
 | `-bout juno,bram,mill` | Opens straight into one short round: two fighters and a stage |
 | `-watch` | Opens straight into two computer players fighting; also with `-bout` |
 | `-duel` | Together with `-bout`: the same fight for two players on one screen |
+| `-training` | Together with `-bout`: the rival only stands there, and the bars fill by themselves |
 | `-night juno,4` | A Long Night that has been going on for four bouts |
 | `-days 6` | The Daily Bout was played on six days before today: the next one brings a new look |
 | `-mockStore succeeds` | A pretend store: `pending`, `cancelled`, `offline`, `notAllowed`, `unverified` |
-| `-owned premium` | What that store has sold already; also `midnight,ink,candy,phosphor,echoes` |
+| `-owned all` | What that store has sold already, or some of it: `gymBag,lunchBox,nightKit,supporter,emberPrism,staticVoid,midnight,ink,candy,phosphor` |
+| `-gear tape,laces,millCat` | Perks in the bag and a power-up in the lunch box, if owned |
 | `-mockAds watched` | Offers ads and shows none; also `closed`, `nothingToShow`, `offline`, `broken` |
 | `-wear ink,ember` | Everybody starts in this color set and afterblow, if owned |
 | `-canvas 667x375` | Lays the game out for a screen of this size |

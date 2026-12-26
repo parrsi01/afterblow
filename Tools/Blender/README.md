@@ -28,11 +28,19 @@ python pack.py fighters out/fighters $R all
 python pack.py portraits out/faces $R all
 python pack.py things out/things $R
 python pack.py stages out/scenes $R all
+python cutins.py out/cuts all               # the large pictures for the cutscenes
+python pack.py cutins out/cuts $R all
+python goods.py out/goods                   # perks, and what the shop sells
+python pack.py goods out/goods $R
+python reach.py ../../Packages/AfterblowKit/Sources/AfterblowEngine/Reach.swift
 python icon.py ../../Afterblow/Resources/Assets.xcassets/AppIcon.appiconset/icon.png
 ```
 
 One fighter, or one move: `python sprites.py out/try juno heavy,sweep:4`. A folder of such
 pieces can be given to `pack.py fighters` as the last word; it replaces those drawings.
+
+`reach.py` measures how far every blow goes in its drawing, and the game takes its hit boxes from
+that. Run it after every change to a pose of a blow.
 
 ## Where things are
 
@@ -41,6 +49,7 @@ pieces can be given to `pack.py fighters` as the last word; it replaces those dr
 | `cast.py` | The 20 fighters: build, clothes, hair, tools, colours |
 | `body.py` | The body they share: joints, limbs, face, hair, cloth that hangs over legs |
 | `moves.py` | Stances and a library of blows: jabs, kicks, throws, slashes |
+| `gear.py` | What each fighter hits with in their signature blow: mailbag, rolling pin, oar |
 | `acts.py` | Who uses which blow, specials, reactions, victories, and how many drawings each has |
 | `sprites.py` | Light, camera, the trail a blow leaves, and the render loop |
 | `pixels.py` | Render to pixel art: outlines, contrast, the second colour set |
@@ -48,6 +57,9 @@ pieces can be given to `pack.py fighters` as the last word; it replaces those dr
 | `scenery.py`, `crowd.py` | Trees, houses, water, people for the stages |
 | `stages.py` | Layers, floor in perspective, lights, moving things, and rendering them |
 | `things.py` | Projectiles, traps and power-up badges |
+| `goods.py` | Perks, and what the shop sells |
+| `cutins.py` | One large picture of every fighter, for the moment a surge gets through |
+| `reach.py` | How far the drawings of the blows go, for the hit boxes |
 | `kit.py`, `sculpt.c` | Clay (blended shapes turned into meshes), materials, scene set-up |
 | `pack.py`, `packstage.py` | 176 to 254 colours a file, trimmed, compressed |
 

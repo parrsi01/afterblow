@@ -56,7 +56,7 @@ final class FightScene: SKScene {
         self.seat = seat
         stage = textures.stage(controller.plan.stage)
         scenery = StageNode(stage, textures: textures)
-        director = Director(looks: controller.plan.looks, weather: stage.scene.plan.weather)
+        director = Director(looks: controller.plan.looks, weather: stage.scene.plan.weather, sun: stage.scene.sun)
         hud = FightHUD(textures: textures, controller: controller, seat: seat)
         controls = TouchControls(textures: textures, controller: controller, side: seat.side)
         super.init(size: CGSize(width: 852, height: 393))

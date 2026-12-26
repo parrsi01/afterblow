@@ -6,6 +6,8 @@ public struct FightNotes: Sendable, Equatable {
     public private(set) var taken = 0, underGuard = 0, thrown = 0
     public private(set) var guarded = 0
     public private(set) var echoes = 0, surges = 0, specials = 0, signatures = 0
+    /// Swings on the ground, and how many of them were only a LIGHT.
+    public private(set) var swings = 0, jabs = 0
     /// Ticks in which an echo or a surge was ready and nobody asked for it.
     public private(set) var idleEcho = 0, idleSurge = 0
     /// The longest row of blows the player landed.
@@ -33,7 +35,10 @@ public struct FightNotes: Sendable, Equatable {
             case .echo(side: 0): echoes += 1
             case .surge(side: 0, _): surges += 1
             case .special(side: 0, _): specials += 1
-            case .attack(side: 0, .signature): signatures += 1
+            case .attack(side: 0, let slot):
+                swings += 1
+                if slot == .signature { signatures += 1 }
+                if [.light1, .light2, .light3, .crouchLight].contains(slot) { jabs += 1 }
             default: break
             }
         }
@@ -44,6 +49,9 @@ public struct FightNotes: Sendable, Equatable {
     public func advice(for fighter: FighterID) -> String {
         if echoes == 0, idleEcho >= 300 {
             return "Your afterblow was ready for \(idleEcho / Arena.ticksPerSecond) seconds. Land a few hits, then tap AGAIN."
+        }
+        if swings + specials >= 12, jabs * 10 >= (swings + specials) * 9 {
+            return "You hit with LIGHT and nothing else, and they noticed. Mix in HEAVY and SPECIAL."
         }
         if thrown >= 3 { return "You were thrown \(thrown) times. Jump away when they step up to your guard." }
         if underGuard >= 2 { return "Low kicks got under your guard. Hold GUARD and press down as well." }

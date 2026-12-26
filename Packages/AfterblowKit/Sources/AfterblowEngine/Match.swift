@@ -105,7 +105,7 @@ public struct Match: Sendable {
         lunch = setup.firstLunch
         fighters = [
             Fighter(
-                spec: setup.first.spec, healthScale: setup.firstHealth * setup.firstPerks.factor(.mouthguard, 1.12),
+                spec: setup.first.spec, healthScale: setup.firstHealth * setup.firstPerks.factor(.sweater, 1.12),
                 power: setup.firstPower * setup.firstPerks.factor(.tape, 1.08), perks: setup.firstPerks),
             Fighter(spec: setup.second.spec, healthScale: setup.secondHealth, power: setup.secondPower),
         ]

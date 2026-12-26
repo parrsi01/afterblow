@@ -40,6 +40,11 @@ public struct Pilot: Sendable {
     private var judgedCombo = -1
     private var guardTicks = 0
     private var guardButtons: Buttons = []
+    /// What the other side has hit out with lately, and the last blow that is in there.
+    private var habits: [MoveSlot] = []
+    private var noted = -1
+    /// The blow it has already made them pay for, or decided not to.
+    private var punished = -1
 
     public init(skill: Skill, seed: UInt64) {
         self.skill = skill
@@ -58,6 +63,11 @@ public struct Pilot: Sendable {
         let toward: Buttons = foe.x >= me.x ? .right : .left
         let away: Buttons = toward == .right ? .left : .right
 
+        if foe.stance == .attacking, foe.attackSerial != noted, let slot = foe.slot {
+            noted = foe.attackSerial
+            habits.append(slot)
+            if habits.count > 6 { habits.removeFirst() }
+        }
         if let reaction = defend(side: side, match: match, away: away) { return reaction }
 
         if !plan.isEmpty {
@@ -65,6 +75,16 @@ public struct Pilot: Sendable {
             plan[0].ticks -= 1
             if plan[0].ticks <= 0 { plan.removeFirst() }
             return buttons
+        }
+
+        // Their fist is still out, and it was the one everybody had seen coming.
+        if expectsJabs, me.isFree, foe.isPullingBack, foe.attackSerial != punished {
+            punished = foe.attackSerial
+            let gap = abs(foe.x - me.x) - (me.spec.width + foe.spec.width) / 2
+            if gap < me.spec.move(for: .light1).reach + 10, dice.chance(skill.combos) {
+                press(.light, then: 5)
+                return input(side: side, match: match)
+            }
         }
 
         // Follow up a blow that landed without waiting.
@@ -148,18 +168,28 @@ public struct Pilot: Sendable {
 
     // MARK: Defence
 
+    /// A jab is too quick for anybody to see it coming. But whoever does nothing else is found out,
+    /// by a computer as by a person.
+    private var expectsJabs: Bool {
+        habits.count >= 5 && habits.allSatisfy { $0 == .light1 || $0 == .light2 || $0 == .light3 || $0 == .crouchLight }
+    }
+
     private mutating func defend(side: Int, match: Match, away: Buttons) -> Buttons? {
         let me = match.fighters[side]
         let foe = match.fighters[1 - side]
         if guardTicks > 0 {
-            guardTicks -= 1
-            return guardButtons
+            // Nothing more comes after the third one, so that is the time to hit back.
+            if expectsJabs, foe.slot == .light3, foe.isPullingBack { guardTicks = 0 } else {
+                guardTicks -= 1
+                return guardButtons
+            }
         }
         guard me.isFree || me.stance == .blockstun else { return nil }
         let gap = abs(foe.x - me.x) - (me.spec.width + foe.spec.width) / 2
 
         // A blow the opponent is throwing.
-        if foe.stance == .attacking, let move = foe.move, foe.attackSerial != judged, foe.time >= skill.reaction,
+        let reaction = expectsJabs ? skill.reaction / 5 : skill.reaction
+        if foe.stance == .attacking, let move = foe.move, foe.attackSerial != judged, foe.time >= reaction,
            foe.time < move.startup + move.active, move.kind.closesIn, gap < move.reachEstimate + 12 {
             judged = foe.attackSerial
             if move.guardType == .unblockable {
@@ -174,7 +204,7 @@ public struct Pilot: Sendable {
                 } else {
                     plan.removeAll()
                     guardButtons = move.guardType == .low ? [.block, .down] : [.block]
-                    guardTicks = max(8, min(36, move.startup + move.active - foe.time + 4))
+                    guardTicks = expectsJabs ? 24 : max(8, min(36, move.startup + move.active - foe.time + 4))
                     return guardButtons
                 }
             }
@@ -367,6 +397,14 @@ public struct Pilot: Sendable {
         case .flurry: gap < move.reach + 18
         default: gap < 60
         }
+    }
+}
+
+private extension Fighter {
+    /// Their blow is over, but they are not ready for the next one yet.
+    var isPullingBack: Bool {
+        guard stance == .attacking, let move else { return false }
+        return time >= move.startup + move.active
     }
 }
 

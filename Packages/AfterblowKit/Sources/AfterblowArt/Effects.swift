@@ -707,9 +707,39 @@ extension EffectArt {
         case .shout(let words, let size, let tint): return shout(words, size: size, tint: tint)
         case .pickup(let kind, let frame): return pickup(kind, frame: frame)
         case .shadow(let width): return shadow(width: max(8, width))
+        // Its place changes along with its shape, so whoever shows it calls `cast` instead.
+        case .cast: return PixelImage(width: 1, height: 1)
         case .mote(let weather, let shape): return mote(weather, shape: shape)
         }
     }
+
+    /// The long shadow somebody throws on the floor behind them: their outline, pressed flat and
+    /// leaning away from the light, which comes from the left on every stage. Measured from the
+    /// feet, like the drawing it is made from.
+    public static func cast(
+        _ drawn: (image: PixelImage, left: Int, top: Int), mirrored: Bool
+    ) -> (image: PixelImage, left: Int, top: Int) {
+        let source = drawn.image, tall = -drawn.top
+        guard tall > 8 else { return (PixelImage(width: 1, height: 1), 0, 0) }
+        let left = mirrored ? -drawn.left - source.width : drawn.left
+        let rows = max(2, Int(Double(tall) * castFlat)), lean = Int((Double(tall) * castLean).rounded(.up))
+        var image = PixelImage(width: source.width + lean, height: rows)
+        for row in 0..<rows {
+            // How far above the feet the light had to pass to end up here.
+            let up = (Double(row) + 0.5) / castFlat, from = tall - 1 - Int(up), shift = Int((up * castLean).rounded())
+            guard from >= 0, from < source.height else { continue }
+            // The further away it falls, the paler it is.
+            let tint = Tint(0x120824, alpha: UInt8(104 - 66 * up / Double(tall)))
+            for x in 0..<source.width {
+                let value = source.pixels[from * source.width + (mirrored ? source.width - 1 - x : x)]
+                if value >> 24 > 127 { image[x + shift, rows - 1 - row] = tint }
+            }
+        }
+        return (image, left, -rows)
+    }
+
+    /// How much of somebody's height is left of it on the floor, and how far it leans over.
+    static let castFlat = 0.24, castLean = 0.62
 
     public static func shadow(width: Int) -> PixelImage {
         let height = max(4, width / 5)
