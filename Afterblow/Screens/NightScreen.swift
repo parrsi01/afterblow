@@ -55,7 +55,7 @@ struct NightScreen: View {
                 Matchup(
                     stage: .clock, left: fighter, right: nil, guess: "Everybody", notes: (bestNote, ""),
                     size: CGSize(width: room - 20, height: min(170, max(100, size.height - 236))))
-                PixelText("Fight everybody in town with one health bar. After every win you pick one of three gifts.",
+                PixelText("Fight everybody in town with one health bar. After every win you pick one of \(model.has(.nightKit) ? "four" : "three") gifts.",
                           scale: 1.5, width: room - 20)
                 MenuButton(title: "Start", primary: true, centered: true, width: min(220, room - 20)) { model.startNight(as: fighter) }
                 if model.profile.bestNight > 0 {
@@ -91,10 +91,13 @@ struct NightScreen: View {
     // MARK: Between two bouts
 
     private func gifts(_ night: LongNight, in size: CGSize) -> some View {
-        let gap: CGFloat = 10, width = min(230, ((size.width - 28 - gap * 2) / 3).rounded(.down))
+        let count = CGFloat(max(3, night.offer.count)), gap: CGFloat = 10
+        let width = min(230, ((size.width - 28 - gap * (count - 1)) / count).rounded(.down))
+        // Narrow ones need another line or two for the same words.
+        let height: CGFloat = width < 150 ? 156 : 116
         return VStack(spacing: 12) {
             Spacer(minLength: 0)
-            PixelText("\(night.wins) in a row. Pick one:", scale: 2, outline: Theme.night)
+            PixelText(night.wins == 0 ? "Before you go out, pick one:" : "\(night.wins) in a row. Pick one:", scale: 2, outline: Theme.night)
             HStack(spacing: gap) {
                 ForEach(night.offer, id: \.self) { gift in
                     Button {
@@ -102,19 +105,19 @@ struct NightScreen: View {
                         model.update { $0.night?.take(gift) }
                     } label: {
                         VStack(spacing: 8) {
-                            PixelText(gift.title, scale: 2, color: Theme.gold)
+                            PixelText(gift.title, scale: width < 190 ? 1.5 : 2, color: Theme.gold, width: width - 16, alignment: .center)
                             PixelText(gift.note, scale: 1.5, width: width - 24, alignment: .center)
                                 .frame(minHeight: 52, alignment: .top)
                         }
-                        .padding(12)
-                        .frame(width: width, height: 116)
+                        .padding(8)
+                        .frame(width: width, height: height)
                     }
                     .buttonStyle(PixelButtonStyle())
                     .accessibilityLabel("\(gift.title). \(gift.note)")
                     .accessibilityIdentifier("Gift")
                 }
             }
-            health(night).frame(width: width * 3 + gap * 2)
+            health(night).frame(width: width * count + gap * (count - 1))
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)

@@ -121,10 +121,10 @@ final class FightController: ObservableObject {
         for event in events {
             // Pressing in vain is the player's own business.
             if case .denied(let side) = event, isWatching || (side != 0 && !isDuel) { continue }
-            if let cue = event.cue { model.sound.play(cue.effect, volume: cue.volume) }
+            if let cue = event.cue(in: session.match) { model.sound.play(cue.effect, volume: cue.volume) }
             guard !isWatching else { continue }
             switch event {
-            case .surge, .knockedOut, .echo(side: 0): model.haptics.play(.heavy)
+            case .surge, .cinema, .knockedOut, .echo(side: 0): model.haptics.play(.heavy)
             case .hit(let victim, _, _, _, _, _, _): model.haptics.play(victim == 0 && !isDuel ? .hurt : .landed)
             default: break
             }

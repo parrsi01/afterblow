@@ -3,10 +3,11 @@ import AfterblowData
 import AfterblowEngine
 import SpriteKit
 
-/// The stick under the left thumb and the buttons under the right.
+/// The pad under the left thumb and the buttons under the right.
 ///
-/// The stick appears where the thumb lands and follows if it strays. Buttons can be
-/// slid between without lifting, and turn to glass while somebody fights behind them.
+/// The pad stays where it is, wherever the thumb lands. Whoever likes it better can have a stick
+/// that turns up under the thumb and follows it. Buttons can be slid between without lifting, and
+/// turn to glass while somebody fights behind them.
 final class TouchControls: SKNode {
     private let textures: Textures
     private let controller: FightController
@@ -15,6 +16,7 @@ final class TouchControls: SKNode {
     private var area = CGSize(width: 480, height: 234)
     private var scale: CGFloat = 1
     private var opacity: CGFloat = 0.65
+    private var style = StickStyle.fixed
 
     @MainActor
     private struct Pad {
@@ -80,10 +82,18 @@ final class TouchControls: SKNode {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("Not used from a storyboard.") }
 
-    func configure(scale: CGFloat, opacity: CGFloat) {
+    func configure(scale: CGFloat, opacity: CGFloat, stick: StickStyle) {
         self.scale = scale
         self.opacity = opacity
+        guard style != stick else { return }
+        style = stick
+        // Whatever is under the thumb right now has to be pushed again.
+        stickTouch = nil
+        input.setStick([])
     }
+
+    /// Half the size of the pad or of the stick's plate.
+    private var reach: CGFloat { ((style == .fixed ? 36 : 30) * scale).rounded() }
 
     func layout(size: CGSize, insets: FightScene.Insets) {
         area = size
@@ -102,9 +112,13 @@ final class TouchControls: SKNode {
             place(index, at: pad.center)
             paint(index, pressed: false)
         }
-        let radius = (30 * scale).rounded()
-        stickHome = CGPoint(x: max(insets.left, 6) + radius + 12, y: corner.y + radius + 8)
-        stickBase.show(textures[.disc(radius: Int(radius * 2), fill: Tint(0x1D1833, alpha: 110), edge: Theme.edge, level: 0)])
+        let radius = reach
+        stickHome = CGPoint(x: (max(insets.left, 6) + radius + (style == .fixed ? 8 : 12)).rounded(), y: (corner.y + radius + (style == .fixed ? 6 : 8)).rounded())
+        shownWays = nil
+        if style == .floating {
+            stickBase.show(textures[.disc(radius: Int(radius * 2), fill: Tint(0x1D1833, alpha: 110), edge: Theme.edge, level: 0)])
+        }
+        stickKnob.isHidden = style == .fixed
         stickKnob.show(textures[.disc(radius: Int((26 * scale).rounded()), fill: Tint(0x6C619C, alpha: 220), edge: Theme.ink, level: 0)])
         if stickTouch == nil { restStick() }
     }
@@ -118,7 +132,7 @@ final class TouchControls: SKNode {
 
     /// What neither thumb needs, from the stick to the first button.
     var clear: (left: CGFloat, right: CGFloat) {
-        (stickHome.x + (30 * scale).rounded(), pads.map { $0.center.x - $0.size }.min() ?? area.width)
+        (stickHome.x + reach, pads.map { $0.center.x - $0.size }.min() ?? area.width)
     }
 
     private func paint(_ index: Int, pressed: Bool) {
@@ -137,7 +151,7 @@ final class TouchControls: SKNode {
         func square(_ center: CGPoint, _ half: CGFloat) -> CGRect {
             CGRect(x: center.x - half, y: center.y - half, width: half * 2, height: half * 2)
         }
-        return [("Stick", square(stickHome, (30 * scale).rounded()))] + pads.map { ($0.title.capitalized, square($0.center, $0.size)) }
+        return [("Stick", square(stickHome, reach))] + pads.map { ($0.title.capitalized, square($0.center, $0.size)) }
     }
 
     // MARK: Touches
@@ -157,9 +171,12 @@ final class TouchControls: SKNode {
             input.set(touch: touch, to: button)
         } else if stickTouch == nil, point.x < area.width * 0.45, point.y < area.height * 0.72 {
             stickTouch = touch
-            let margin = (30 * scale).rounded() + 2
-            stickOrigin = CGPoint(x: max(point.x, margin), y: max(point.y, margin))
-            stickBase.position = stickOrigin
+            if style == .floating {
+                stickOrigin = CGPoint(x: max(point.x, reach + 2), y: max(point.y, reach + 2))
+                stickBase.position = stickOrigin
+            } else {
+                stickOrigin = stickHome
+            }
             steer(to: point)
         }
     }
@@ -190,8 +207,8 @@ final class TouchControls: SKNode {
         var dx = point.x - stickOrigin.x, dy = point.y - stickOrigin.y
         let distance = hypot(dx, dy)
         let reach = 24 * scale
-        // The stick is dragged along when the thumb goes past its edge.
-        if distance > reach * 1.5 {
+        // The floating one is dragged along when the thumb goes past its edge. The pad stays.
+        if style == .floating, distance > reach * 1.5 {
             let pull = (distance - reach * 1.5) / distance
             stickOrigin.x += dx * pull
             stickOrigin.y += dy * pull
@@ -250,8 +267,16 @@ final class TouchControls: SKNode {
             pads[index].picture.alpha = isPressed ? 1 : min(1, alpha + 0.25)
             pads[index].label.alpha = min(1, alpha + 0.2)
         }
-        stickBase.alpha = opacity
+        stickBase.alpha = style == .fixed ? min(1, opacity + 0.15) : opacity
         stickKnob.alpha = min(1, opacity + 0.2)
+        if style == .fixed {
+            let ways = held.intersection([.left, .right, .up, .down])
+            if ways != shownWays {
+                shownWays = ways
+                stickBase.show(textures[.pad(radius: Int(reach * 2), held: ways, light: Theme.cyan)])
+            }
+            return
+        }
         // A keyboard or nothing: the knob leans where the fighter is being sent.
         if stickTouch == nil {
             let x: CGFloat = held.contains(.left) ? -14 : held.contains(.right) ? 14 : 0
@@ -261,4 +286,6 @@ final class TouchControls: SKNode {
     }
 
     private var echoConnects = false
+    /// Which arrows of the pad are lit.
+    private var shownWays: Buttons?
 }

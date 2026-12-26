@@ -101,7 +101,9 @@ final class FightScene: SKScene {
         director.reducedMotion = settings.reducedMotion
         hud.reducedMotion = settings.reducedMotion
         scenery.flicker(!settings.reducedMotion)
-        if !seat.isShared { controls.configure(scale: CGFloat(settings.controlSize.scale), opacity: CGFloat(settings.controlOpacity)) }
+        if !seat.isShared {
+            controls.configure(scale: CGFloat(settings.controlSize.scale), opacity: CGFloat(settings.controlOpacity), stick: settings.stick)
+        }
         layout()
     }
 
@@ -150,7 +152,7 @@ final class FightScene: SKScene {
             // The picture comes first. The buttons take what it leaves, up to a comfortable size.
             let wide = (units.width - insets.left - insets.right - 38) / 189
             let share = min(1.3, max(0.75, min(wide, (units.height - insets.bottom - 173) / 108)))
-            controls.configure(scale: share, opacity: 0.95)
+            controls.configure(scale: share, opacity: 0.95, stick: settings.stick)
             base = (108 * share).rounded() + max(insets.bottom, 4)
             deck.size = CGSize(width: size.width, height: base * 2)
             deckEdge.size = CGSize(width: size.width, height: 4)
@@ -205,7 +207,7 @@ final class FightScene: SKScene {
 
     /// One tick of the fight has passed.
     private func follow(_ events: [FightEvent]) {
-        director.advance(controller.session.match, view: (Int(size.width), Int(size.height)), lean: lean)
+        director.advance(controller.session.match, view: (Int(size.width), Int(size.height)), lean: lean, floor: Int(floorY))
         hear(events)
         hud.tick()
     }

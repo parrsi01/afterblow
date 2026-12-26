@@ -120,7 +120,7 @@ struct FreestyleScreen: View {
                 size: CGSize(width: width, height: window))
             CycleRow(label: "Mode", choices: Self.modes.map { ($0, $0.title) }, selection: choice.mode, labelWidth: 96) { set(\.mode, $0) }
             if isDuel {
-                PixelText("Put the phone flat between you. Each player gets one end, with their own stick and buttons.", scale: 1.5,
+                PixelText("Put the phone flat between you. Each player gets one end, with a pad and buttons of their own.", scale: 1.5,
                           color: Theme.cyan, width: width - 8)
             } else {
                 CycleRow(label: "Skill", choices: Skill.allCases.map { ($0, $0.title) },

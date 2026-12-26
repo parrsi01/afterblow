@@ -35,6 +35,7 @@ struct RootView: View {
         case .daily: DailyScreen()
         case .night: NightScreen()
         case .fighters: FightersScreen()
+        case .locker: LockerScreen()
         case .shop(let product, let back): ShopScreen(product: product, back: back)
         case .settings: SettingsScreen()
         case .versus(let plan): VersusScreen(plan: plan)
@@ -52,6 +53,7 @@ struct RootView: View {
         case .daily: "daily"
         case .night: "night"
         case .fighters: "fighters"
+        case .locker: "locker"
         case .shop(let product, _): "shop-\(product?.rawValue ?? "")"
         case .settings: "settings"
         case .versus: "versus"

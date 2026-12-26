@@ -118,8 +118,8 @@ final class FightHUD: SKNode {
                 addChild(pip)
                 pieces.pips.append(pip)
             }
-            let isMine = seat == .end(side)
-            setText(pieces.name, isMine ? "\(fighter.spec.short) · You" : fighter.spec.short, color: isMine ? Theme.cyan : Theme.ink, outline: true)
+            let isMine = seat == .end(side), name = fighter.spec.short + (side == 0 && controller.plan.hasStar ? " ★" : "")
+            setText(pieces.name, isMine ? "\(name) · You" : name, color: isMine ? Theme.cyan : Theme.ink, outline: true)
             sides.append(pieces)
         }
         addChild(timer)
@@ -273,6 +273,11 @@ final class FightHUD: SKNode {
                 announce("\(match.fighters[winner].spec.short.uppercased()) WINS", color: Theme.gold, after: 6, for: 90)
             case .surge(let side, let name):
                 showCutIn(side: side, move: name)
+            case .cinema:
+                // The rest is on the stage.
+                cutIn.isHidden = true
+            case .lunchBox(let side, _):
+                if side == seat.side { announce("LUNCH!", color: Theme.gold, for: 40) }
             case .pickupAppeared(let kind):
                 announce(kind.title.uppercased(), color: Theme.cyan, for: 50)
             case .pickup(let side, let kind):

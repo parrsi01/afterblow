@@ -23,6 +23,7 @@ final class Textures {
         case portrait(FighterID, ColorSet, size: Int, fierce: Bool)
         case text(String, size: Int, color: Tint, outline: Bool)
         case disc(radius: Int, fill: Tint, edge: Tint, level: Int)
+        case pad(radius: Int, held: Buttons, light: Tint)
         case icon(ControlArt.Icon, color: Tint, dot: Int)
         case fill(Tint, height: Int)
         case frame(width: Int, height: Int, edge: Tint)
@@ -104,7 +105,7 @@ final class Textures {
         default:
             let image = EffectArt.image(for: picture) { _, _, _ in PixelImage(width: 1, height: 1) }
             let isBeam = if case .beam = picture { true } else { false }
-            return Cel(texture: image.texture, anchor: CGPoint(x: isBeam ? 0 : 0.5, y: 0.5),
+            return Cel(texture: image.texture, anchor: CGPoint(x: isBeam ? 0 : 0.5, y: Prop.isCut(picture) ? 0 : 0.5),
                        size: CGSize(width: image.width, height: image.height))
         }
     }
@@ -195,7 +196,9 @@ final class Textures {
         props = props.filter { picture, _ in
             switch picture {
             case .sprite(let id, _, let colors), .flash(let id, _, let colors), .trace(let id, _, let colors),
-                 .ghost(let id, _, let colors, _, _): roles.contains(Role(id: id, colors: colors))
+                 .ghost(let id, _, let colors, _, _), .cut(let id, let colors): roles.contains(Role(id: id, colors: colors))
+            case .flourish(let id, _, _): roles.contains { $0.id == id }
+            case .band, .shout: false
             default: true
             }
         }
@@ -228,8 +231,27 @@ final class Textures {
     /// screen nobody notices.
     private func drawAhead(_ plan: FightPlan) async {
         for kind in EffectArt.Spark.allCases {
-            for frame in 0..<kind.frames { _ = self[.spark(kind, frame: frame)] }
+            for frame in 0..<kind.frames { _ = self[.spark(kind, frame: frame, dress: .first)] }
             await Task.yield()
+        }
+        for (id, look) in zip([plan.setup.first, plan.setup.second], plan.looks) {
+            if look.colors != .first, look.colors != .second {
+                for kind in [EffectArt.Spark.hit, .heavy] {
+                    for frame in 0..<kind.frames { _ = self[.spark(kind, frame: frame, dress: look.colors)] }
+                    await Task.yield()
+                }
+            }
+            for frame in 0..<EffectArt.flourishFrames {
+                _ = self[.flourish(id, big: false, frame: frame)]
+                _ = self[.flourish(id, big: true, frame: frame)]
+                await Task.yield()
+            }
+            // Only their picture has to be unpacked. It waits in the drawer until a surge lands.
+            if plan.setup.cutscenes == .full {
+                let picture = await Task.detached(priority: .userInitiated) { FighterArt.cutIn(id, colors: look.colors) }.value
+                props[.cut(id, look.colors)] = Cel(
+                    texture: picture.texture, anchor: CGPoint(x: 0.5, y: 0), size: CGSize(width: picture.width, height: picture.height))
+            }
         }
         for id in [plan.setup.first, plan.setup.second] {
             for slot in [MoveSlot.special, .downSpecial, .superMove] {
@@ -259,6 +281,8 @@ final class Textures {
             return PixelFont.fine(string, size: size, color: color, shadow: Theme.shadow, outline: outline ? Theme.night : nil)
         case .disc(let radius, let fill, let edge, let level):
             return ControlArt.disc(radius: radius, fill: fill, edge: edge, level: level)
+        case .pad(let radius, let held, let light):
+            return ControlArt.pad(radius: radius, held: held, light: light)
         case .icon(let icon, let color, let dot):
             return ControlArt.icon(icon, color: color, dot: dot)
         case .fill(let tint, let height):

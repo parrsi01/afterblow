@@ -13,7 +13,7 @@ final class GameTests: XCTestCase {
     @MainActor
     func testEveryMenuOpensAndLeadsBack() {
         let game = Game(self, "-unlockAll")
-        for name in ["Story", "Freestyle", "Long Night", "Daily Bout", "Fighters", "Shop", "Settings"] { game.expect(name) }
+        for name in ["Story", "Freestyle", "Long Night", "Daily Bout", "Fighters", "Shop", "Locker", "Settings"] { game.expect(name) }
         game.photograph("Title")
 
         game.tap("Story")
@@ -39,6 +39,11 @@ final class GameTests: XCTestCase {
         game.tap("Fighters")
         game.expect("Back")
         game.photograph("Fighters")
+        game.tap("Back")
+
+        game.tap("Locker")
+        game.expect("Knuckle Tape")
+        game.photograph("Locker")
         game.tap("Back")
 
         game.tap("Settings")
@@ -82,6 +87,9 @@ final class GameTests: XCTestCase {
         game.tap("Heavy")
         game.wait(0.35)
         game.photograph("Fighters - a move on show")
+        game.tap("Toward + Heavy")
+        game.wait(0.3)
+        game.photograph("Fighters - a signature on show")
         game.tap("Locked fighter")
         XCTAssertTrue(game.app.staticTexts["Finish the story to meet them."].waitForExistence(timeout: 5))
     }
@@ -130,9 +138,10 @@ final class GameTests: XCTestCase {
         let game = Game(self, "-unlockAll")
         game.tap("Shop")
         game.expect("Buy")
-        XCTAssertEqual(game.button("Buy").label, "Buy Afterblow Premium for $0.99")
-        game.photograph("Shop - Premium")
-        for name in ["Midnight Colors", "Ink Colors", "Candy Colors", "Phosphor Colors", "Afterblow Styles"] {
+        XCTAssertEqual(game.button("Buy").label, "Buy Gym Bag for $0.99")
+        game.photograph("Shop - Gym Bag")
+        for name in ["Lunch Box", "Night Kit", "Supporter Pack", "Ember and Prism", "Static and Void",
+                     "Midnight Colors", "Ink Colors", "Candy Colors", "Phosphor Colors"] {
             game.tap(name)
             XCTAssertEqual(game.button("Buy").label, "Buy \(name) for $0.99")
             game.wait(1.2)
@@ -189,7 +198,7 @@ final class GameTests: XCTestCase {
         game.expect("Buy")
         game.tap("Restore purchases")
         game.wait(1)
-        game.expect(text: "All color sets, all afterblow styles, and second colors for everybody at once.")
+        game.expect(text: "All six perks right away, and room for two of them in every fight.")
         game.app.terminate()
 
         game = Game(self)
@@ -211,7 +220,10 @@ final class GameTests: XCTestCase {
         let game = Game(self, "-mockAds", "watched")
         game.tap("Shop")
         game.expect("Buy")
-        XCTAssertFalse(game.button("Borrow").exists, "Premium is not for a day")
+        XCTAssertEqual(game.button("Borrow").label, "Watch an ad to try Gym Bag today")
+        game.tap("Supporter Pack")
+        game.wait(0.5)
+        XCTAssertFalse(game.button("Borrow").exists, "The Supporter Pack is not for a day")
         game.tap("Ink Colors")
         game.expect("Borrow")
         game.photograph("Shop - for a day")
@@ -283,7 +295,7 @@ final class GameTests: XCTestCase {
             game.expect("Story")
             game.wait(0.5)
             game.photograph("Size \(size) - Title")
-            for name in ["Story", "Freestyle", "Long Night", "Daily Bout", "Fighters", "Shop", "Settings"] {
+            for name in ["Story", "Freestyle", "Long Night", "Daily Bout", "Fighters", "Shop", "Locker", "Settings"] {
                 game.tap(name)
                 game.expect("Back")
                 game.wait(1)
@@ -291,6 +303,19 @@ final class GameTests: XCTestCase {
                 game.tap("Back")
             }
             game.app.terminate()
+
+            // The same for whoever owns all of it: a lunch menu, and four gifts instead of three.
+            let rich = Game(self, "-canvas", size, "-owned", "all", "-night", "juno,4")
+            rich.tap("Locker")
+            rich.expect("Knuckle Tape")
+            rich.wait(1)
+            rich.photograph("Size \(size) - Locker, all of it")
+            rich.tap("Back")
+            rich.tap("Long Night")
+            rich.expect("Gift")
+            rich.wait(1)
+            rich.photograph("Size \(size) - Long Night, gifts")
+            rich.app.terminate()
         }
     }
 
@@ -451,7 +476,130 @@ final class GameTests: XCTestCase {
         game.expect("Light")
     }
 
-    /// Two people at the two ends of one phone: each half has its own stick, buttons and verdict.
+    /// The pad stays where it is and says right to whoever presses its right side. The other kind
+    /// turns up under the thumb, where nothing is pushed yet.
+    @MainActor
+    func testThePadStaysAndTheOtherKindFollowsTheThumb() {
+        let game = Game(self, "-training", "-bout", "juno,bram,mill")
+        func walk(_ name: String) {
+            game.expect("Light", within: 25)
+            game.wait(2.5)
+            game.place(of: "Stick").withOffset(CGVector(dx: 32, dy: 0)).press(forDuration: 0.7)
+            game.photograph(name)
+        }
+        walk("Pad - stays")
+        game.tap("Pause")
+        game.tap("Quit")
+        game.tap("Back")
+        game.tap("Settings")
+        XCTAssertTrue(game.button("D-pad: Fixed").isSelected)
+        game.tap("D-pad: Floating")
+        XCTAssertTrue(game.button("D-pad: Floating").isSelected)
+        game.tap("Back")
+        game.tap("Freestyle")
+        game.tap("Fight!")
+        walk("Pad - follows")
+    }
+
+    /// A surge that gets through has the screen to itself for a moment.
+    @MainActor
+    func testASurgeThatLandsHasItsCutscene() {
+        for bout in ["juno,bram,mill", "kato,rook,frost"] {
+            let game = Game(self, "-training", "-bout", bout)
+            game.expect("Surge", within: 25)
+            // Until the bar is full.
+            game.wait(6)
+            let stick = game.place(of: "Stick"), surge = game.place(of: "Surge")
+            game.push(stick, right: 1, for: 0.9)
+            surge.tap()
+            for moment in 1...5 {
+                game.photograph("Cutscene - \(bout.prefix(4)) \(moment)")
+                game.wait(0.15)
+            }
+            game.expect("Pause")
+            game.app.terminate()
+        }
+    }
+
+    /// What a fight has earned can go along into the next one.
+    @MainActor
+    func testAPerkGoesIntoTheBagAndAlongIntoAFight() {
+        let game = Game(self, "-days", "2")
+        game.tap("Locker")
+        game.tap("Big Pockets")
+        XCTAssertFalse(game.button("Big Pockets").isSelected, "Not theirs yet")
+        game.expect(text: "Play the Daily Bout on 3 days. 2 so far.")
+        game.photograph("Locker - not yet")
+        game.tap("Back")
+        game.tap("Daily Bout")
+        game.tap("Fight!")
+        // Nobody plays: one round and the words around it.
+        game.expect("Take it along", within: 150)
+        game.wait(1.5)
+        game.photograph("Result - a perk")
+        game.tap("Take it along")
+        game.expect("Packed")
+        game.tap("Menu")
+        game.tap("Locker")
+        game.expect("Big Pockets")
+        XCTAssertTrue(game.button("Big Pockets").isSelected)
+        game.photograph("Locker - packed")
+        game.tap("Back")
+        game.tap("Freestyle")
+        game.tap("Fight!")
+        game.wait(1)
+        game.photograph("Versus - with a perk")
+    }
+
+    /// Two perks, a power-up in the lunch box, and a star: all of it in one fight.
+    @MainActor
+    func testEverythingFromTheShopComesAlong() {
+        let game = Game(self, "-owned", "all")
+        game.tap("Locker")
+        game.tap("Knuckle Tape")
+        game.tap("New Laces")
+        XCTAssertTrue(game.button("Knuckle Tape").isSelected && game.button("New Laces").isSelected)
+        // A third one takes the place of the first.
+        game.tap("Hot Sauce")
+        XCTAssertTrue(game.button("Hot Sauce").isSelected && game.button("New Laces").isSelected)
+        XCTAssertFalse(game.button("Knuckle Tape").isSelected)
+        game.tap("Mill Cat")
+        XCTAssertTrue(game.button("Mill Cat").isSelected)
+        game.photograph("Locker - full")
+        game.tap("Back")
+        game.tap("Freestyle")
+        game.tap("Fight!")
+        game.wait(1)
+        game.photograph("Versus - with everything")
+        game.expect("Pause", within: 25)
+        // Nobody plays, so health gets low, and the lunch box opens.
+        for moment in 1...6 {
+            game.wait(4)
+            game.photograph("Lunch - \(moment)")
+        }
+    }
+
+    /// With the Night Kit there is something to pick before the first bout, and one more try.
+    @MainActor
+    func testTheNightKitGivesAHeadStart() {
+        let game = Game(self, "-owned", "nightKit")
+        game.tap("Long Night")
+        game.tap("Start")
+        game.expect(text: "Before you go out, pick one:")
+        XCTAssertEqual(game.app.buttons.matching(identifier: "Gift").count, 4)
+        game.photograph("Long Night - with the kit")
+        game.tap("Gift")
+        game.expect("Fight!")
+        game.tap("Fight!")
+        game.expect("Pause", within: 25)
+        // Nobody plays, so this is over soon, and it costs neither money nor an ad to go on.
+        game.expect("Once more", within: 120)
+        game.photograph("Long Night - once more with the kit")
+        game.tap("Once more")
+        game.expect("Pause", within: 25)
+    }
+
+    /// Two people at the two ends of one phone: each half has its own pad, buttons and verdict.
     @MainActor
     func testTwoPlayersShareTheScreen() {
         let menu = Game(self, "-unlockAll")
@@ -541,9 +689,9 @@ final class GameTests: XCTestCase {
     @MainActor
     func testFightsInEverythingTheShopSells() {
         let looks = [("midnight,ember", "juno,silas,clock"), ("ink,void", "vesper,rook,frost"), ("candy,prism", "bram,dex,fair"),
-                     ("phosphor,static", "ysolde,ash,garden")]
+                     ("phosphor,static", "ysolde,ash,garden"), ("second,aurora", "ines,kato,garden")]
         for (look, bout) in looks {
-            let game = Game(self, "-unlockAll", "-owned", "premium", "-wear", look, "-watch", "-bout", bout)
+            let game = Game(self, "-unlockAll", "-owned", "all", "-wear", look, "-watch", "-bout", bout)
             game.expect("Pause", within: 25)
             game.wait(8)
             game.photograph("Look - " + look.replacingOccurrences(of: ",", with: " "))

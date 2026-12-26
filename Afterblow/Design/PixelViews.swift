@@ -239,6 +239,26 @@ struct Swatch: View {
     }
 }
 
+/// A perk, something from the shop or a power-up.
+struct ThingPicture: View {
+    let thing: Pictures.Thing
+    var size: CGFloat = 40
+    var isOwned = true
+
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        let block: CGFloat = displayScale >= 3 ? 2 : 1
+        PixelPicture(image: Pictures.thing(thing, size: max(8, Int((size * displayScale / block).rounded()))), pixel: block / displayScale)
+            .frame(width: size, height: size)
+            .saturation(isOwned ? 1 : 0.25)
+            .opacity(isOwned ? 1 : 0.55)
+            .overlay(alignment: .bottomTrailing) {
+                if !isOwned { PixelText(String(PixelFont.lock), scale: 1.5, color: Theme.ink, outline: Theme.night) }
+            }
+    }
+}
+
 /// A window onto a stage, with everything at the size it has in a fight.
 struct StageWindow<Figures: View>: View {
     let stage: StageID

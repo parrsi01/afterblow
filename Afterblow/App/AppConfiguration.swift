@@ -20,10 +20,13 @@ struct AppConfiguration {
     #if DEBUG
     /// Replaces the store with one that behaves as told.
     var mockStore: MockBackend.Scenario?
-    /// What that store has sold already, as in `-owned premium` or `-owned ink,echoes`.
+    /// What that store has sold already, as in `-owned gymBag,ink` or `-owned all`.
     var owned: Set<ProductID> = []
     /// What everybody starts in, as in `-wear ink,ember`. It still has to be theirs.
     var outfit: Look?
+    /// Perks in the bag and a power-up in the lunch box, as in `-gear tape,laces,millCat`. They still
+    /// have to be theirs.
+    var gear: [String] = []
     /// Offers ads from a network that behaves as told, and shows none.
     var mockAds: MockAds.Scenario?
     /// A Long Night that has been going on for a while, as in `-night juno,4`.
@@ -42,6 +45,8 @@ struct AppConfiguration {
     var startsWatching = false
     /// Makes the fight given with `-bout` one for two players.
     var startsDuel = false
+    /// Makes it one against somebody who only stands there, with bars that fill by themselves.
+    var startsTraining = false
     /// Opens straight into this fight, given as in `-bout juno,bram,mill`.
     var bout: Freestyle?
     #endif
@@ -62,14 +67,14 @@ struct AppConfiguration {
             return arguments[index + 1]
         }
         configuration.mockStore = value(after: "-mockStore").flatMap(MockBackend.Scenario.init)
-        configuration.owned = Set((value(after: "-owned") ?? "").split(separator: ",").compactMap { name in
-            ProductID.allCases.first { "\($0)" == name }
-        })
+        let owned = (value(after: "-owned") ?? "").split(separator: ",")
+        configuration.owned = Set(ProductID.allCases.filter { id in owned == ["all"] || owned.contains { $0 == "\(id)" } })
         configuration.outfit = value(after: "-wear").flatMap { text in
             let parts = text.split(separator: ",").map(String.init)
             guard let colors = parts.first.flatMap(ColorSet.init) else { return nil }
             return Look(colors: colors, echo: parts.dropFirst().first.flatMap(EchoStyle.init) ?? .tide)
         }
+        configuration.gear = (value(after: "-gear") ?? "").split(separator: ",").map(String.init)
         configuration.mockAds = value(after: "-mockAds").flatMap(MockAds.Scenario.init)
         configuration.night = value(after: "-night").flatMap(night)
         configuration.days = value(after: "-days").flatMap(Int.init) ?? 0
@@ -82,6 +87,7 @@ struct AppConfiguration {
         configuration.unlocksEverything = arguments.contains("-unlockAll")
         configuration.startsWatching = arguments.contains("-watch")
         configuration.startsDuel = arguments.contains("-duel")
+        configuration.startsTraining = arguments.contains("-training")
         configuration.bout = value(after: "-bout").flatMap(bout)
         #endif
         return configuration

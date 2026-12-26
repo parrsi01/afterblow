@@ -166,8 +166,10 @@ struct FightScreen: View {
                 if !controller.isWatching, plan.kind != .duel {
                     VStack(alignment: .leading, spacing: 6) {
                         PixelText(plan.setup.first.spec.name, scale: 2)
-                        MoveList(fighter: plan.setup.first, width: 300)
+                        ScrollView(.vertical, showsIndicators: false) { MoveList(fighter: plan.setup.first, width: 300) }
                     }
+                    .frame(width: 300, alignment: .leading)
+                    .frame(maxHeight: 330)
                     .padding(10)
                     .pixelPanel()
                 }
@@ -260,7 +262,8 @@ struct FightScreen: View {
                     if case .night(let wins) = plan.kind {
                         PixelText(night(wins + (outcome.won ? 1 : 0), outcome), scale: 2, color: Theme.cyan)
                     }
-                    ForEach(outcome.unlocked, id: \.self) { arrival($0) }
+                    // Three at once are rare, and there is no room for more.
+                    ForEach(outcome.unlocked.prefix(3), id: \.self) { arrival($0) }
                     actions(outcome)
                         .padding(.top, 4)
                 }
@@ -281,6 +284,14 @@ struct FightScreen: View {
         let isWorn = news.isWorn(in: model.look(of: fighter))
         return HStack(spacing: 10) {
             PixelText("★ \(news.text)", scale: 1.5, color: Theme.gold)
+            if let perk = news.perk {
+                let isPacked = model.bag.contains(perk)
+                MenuButton(title: isPacked ? "Packed" : "Take it along", centered: true, width: 128, height: 28, scale: 1.5) {
+                    if !isPacked { model.toggle(perk) }
+                }
+                .disabled(isPacked)
+                .held(back: !takesAnswers)
+            }
             if news.isWearable {
                 MenuButton(title: isWorn ? "Wearing it" : "Wear it", centered: true, width: 104, height: 28, scale: 1.5) {
                     guard !isWorn else { return }
@@ -342,7 +353,9 @@ struct FightScreen: View {
                         // Offered once a night, and only by name: nobody starts an ad by accident,
                         // least of all by hammering a controller.
                         if model.canTryNightAgain {
-                            action("Watch an ad: once more", primary: true, onPad: false) { Task { await model.tryNightAgain() } }
+                            action(model.has(.nightKit) ? "Once more" : "Watch an ad: once more", primary: true, onPad: false) {
+                                Task { await model.tryNightAgain() }
+                            }
                         }
                         HStack(spacing: 8) {
                             action("New night", primary: !model.canTryNightAgain) { model.startNight(as: plan.setup.first) }

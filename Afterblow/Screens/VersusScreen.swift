@@ -84,9 +84,22 @@ struct VersusScreen: View {
                 PixelText(spec.downSpecial.name, scale: 1.5, outline: Theme.night)
                 PixelText(spec.superMove.name, scale: 1.5, color: Theme.gold, outline: Theme.night)
             }
+            if side == 0 { gear }
         }
         .frame(width: 180)
         .accessibilityElement(children: .combine)
+    }
+
+    /// What the player has with them.
+    @ViewBuilder
+    private var gear: some View {
+        let perks = Perk.allCases.filter(plan.setup.firstPerks.contains)
+        if !perks.isEmpty || plan.setup.firstLunch != nil {
+            HStack(spacing: 4) {
+                ForEach(perks, id: \.self) { ThingPicture(thing: .perk($0), size: 26).accessibilityLabel($0.title) }
+                if let lunch = plan.setup.firstLunch { ThingPicture(thing: .pickup(lunch), size: 26).accessibilityLabel(lunch.title) }
+            }
+        }
     }
 
     private func start() {

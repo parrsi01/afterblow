@@ -203,6 +203,8 @@ struct FightersScreen: View {
         case .echoHits: "land \(goal) hits with your afterblow. \(now) so far."
         case .dailyBouts: "play the Daily Bout on \(goal) days. \(now) so far."
         case .sold: "in the shop, for everybody at once."
+        // Those are for perks.
+        case .victories, .knockouts, .surges, .combo: "\(now) of \(goal) so far."
         }
     }
 

@@ -42,7 +42,10 @@ struct SettingsScreen: View {
         toggle("Sound effects", \.sound)
         toggle("Music", \.music)
         toggle("Vibration", \.haptics)
+        toggle("Cutscenes", \.showsCutscenes)
         toggle("Reduced motion", \.reducedMotion, isForced: model.deviceReducesMotion)
+        ChoiceRow(label: "D-pad", choices: StickStyle.allCases.map { ($0, $0.title) },
+                  selection: settings.stick, labelWidth: 70) { set(\.stick, $0) }
         ChoiceRow(label: "Buttons", choices: ControlSize.allCases.map { ($0, $0.title) },
                   selection: settings.controlSize, labelWidth: 70) { set(\.controlSize, $0) }
         ChoiceRow(label: "Opacity", choices: [(0.4, "40%"), (0.65, "65%"), (0.85, "85%"), (1.0, "100%")],
@@ -108,7 +111,7 @@ struct SettingsScreen: View {
 
     @ViewBuilder
     private func purchases(_ textWidth: CGFloat) -> some View {
-        PixelText("New looks for your fighter and your afterblow. You pay once, and none of it changes a fight.", scale: 1.5, width: textWidth)
+        PixelText("Help for fights against the computer, and new looks. You pay once and keep it.", scale: 1.5, width: textWidth)
         HStack(spacing: 7) {
             MenuButton(title: "Shop", primary: true, centered: true, width: 82, height: 32) { model.openShop() }
             MenuButton(title: "Restore purchases", centered: true, width: 214, height: 32) {

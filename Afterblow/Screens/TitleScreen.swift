@@ -28,13 +28,16 @@ struct TitleScreen: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, compact ? 6 : 14)
                 .frame(maxHeight: .infinity, alignment: .center)
-                if model.store.isEnabled {
-                    // With the shop in the list there is no room left for these at the bottom.
-                    MenuButton(title: "Settings", centered: true, width: 112, height: 32) { model.go(.settings) }
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, compact ? 8 : 14)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                HStack(spacing: 7) {
+                    MenuButton(title: "Locker", centered: true, width: 96, height: 32) { model.go(.locker) }
+                    if model.store.isEnabled {
+                        // With the shop in the list there is no room left for these at the bottom.
+                        MenuButton(title: "Settings", centered: true, width: 112, height: 32) { model.go(.settings) }
+                    }
                 }
+                .padding(.horizontal, 18)
+                .padding(.vertical, compact ? 8 : 14)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         }
     }

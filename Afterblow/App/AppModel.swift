@@ -82,6 +82,10 @@ final class AppModel: ObservableObject {
             for fighter in FighterID.allCases { profile.wardrobe[fighter] = outfit.colors }
             profile.wardrobe.echoStyle = outfit.echo
         }
+        for name in configuration.gear.reversed() {
+            if let perk = Perk(rawValue: name) { profile.locker.pack(perk, room: 2) }
+            if let kind = PickupKind(rawValue: name) { profile.locker.lunch = kind }
+        }
         #endif
         self.profile = profile
         store = configuration.makeStore()
@@ -134,8 +138,9 @@ final class AppModel: ObservableObject {
             var choice = configuration.bout ?? profile.freestyle
             if configuration.startsWatching { choice.mode = .watch }
             if configuration.startsDuel { choice.mode = .duel }
+            if configuration.startsTraining { choice.mode = .training }
             // Dressed in what the store has sold: it has to answer before they walk in.
-            if configuration.outfit != nil { await store.refreshEntitlements() }
+            if !configuration.owned.isEmpty { await store.refreshEntitlements() }
             fight(freestyle: choice)
         }
         #endif
@@ -239,10 +244,12 @@ final class AppModel: ObservableObject {
     // MARK: What to wear
 
     /// What the shop has given the player, and what they have borrowed from it for today.
-    var bought: Costumes {
-        let owned = store.entitlements.costumes
+    var bought: Goods {
+        let owned = store.entitlements.goods
         return profile.borrowed(on: day).map(owned.union) ?? owned
     }
+
+    func has(_ extra: Extra) -> Bool { bought.extras.contains(extra) }
 
     func owns(_ colors: ColorSet, for fighter: FighterID) -> Bool {
         Unlocks.owns(colors, for: fighter, in: profile, bought: bought)
@@ -265,7 +272,33 @@ final class AppModel: ObservableObject {
         update { $0.wardrobe.echoStyle = echo }
     }
 
-    private func dressed(_ plan: FightPlan) -> FightPlan { plan.wearing(look(of: plan.setup.first)) }
+    // MARK: What to take along
+
+    func owns(_ perk: Perk) -> Bool { Unlocks.owns(perk, in: profile, bought: bought) }
+
+    /// The perks that go along, how many there can be, and what is in the lunch box.
+    var bag: [Perk] { Unlocks.bag(in: profile, bought: bought) }
+    var room: Int { Unlocks.room(bought: bought) }
+    var lunch: PickupKind? { Unlocks.lunch(in: profile, bought: bought) }
+
+    /// Into the bag, or out of it again.
+    func toggle(_ perk: Perk) {
+        guard owns(perk) else { return click(.denied) }
+        let isPacked = bag.contains(perk), room = room
+        click(isPacked ? .back : .confirm)
+        update { profile in
+            if isPacked { profile.locker.unpack(perk) } else { profile.locker.pack(perk, room: room) }
+        }
+    }
+
+    /// The fight as the player goes into it: what they wear and carry, and how much of a surge
+    /// they want to see.
+    private func dressed(_ plan: FightPlan) -> FightPlan {
+        var ready = plan.wearing(look(of: plan.setup.first)).carrying(bag, lunch: lunch)
+        ready.hasStar = has(.star)
+        ready.setup.cutscenes = profile.settings.showsCutscenes ? .full : .short
+        return ready
+    }
 
     // MARK: Shop
 
@@ -302,9 +335,9 @@ final class AppModel: ObservableObject {
         !store.entitlements.has(product) && profile.borrowed(on: day) == product.contents
     }
 
-    /// One thing a day can be worn without buying it. Premium is not for a day.
+    /// One thing a day can be tried without buying it. The Supporter Pack is not for a day.
     func canBorrow(_ product: ProductID) -> Bool {
-        ads.canOffer && product != .premium && !store.entitlements.has(product) && profile.borrowed(on: day) == nil
+        ads.canOffer && product != .supporter && !store.entitlements.has(product) && profile.borrowed(on: day) == nil
     }
 
     func borrow(_ product: ProductID) async {
@@ -315,12 +348,14 @@ final class AppModel: ObservableObject {
         haptics.play(.success)
     }
 
-    /// Whether the bout that ended the Long Night can be fought once more.
-    var canTryNightAgain: Bool { ads.canOffer && profile.canTryNightAgain }
+    /// Whether the bout that ended the Long Night can be fought once more: with the Night Kit, or
+    /// for an ad.
+    var canTryNightAgain: Bool { profile.canTryNightAgain && (has(.nightKit) || ads.canOffer) }
 
     func tryNightAgain() async {
         click()
-        guard canTryNightAgain, await watchAd() else { return }
+        guard canTryNightAgain else { return }
+        if !has(.nightKit) { guard await watchAd() else { return } }
         update { $0.tryNightAgain() }
         fightNight()
     }
@@ -452,9 +487,11 @@ final class AppModel: ObservableObject {
     /// The Long Night: a new one, or the next bout of the one that is going on.
     func startNight(as fighter: FighterID) {
         guard Unlocks.isAvailable(fighter, in: profile) else { return click(.denied) }
-        update { $0.startNight(as: fighter, seed: freshSeed()) }
+        let hasKit = has(.nightKit)
+        update { $0.startNight(as: fighter, seed: freshSeed(), hasKit: hasKit) }
         shownFighter = fighter
-        fightNight()
+        // With the Night Kit there is something to pick before the first bout.
+        if profile.night?.isChoosing == true { go(.night, .confirm) } else { fightNight() }
     }
 
     func fightNight() {
@@ -510,8 +547,10 @@ final class AppModel: ObservableObject {
         if session.countsForRecords {
             let before = (profile: profile, fighters: availableFighters)
             var newBest = false
+            let hasKit = has(.nightKit)
             update { profile in
                 profile.add(session.record)
+                profile.night?.hasKit = hasKit
                 switch session.plan.kind {
                 case .daily(let day): newBest = profile.record(daily: day, score: session.score)
                 case .night: newBest = profile.nightBout(won: session.won, healthLeft: session.healthShare)
