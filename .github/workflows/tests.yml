@@ -1,5 +1,7 @@
-# Rules, data, store, sound and art on every pull request. The tests that play the game need
-# a simulator and run in Xcode (see .claude/skills/verify/SKILL.md).
+# Two kinds of tests on every pull request: rules, data, store, sound and art on Linux, and the
+# tests that play the game on a simulated iPhone. The second kind also takes pictures of every
+# screen; they hang on the run for a week, because a test notices a missing button but not an
+# ugly one.
 name: Tests
 
 on:
@@ -24,3 +26,28 @@ jobs:
       - uses: actions/checkout@v7
       # Optimized, because whole matches are played by the hundred.
       - run: swift test --package-path Packages/AfterblowKit -c release -Xswiftc -enable-testing
+
+  play:
+    name: Play the game (${{ matrix.part }} of 4)
+    runs-on: xcode-27
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build and play
+        shell: bash
+        run: |
+          set -o pipefail
+          device=$(Scripts/simulator.sh)
+          xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
+            -destination "id=$device" -retry-tests-on-failure $(Scripts/shard.sh ${{ matrix.part }} 4) test \
+            | grep --line-buffered -E "^Test (Case|Suite)|error:|warning:|\*\* TEST"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.part }}
+          path: Screenshots
+          retention-days: 7

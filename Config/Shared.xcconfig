@@ -4,7 +4,8 @@
 // MARK: Identity
 // Set your own identifier and team in Config/Local.xcconfig (see the example there).
 AFTERBLOW_BUNDLE_ID = com.example.afterblow
-MARKETING_VERSION = 0.1.0
+// Stays at 1.0.0 whatever changes, until the owner says otherwise.
+MARKETING_VERSION = 1.0.0
 CURRENT_PROJECT_VERSION = 1
 
 // MARK: Features
