@@ -33,9 +33,12 @@ struct Game {
         XCTAssertTrue(button(name).waitForExistence(timeout: seconds), "There is no button called \(name)", file: file, line: line)
     }
 
+    /// The buttons of a result are there for a second before they take a tap.
     func tap(_ name: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
         expect(name, within: seconds, file: file, line: line)
-        button(name).tap()
+        let button = button(name)
+        for _ in 0..<15 where !button.isEnabled { wait(0.2) }
+        button.tap()
     }
 
     /// Words that are only there to be read.

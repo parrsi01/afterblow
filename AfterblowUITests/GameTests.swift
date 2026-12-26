@@ -348,7 +348,7 @@ final class GameTests: XCTestCase {
         game.tap("Fight!")
         // Nobody plays: one round and the words around it.
         game.expect("Wear it", within: 150)
-        game.wait(0.5)
+        game.wait(1.5)
         game.photograph("Result - something new")
         game.tap("Wear it")
         game.expect("Wearing it")
@@ -489,7 +489,7 @@ final class GameTests: XCTestCase {
         game.push(game.place(of: "Player 1 Stick"), up: -1, for: 2)
         for _ in 0..<60 where !game.button("Rematch").exists { light.tap() }
         game.expect("Rematch", within: 60)
-        game.wait(0.5)
+        game.wait(1.5)
         game.photograph("Two players - result")
         game.tap("Rematch")
         game.expect("Player 2 Light", within: 25)
