@@ -294,6 +294,10 @@ final class GameTests: XCTestCase {
     @MainActor
     func testEveryMenuFitsOnLargerScreens() { openEveryMenu(on: ["712x354", "832x419"]) }
 
+    /// A phone that folds is much squarer than the others, closed and open.
+    @MainActor
+    func testEveryMenuFitsOnAPhoneThatFolds() { openEveryMenu(on: ["616x445", "890x620"]) }
+
     @MainActor
     private func openEveryMenu(on sizes: [String]) {
         for size in sizes {

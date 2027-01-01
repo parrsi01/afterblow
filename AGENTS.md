@@ -94,7 +94,7 @@ Launch arguments, all off in the shared scheme (debug builds only):
 |---|---|
 | `-unlockAll` | Opens every chapter and the Warden |
 | `-temporaryProfile` | Starts empty and saves nothing |
-| `-bout juno,bram,mill` | Opens straight into one short round: two fighters and a stage |
+| `-bout juno,bram,mill` | Opens straight into one round of 30 seconds: two fighters and a stage. `juno,bram,mill,99` makes it longer |
 | `-watch` | Opens straight into two computer players fighting; also with `-bout` |
 | `-duel` | Together with `-bout`: the same fight for two players on one screen |
 | `-training` | Together with `-bout`: the rival only stands there, and the bars fill by themselves |

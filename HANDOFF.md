@@ -1,6 +1,6 @@
 # Hand-off
 
-State on 26 December 2026, version 1.0.0 (1). The version number stays at 1.0.0 until the owner
+State on 1 January 2027, version 1.0.0 (1). The version number stays at 1.0.0 until the owner
 says otherwise. Read `AGENTS.md` before changing things.
 
 ## Done
@@ -28,6 +28,11 @@ Everything listed in `README.md` exists in code. Latest pass:
   of 10 fights on Hard. After five in a row the computer guards and hits back (`Pilot.expectsJabs`),
   and the advice after a defeat says so.
 - **Long shadows** on the floor, lighter at night.
+- **Seen in the pictures and fixed.** The touch buttons covered the words of a cutscene, the health
+  bars had two lengths on a phone with its camera in one corner, and the pad hid whoever stood
+  behind it: it turns to glass now, like the buttons.
+- **A fight waits as soon as the app loses the screen** (`FightScreen`). It used to wait for the scene's
+  phase, which a busy phone may report only once the player is back.
 - **Names and ideas looked up** on 26 December: a mouthguard that gives health is in a boxing game, so
   ours is a sweater. Nobody was found with a lunch box that opens by itself, or a cast that fights
   with what they work with in this way. Super moves with a cutscene and a push toward the rival for a
@@ -81,13 +86,14 @@ Before that:
 
 | What | Result |
 |---|---|
-| Package tests, Swift 6.1 on Linux, 25 December | All 161 pass; the 22 on-demand tools skip |
-| App compiled against Apple's SDK, Debug and Release, 25 December | No errors, no warnings |
-| `AfterblowUITests` on the iPhone 18 Pro simulator, 25 December 21:46 | 21 of 21 pass (22 minutes) |
-| The two that tap a result again, with a helper that waits for the button, 26 December | Pass. One run of `testWhatAFightBringsIsWornAtOnce` ended in the main menu half a second after "Wearing it", without a tap of the test; the two after it passed. If it comes back, look there first |
-| Pictures of those runs: two players in five sizes, their result, a new look, the menus on the smallest, shop, lesson, pause | Looked at |
-| The website in Chrome at 1280 and 390 points | Nothing wider than the screen, no errors. Not online |
-| Computer against computer, 7,600 matches on Hard (`SEEDS=20`) with the new power-ups | 44 to 52%, the Warden 63% |
+| Package tests, Swift 6.1 on Linux, 1 January | All 172 pass; the 24 on-demand tools skip |
+| App compiled against Apple's SDK, Debug and Release, 1 January | No errors, no warnings |
+| `AfterblowUITests` | GitHub plays all 29 on iOS 27 simulators for every pull request, two parts at a time. Two that failed on a slow machine needed a longer round, and one a fight that waits at once |
+| Their pictures: pad, cutscenes, locker, shop, lunch box, two players, results, the menus from 568 to 956 points wide, and on a phone that folds | Looked at |
+| All 20 cutscenes, painted on Linux | Looked at |
+| The website in Chrome at 1280 and 390 points, 25 December | Nothing wider than the screen, no errors. Not online |
+| Computer against computer, 7,600 matches on Hard (`SEEDS=20`), 26 December | 44 to 55% |
+| The same on Normal | 40 to 62% |
 | All twelve power-ups in 150 fights | Each between 29 and 53 times |
 | Buying in Xcode's test store | Buy, still owned after a restart, refund takes it back: pass |
 
@@ -96,9 +102,10 @@ Before that:
 - The code sheet (`redeemCode`) is not part of the Mac Catalyst build and no test opens it.
 - Daily Bout > Share > Save Image. The text iOS wants for it (`NSPhotoLibraryAddUsageDescription`)
   was missing until 24 December; without it iOS may end the app. Try it on a simulator or an iPhone.
-- Nothing has run on a real iPhone. Frame rate, heat, memory in long sessions, haptics
-  and the feel of the pad need one. Above all two players: does the glass of a real phone
-  follow both pads and four buttons at once, and do two people have room for their thumbs?
+- The game was installed on an iPhone on 26 December, before the new pad, the combos and the
+  cutscenes. Frame rate, heat, memory in long sessions, haptics and the feel of the pad still need
+  somebody who writes them down. Above all two players: does the glass of a real phone follow both
+  pads and four buttons at once, and do two people have room for their thumbs?
 - Nobody has judged the sound.
 - iOS 15 and 16: use `-olderSystem` on a current system; an old iPhone is the real test.
 
@@ -108,7 +115,7 @@ None that anybody has written down.
 
 ## Next priorities
 
-1. Play it on a real iPhone, then a TestFlight round.
+1. Play the new version on a real iPhone, then a TestFlight round.
 2. Sound: per-fighter hits and voices, and a listen on phone speakers.
 3. Two controllers for two players; then two phones or online. The fight is already deterministic.
 4. App size: the art is 20 MB of the download. `pack.py` could share colors between

@@ -33,6 +33,8 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
+      # On busy days GitHub gives up on whoever waits for a Mac for more than a quarter of an hour.
+      max-parallel: 2
       matrix:
         part: [1, 2, 3, 4, 5]
     steps:
