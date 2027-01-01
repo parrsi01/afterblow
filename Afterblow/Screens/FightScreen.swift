@@ -8,7 +8,6 @@ struct FightScreen: View {
     let plan: FightPlan
     @EnvironmentObject private var model: AppModel
     @StateObject private var controller: FightController
-    @Environment(\.scenePhase) private var scenePhase
     @State private var shareImage: UIImage?
     /// The buttons below a result wait for a moment: thumbs still hammer LIGHT when a fight
     /// ends, and with two players MENU would lie right under one of them.
@@ -47,20 +46,17 @@ struct FightScreen: View {
             model.keepAwake(true, for: controller)
             model.pads.play(controller)
             // The names were still on screen when somebody opened the Control Center.
-            if scenePhase != .active { controller.pause() }
+            if UIApplication.shared.applicationState != .active { controller.pause() }
         }
         .onDisappear {
             model.keepAwake(false, for: controller)
             model.pads.leave(controller)
         }
         .onChange(of: controller.isRunning) { model.keepAwake($0, for: controller) }
-        .onChange(of: scenePhase) { phase in
-            switch phase {
-            case .active: break
-            case .background: controller.suspend()
-            default: controller.pause()
-            }
-        }
+        // Not the scene's phase: a phone with its hands full may report only where that ended up, and
+        // then a quick look at a message would cost a fight.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in controller.pause() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in controller.suspend() }
         .sheet(isPresented: Binding(get: { shareImage != nil }, set: { if !$0 { shareImage = nil } })) {
             if let shareImage { ShareSheet(items: [shareImage]) }
         }

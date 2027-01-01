@@ -119,14 +119,15 @@ public struct PlayerProfile: Codable, Sendable, Equatable {
         }
     }
 
-    /// Keeps the best of the day. Returns true when it is a new best.
+    /// Keeps the best of the day, which counts as played even without a point. Returns true when it
+    /// is a best to be proud of.
     public mutating func record(daily day: String, score: Int) -> Bool {
         guard score > (daily[day] ?? -1) else { return false }
         daily[day] = score
         // A year of days is plenty to keep, and the best one of all.
         let best = bestDaily
         while daily.count > 366, let oldest = daily.filter({ $0.value < best }).keys.min() ?? daily.keys.min() { daily[oldest] = nil }
-        return true
+        return score > 0
     }
 
     public var bestDaily: Int { daily.values.max() ?? 0 }

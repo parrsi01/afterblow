@@ -235,9 +235,11 @@ final class FightScene: SKScene {
         placeProps(match)
         placeCovers(match)
         hud.update(match)
+        // Nothing can be pressed during a cutscene or after the last blow, so the buttons step aside.
+        // Two players have theirs below the picture, where they cover nothing.
+        let isDecided = controller.session.isDecided, isScene = match.cinema != nil && !seat.isShared
         hud.alpha += ((director.isCurtainUp ? 0 : 1) - hud.alpha) * 0.35
-        // Nothing left to press: the winner gets the whole stage.
-        controls.alpha += ((controller.session.isDecided ? 0 : 1) - controls.alpha) * 0.12
+        controls.alpha += ((isDecided || isScene ? 0 : 1) - controls.alpha) * (isDecided ? 0.12 : 0.35)
         controls.update(match, bodies: controls.isHidden || seat.isShared ? [] : bodies(match))
     }
 

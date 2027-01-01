@@ -621,7 +621,8 @@ final class GameTests: XCTestCase {
         menu.photograph("Two players - versus")
         menu.app.terminate()
 
-        let game = Game(self, "-duel", "-bout", "juno,rook,fair")
+        // A long round, so that a slow computer gets through all of this before it ends.
+        let game = Game(self, "-duel", "-bout", "juno,rook,fair,99")
         game.expect("Player 1 Light", within: 25)
         game.expect("Player 2 Light")
         game.wait(2.5)
@@ -639,6 +640,15 @@ final class GameTests: XCTestCase {
         game.expect("Resume")
         game.photograph("Two players - pause")
         game.tap("Resume")
+        game.expect("Player 1 Light")
+        game.app.terminate()
+    }
+
+    /// And a short one up to the verdict, which each of them reads the right way up.
+    @MainActor
+    func testTwoPlayersFightToTheEnd() {
+        let game = Game(self, "-duel", "-bout", "juno,rook,fair")
+        game.expect("Player 1 Light", within: 25)
         let light = game.place(of: "Player 1 Light")
         game.push(game.place(of: "Player 1 Stick"), up: -1, for: 2)
         for _ in 0..<60 where !game.button("Rematch").exists { light.tap() }
@@ -663,7 +673,7 @@ final class GameTests: XCTestCase {
 
     @MainActor
     func testAFightWaitsWhileThePlayerIsAway() {
-        let game = Game(self, "-bout", "rook,dex,fair")
+        let game = Game(self, "-bout", "rook,dex,fair,99")
         game.expect("Light", within: 25)
         game.wait(2)
         XCUIDevice.shared.press(.home)

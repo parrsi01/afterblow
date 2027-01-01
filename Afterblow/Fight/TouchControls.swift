@@ -6,8 +6,8 @@ import SpriteKit
 /// The pad under the left thumb and the buttons under the right.
 ///
 /// The pad stays where it is, wherever the thumb lands. Whoever likes it better can have a stick
-/// that turns up under the thumb and follows it. Buttons can be slid between without lifting, and
-/// turn to glass while somebody fights behind them.
+/// that turns up under the thumb and follows it. Buttons can be slid between without lifting. All
+/// of it turns to glass while somebody fights behind it.
 final class TouchControls: SKNode {
     private let textures: Textures
     private let controller: FightController
@@ -36,10 +36,12 @@ final class TouchControls: SKNode {
         /// 1 while somebody is right behind it.
         var glass: CGFloat = 0
 
-        func contains(_ body: CGRect) -> Bool {
-            let x = min(max(center.x, body.minX), body.maxX), y = min(max(center.y, body.minY), body.maxY)
-            return hypot(x - center.x, y - center.y) < size
-        }
+        func covers(_ body: CGRect) -> Bool { TouchControls.covers(body, center: center, radius: size) }
+    }
+
+    private static func covers(_ body: CGRect, center: CGPoint, radius: CGFloat) -> Bool {
+        let x = min(max(center.x, body.minX), body.maxX), y = min(max(center.y, body.minY), body.maxY)
+        return hypot(x - center.x, y - center.y) < radius
     }
 
     private var pads: [Pad] = [
@@ -56,6 +58,8 @@ final class TouchControls: SKNode {
     private var stickHome = CGPoint.zero
     private var stickOrigin = CGPoint.zero
     private var stickTouch: ObjectIdentifier?
+    /// 1 while somebody is right behind the pad or the stick.
+    private var stickGlass: CGFloat = 0
     private var buttonTouches: [ObjectIdentifier: Buttons] = [:]
     private var ticks = 0
     private var deniedEcho = 0
@@ -256,7 +260,7 @@ final class TouchControls: SKNode {
                 if level >= 16 { alpha = ticks / 6 % 2 == 0 ? 1 : opacity }
             }
             // Whoever wants the buttons to cover everything has said so in the settings.
-            let isBehind = opacity < 1 && bodies.contains { pads[index].contains($0) }
+            let isBehind = opacity < 1 && bodies.contains { pads[index].covers($0) }
             pads[index].glass += ((isBehind ? 1 : 0) - pads[index].glass) * 0.14
             alpha *= 1 - 0.6 * pads[index].glass
             pads[index].level = level
@@ -267,8 +271,11 @@ final class TouchControls: SKNode {
             pads[index].picture.alpha = isPressed ? 1 : min(1, alpha + 0.25)
             pads[index].label.alpha = min(1, alpha + 0.2)
         }
-        stickBase.alpha = style == .fixed ? min(1, opacity + 0.15) : opacity
-        stickKnob.alpha = min(1, opacity + 0.2)
+        let isBehindStick = opacity < 1 && bodies.contains { Self.covers($0, center: stickBase.position, radius: reach) }
+        stickGlass += ((isBehindStick ? 1 : 0) - stickGlass) * 0.14
+        let glass = 1 - 0.6 * stickGlass
+        stickBase.alpha = (style == .fixed ? min(1, opacity + 0.15) : opacity) * glass
+        stickKnob.alpha = min(1, opacity + 0.2) * glass
         if style == .fixed {
             let ways = held.intersection([.left, .right, .up, .down])
             if ways != shownWays {

@@ -58,6 +58,9 @@ jobs:
           }
           # Now and then a simulator that has just started does not answer, and not one test begins.
           play || { grep -q "^Test Case" "$RUNNER_TEMP/play.log" && exit 1; play; }
+      - name: Say what crashed
+        if: failure()
+        run: python3 Scripts/crashes.py
       - uses: actions/upload-artifact@v7
         if: always()
         with:

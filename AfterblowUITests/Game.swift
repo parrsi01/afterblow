@@ -30,7 +30,10 @@ struct Game {
     }
 
     func expect(_ name: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(button(name).waitForExistence(timeout: seconds), "There is no button called \(name)", file: file, line: line)
+        guard !button(name).waitForExistence(timeout: seconds) else { return }
+        // Whoever reads the report wants to see what was there instead.
+        photograph("Missing - \(name)")
+        XCTFail("There is no button called \(name)", file: file, line: line)
     }
 
     /// The buttons of a result are there for a second before they take a tap.

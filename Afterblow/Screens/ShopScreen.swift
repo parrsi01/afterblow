@@ -75,7 +75,7 @@ struct ShopScreen: View {
     /// Says no more than what is true of what is on show.
     private func footnote(isShort: Bool) -> String {
         if product.isUpgrade {
-            return isShort ? "You pay once. Not in the Daily Bout."
+            return isShort ? "You pay once. Upgrades stay out of the Daily Bout."
                 : "You pay once and keep it. The Daily Bout and two players are the same for everybody."
         }
         return isShort ? "You pay once. It only changes looks." : "You pay once and keep it. This one only changes looks."
@@ -231,7 +231,7 @@ struct ShopScreen: View {
         let isWordy = size.width >= 430 && size.height >= 150
         return ZStack {
             StageWindow(stage: product == .nightKit ? .clock : .mill, size: size) { EmptyView() }
-            Theme.night.color.opacity(0.62)
+            Theme.night.color.opacity(0.74)
             switch product {
             case .gymBag:
                 tiles(Perk.allCases.map { Tile(thing: .perk($0), title: $0.title, note: $0.note) }, across: isWordy ? 3 : 6, isWordy: isWordy, in: size)

@@ -47,7 +47,8 @@ struct AppConfiguration {
     var startsDuel = false
     /// Makes it one against somebody who only stands there, with bars that fill by themselves.
     var startsTraining = false
-    /// Opens straight into this fight, given as in `-bout juno,bram,mill`.
+    /// Opens straight into this fight, given as in `-bout juno,bram,mill`, or `-bout juno,bram,mill,99`
+    /// for a round of 99 seconds instead of 30.
     var bout: Freestyle?
     #endif
 
@@ -109,14 +110,14 @@ struct AppConfiguration {
     /// One short round, so that a test sees how it ends.
     private static func bout(_ text: String) -> Freestyle? {
         let parts = text.split(separator: ",").map(String.init)
-        guard parts.count == 3, let player = FighterID(rawValue: parts[0]), let opponent = FighterID(rawValue: parts[1]),
+        guard parts.count >= 3, let player = FighterID(rawValue: parts[0]), let opponent = FighterID(rawValue: parts[1]),
               let stage = StageID(rawValue: parts[2]) else { return nil }
         var choice = Freestyle()
         choice.player = player
         choice.opponent = opponent
         choice.stage = stage
         choice.roundsToWin = 1
-        choice.seconds = 30
+        choice.seconds = parts.count > 3 ? Int(parts[3]) ?? 30 : 30
         return choice
     }
     #endif

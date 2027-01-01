@@ -77,6 +77,12 @@ struct PlanTests {
         #expect(first && !second && profile.bestDaily == 900)
     }
 
+    @Test func aDayWithoutAPointCountsButIsNoBest() {
+        var profile = PlayerProfile()
+        let isBest = profile.record(daily: "2026-12-23", score: 0)
+        #expect(!isBest && profile.daily["2026-12-23"] == 0)
+    }
+
     @Test func theBestDailyScoreEverIsNeverForgotten() {
         var profile = PlayerProfile()
         _ = profile.record(daily: "2026-01-01", score: 2500)

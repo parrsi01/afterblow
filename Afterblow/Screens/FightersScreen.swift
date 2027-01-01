@@ -114,9 +114,12 @@ struct FightersScreen: View {
     private func wardrobe(width: CGFloat) -> some View {
         let worn = model.look(of: selected), shown = tried ?? worn
         let count = CGFloat(max(sets.count, echoes.count)), gap: CGFloat = 4
-        let size = min(36, ((width - 56 - gap * (count - 1)) / count).rounded(.down))
+        // The longer of the two words takes 72 points. Where that leaves too little for a finger, the
+        // words go above the swatches.
+        let isNarrow = width < 340
+        let size = min(36, ((width - (isNarrow ? 0 : 76) - gap * (count - 1)) / count).rounded(.down))
         return VStack(alignment: .leading, spacing: 5) {
-            row("Colors") {
+            row("Colors", isNarrow: isNarrow) {
                 ForEach(sets, id: \.self) { set in
                     let isOwned = model.owns(set, for: selected)
                     swatch(set.title, "colors", isWorn: set == worn.colors, isOwned: isOwned) {
@@ -132,7 +135,7 @@ struct FightersScreen: View {
                     }
                 }
             }
-            row("Afterblow") {
+            row("Afterblow", isNarrow: isNarrow) {
                 ForEach(echoes, id: \.self) { style in
                     let isOwned = model.owns(style)
                     swatch(style.title, "afterblow", isWorn: style == worn.echo, isOwned: isOwned) {
@@ -153,10 +156,18 @@ struct FightersScreen: View {
         .padding(.vertical, 2)
     }
 
-    private func row<Swatches: View>(_ title: String, @ViewBuilder swatches: () -> Swatches) -> some View {
-        HStack(spacing: 4) {
-            PixelText(title, scale: 1.5, color: Theme.muted).frame(width: 52, alignment: .leading)
-            swatches()
+    @ViewBuilder
+    private func row<Swatches: View>(_ title: String, isNarrow: Bool, @ViewBuilder swatches: () -> Swatches) -> some View {
+        if isNarrow {
+            VStack(alignment: .leading, spacing: 2) {
+                PixelText(title, scale: 1.5, color: Theme.muted)
+                HStack(spacing: 4) { swatches() }
+            }
+        } else {
+            HStack(spacing: 4) {
+                PixelText(title, scale: 1.5, color: Theme.muted).frame(width: 72, alignment: .leading)
+                swatches()
+            }
         }
     }
 

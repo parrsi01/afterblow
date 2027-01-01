@@ -157,9 +157,11 @@ final class FightHUD: SKNode {
         // Whole game pixels, so that nothing sits between two of them.
         let width = size.width.rounded(.down)
         let top = (size.height - max(insets.top, 4)).rounded(.down) - 2
+        // Some phones have their camera in one corner. Both bars are the same length all the same.
+        let margin = max(insets.left, insets.right, 6)
         for (index, pieces) in sides.enumerated() {
             let direction: CGFloat = index == 0 ? 1 : -1
-            let edge = index == 0 ? max(insets.left, 6) : width - max(insets.right, 6)
+            let edge = index == 0 ? margin : width - margin
             pieces.portrait.position = CGPoint(x: edge + 16 * direction, y: top - 16)
             pieces.frame.show(textures[.frame(width: 68, height: 68, edge: pieces.accent)])
             pieces.frame.position = pieces.portrait.position
