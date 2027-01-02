@@ -263,6 +263,8 @@ final class GameTests: XCTestCase {
         var game = Game(self, usesTestStore: true)
         game.tap("Shop")
         game.tap("Ink Colors")
+        // The store of a simulator that has just started may not answer yet.
+        if !game.button("Buy").waitForExistence(timeout: 20) { game.tap("Try again") }
         game.expect("Buy", within: 20)
         XCTAssertEqual(game.button("Buy").label, "Buy Ink Colors for $0.99")
         game.photograph("Test store - before")
