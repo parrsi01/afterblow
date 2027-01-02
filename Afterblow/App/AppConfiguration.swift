@@ -34,7 +34,7 @@ struct AppConfiguration {
     /// On how many days the Daily Bout was played before today, as in `-days 6`.
     var days = 0
     /// Lays the game out for a screen of this size, as in `-canvas 667x375`. With a second one, as in
-    /// `-canvas 616x445,890x620`, there is a button that opens and closes the phone.
+    /// `-canvas 678x466,951x669`, there is a button that opens and closes the phone.
     var canvases: [CGSize] = []
     /// Shows Apple's controller on the screen, to play with it as if it were a real one.
     var showsVirtualPad = false
