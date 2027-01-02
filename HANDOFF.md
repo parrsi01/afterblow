@@ -88,7 +88,7 @@ Before that:
 |---|---|
 | Package tests, Swift 6.1 on Linux, 1 January | All 172 pass; the 24 on-demand tools skip |
 | App compiled against Apple's SDK, Debug and Release, 2 January | No errors, no warnings |
-| `AfterblowUITests` | For every pull request GitHub plays all 29 on a simulated iPhone with iOS 27, and six of them again on an iPhone Duo. Two machines at a time; if GitHub has none free for a quarter of an hour it cancels a part, and "Re-run failed jobs" brings it back |
+| `AfterblowUITests` | For every pull request GitHub plays all 30 on a simulated iPhone with iOS 27, and seven of them again on an iPhone Duo. Two machines at a time; if GitHub has none free for a quarter of an hour it cancels a part, and "Re-run failed jobs" brings it back |
 | Their pictures: pad, cutscenes, locker, shop, lunch box, two players, results, the menus from 568 to 956 points wide, and on a phone that folds | Looked at |
 | All 20 cutscenes, painted on Linux | Looked at |
 | The website in Chrome at 1280 and 390 points, 25 December | Nothing wider than the screen, no errors. Not online |
@@ -108,8 +108,8 @@ Before that:
   pads and four buttons at once, and do two people have room for their thumbs?
 - Nobody has judged the sound.
 - iOS 15 and 16: use `-olderSystem` on a current system; an old iPhone is the real test.
-- Opening and closing a phone that folds in the middle of a fight. The tests see it closed and the
-  menus in both sizes, but no test can fold it. Xcode > Open Developer Tool > Device Hub has the buttons.
+- A phone that really folds. The tests see it closed, and change the size of the picture in the middle
+  of a fight, but they cannot fold it. Xcode > Open Developer Tool > Device Hub has the buttons for that.
 
 ## Known bugs
 

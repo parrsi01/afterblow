@@ -105,7 +105,7 @@ Launch arguments, all off in the shared scheme (debug builds only):
 | `-gear tape,laces,millCat` | Perks in the bag and a power-up in the lunch box, if owned |
 | `-mockAds watched` | Offers ads and shows none; also `closed`, `nothingToShow`, `offline`, `broken` |
 | `-wear ink,ember` | Everybody starts in this color set and afterblow, if owned |
-| `-canvas 667x375` | Lays the game out for a screen of this size |
+| `-canvas 667x375` | Lays the game out for a screen of this size. With a second one, as in `-canvas 616x445,890x620`, a button in the corner opens and closes the phone |
 | `-virtualPad` | Shows Apple's game controller on the screen, to play with it without a real one |
 | `-window 667x375` | Size of the Mac preview window |
 | `-olderSystem` | Takes the iOS 15 fallbacks |

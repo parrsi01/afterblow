@@ -10,7 +10,7 @@ tests="$(dirname "$0")/../AfterblowUITests/GameTests.swift"
 
 if [ "$1" = folds ]; then
     for name in EveryMenuOpensAndLeadsBack EveryMenuFitsOnAPhoneThatFolds ThePadStaysAndTheOtherKindFollowsTheThumb \
-        ASurgeThatLandsHasItsCutscene TwoPlayersShareTheScreen AFightWaitsWhileThePlayerIsAway; do
+        ASurgeThatLandsHasItsCutscene TwoPlayersShareTheScreen AFightGoesOnWhenThePhoneIsOpened AFightWaitsWhileThePlayerIsAway; do
         grep -q "func test$name()" "$tests" || { echo "There is no test$name any more" >&2; exit 1; }
         echo "-only-testing:AfterblowUITests/GameTests/test$name"
     done

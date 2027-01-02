@@ -33,8 +33,9 @@ struct AppConfiguration {
     var night: LongNight?
     /// On how many days the Daily Bout was played before today, as in `-days 6`.
     var days = 0
-    /// Lays the game out for a screen of this size, as in `-canvas 667x375`.
-    var canvas: CGSize?
+    /// Lays the game out for a screen of this size, as in `-canvas 667x375`. With a second one, as in
+    /// `-canvas 616x445,890x620`, there is a button that opens and closes the phone.
+    var canvases: [CGSize] = []
     /// Shows Apple's controller on the screen, to play with it as if it were a real one.
     var showsVirtualPad = false
     /// Starts from an empty profile that is never written to disk.
@@ -79,7 +80,7 @@ struct AppConfiguration {
         configuration.mockAds = value(after: "-mockAds").flatMap(MockAds.Scenario.init)
         configuration.night = value(after: "-night").flatMap(night)
         configuration.days = value(after: "-days").flatMap(Int.init) ?? 0
-        configuration.canvas = value(after: "-canvas").flatMap { text in
+        configuration.canvases = (value(after: "-canvas") ?? "").split(separator: ",").compactMap { text in
             let sides = text.split(separator: "x").compactMap { Double($0) }
             return sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
         }

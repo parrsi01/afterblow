@@ -675,6 +675,36 @@ final class GameTests: XCTestCase {
         }
     }
 
+    /// Somebody opens their phone in the middle of a fight, and closes it again during a pause.
+    /// Everything moves to its new place, and the fight goes on.
+    @MainActor
+    func testAFightGoesOnWhenThePhoneIsOpened() {
+        let game = Game(self, "-canvas", "616x445,890x620", "-training", "-bout", "juno,bram,mill,99")
+        game.expect("Light", within: 25)
+        game.wait(2.5)
+        game.photograph("Opening - closed")
+        let places = ["Stick", "Light", "Pause"].map { game.button($0).frame }
+        game.tap("Fold")
+        game.wait(1)
+        game.photograph("Opening - open")
+        for (name, old) in zip(["Stick", "Light", "Pause"], places) {
+            XCTAssertNotEqual(game.button(name).frame, old, "\(name) should have moved")
+        }
+        game.place(of: "Stick").withOffset(CGVector(dx: 24, dy: 0)).press(forDuration: 1)
+        game.tap("Heavy")
+        game.photograph("Opening - goes on")
+        game.tap("Pause")
+        game.expect("Resume")
+        game.tap("Fold")
+        game.wait(1)
+        game.photograph("Opening - closed again")
+        game.tap("Resume")
+        game.expect("Light")
+        for (name, old) in zip(["Stick", "Light", "Pause"], places) {
+            XCTAssertEqual(game.button(name).frame.midX, old.midX, accuracy: 1, "\(name) should be back")
+        }
+    }
+
     @MainActor
     func testAFightWaitsWhileThePlayerIsAway() {
         let game = Game(self, "-bout", "rook,dex,fair,99")
