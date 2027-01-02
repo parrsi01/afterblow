@@ -131,3 +131,11 @@ final class FightController: ObservableObject {
         }
     }
 }
+
+
+func trylog(_ text: String) {
+    let line = String(format: "%.2f ", ProcessInfo.processInfo.systemUptime) + text + "\n"
+    let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("try.txt")
+    if let handle = try? FileHandle(forWritingTo: url) { handle.seekToEndOfFile(); handle.write(Data(line.utf8)); try? handle.close() }
+    else { try? Data(line.utf8).write(to: url) }
+}

@@ -1,0 +1,42 @@
+name: Try
+on:
+  push:
+    branches: [try]
+permissions:
+  contents: write
+jobs:
+  one:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { who: duo, device: 76F23A9A-4125-41F1-BB30-303F85A79E46 }
+    env:
+      DEVICE: ${{ matrix.device }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        run: |
+          xcrun simctl boot "$DEVICE"
+          xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
+            -destination "id=$DEVICE" -quiet build-for-testing
+      - name: Play
+        run: |
+          xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+          xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
+            -destination "id=$DEVICE" -only-testing:AfterblowUITests/GameTests/testTryOpening \
+            test-without-building | grep -E "Test Case|Home|Activate|Launch com|orientation|error:|idle|ABLOG" | cut -c1-240 || true
+      - name: What the app said
+        if: always()
+        run: |
+          data=$(xcrun simctl get_app_container "$DEVICE" com.example.afterblow data)
+          cat "$data/Documents/try.txt" | cut -c1-1500
+      - name: Pictures
+        if: always()
+        run: |
+          mkdir -p small Screenshots; date > small/when.txt
+          find Screenshots -name '*.png' | while read -r file; do sips -Z 1400 -s format jpeg -s formatOptions 70 "$file" --out "small/$(basename "$file" .png).jpg" > /dev/null; done
+          cd small && git init -q -b pictures-try && git add . && git -c user.name=try -c user.email=try@example.com commit -q -m try && git push -q --force "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" HEAD:refs/heads/pictures-try

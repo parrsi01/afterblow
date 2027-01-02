@@ -72,6 +72,7 @@ final class FightFrame: UIView {
         fight.frame = turntable.bounds
         fight.layoutIfNeeded()
         describeControls()
+        trylog("frame \(bounds.size) safe \(safeAreaInsets) fight \(fight.bounds.size) " + (accessibilityElements ?? []).compactMap { ($0 as? UIAccessibilityElement).map { "\($0.accessibilityLabel ?? "") \($0.accessibilityFrameInContainerSpace.midX.rounded())" } }.joined(separator: ","))
     }
 
     override func safeAreaInsetsDidChange() {

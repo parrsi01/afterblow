@@ -706,6 +706,29 @@ final class GameTests: XCTestCase {
     }
 
     @MainActor
+    func testTryOpening() {
+        let game = Game(self, "-canvas", "678x466,951x669", "-training", "-bout", "juno,bram,mill,99")
+        game.expect("Light", within: 25)
+        game.wait(2.5)
+        func note(_ what: String) {
+            let names = ["Fold", "Stick", "Light", "Pause", "Resume"]
+            print("ABLOG \(what): " + names.map { name in
+                let button = game.button(name)
+                return button.exists ? "\(name) \(button.frame)" : "\(name) -"
+            }.joined(separator: " "))
+            game.photograph("Try - \(what)")
+        }
+        note("1 closed")
+        game.tap("Fold"); game.wait(1); note("2 open")
+        game.tap("Fold"); game.wait(1); note("3 closed while it runs")
+        game.tap("Fold"); game.wait(1); note("4 open")
+        game.tap("Pause"); game.expect("Resume"); note("5 paused")
+        game.tap("Fold"); game.wait(1); note("6 closed in the pause")
+        game.tap("Resume"); game.wait(1); note("7 goes on")
+        game.wait(3); note("8 later")
+    }
+
+    @MainActor
     func testAFightWaitsWhileThePlayerIsAway() {
         let game = Game(self, "-bout", "rook,dex,fair,99")
         game.expect("Light", within: 25)

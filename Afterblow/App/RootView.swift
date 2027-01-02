@@ -83,7 +83,7 @@ private struct Canvas: ViewModifier {
             }
             .overlay(alignment: .topLeading) {
                 if sizes.count > 1 {
-                    Button { isOpen.toggle() } label: { Theme.edge.color.frame(width: 30, height: 24) }
+                    Button { isOpen.toggle(); trylog("fold, open \(isOpen)") } label: { Theme.edge.color.frame(width: 30, height: 24) }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Fold")
                 }
