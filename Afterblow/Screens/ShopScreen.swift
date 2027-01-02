@@ -340,7 +340,7 @@ struct ShopScreen: View {
                             if isHidden {
                                 PixelText("?", scale: 2, color: Theme.muted)
                                     .frame(width: tile, height: tile)
-                                    .background(Theme.night.color)
+                                    .tile()
                                     .overlay(PixelCorners(step: 2).stroke(Theme.edge.color, lineWidth: 1.5))
                             } else {
                                 Swatch(

@@ -177,6 +177,14 @@ struct Backdrop: View {
     }
 }
 
+extension View {
+    /// Puts the night and a shade of something else behind this, and nowhere else: left to itself,
+    /// a colour runs on into the edge of the screen that the camera takes, if the view gets there.
+    func tile(_ shade: Color = .clear) -> some View {
+        background(shade, ignoresSafeAreaEdges: []).background(Theme.night.color, ignoresSafeAreaEdges: [])
+    }
+}
+
 /// A fighter's face in a frame of their colour.
 struct PortraitFrame: View {
     let fighter: FighterID
@@ -202,8 +210,7 @@ struct PortraitFrame: View {
             image: Pictures.portrait(fighter, size: size, expression: expression, colors: colors), pixel: block / displayScale)
             .brightness(locked ? -1 : 0)
             .opacity(locked ? 0.7 : 1)
-            .background(Tint(FighterArt.accent(fighter, colors: colors)).color.opacity(locked ? 0.08 : 0.28))
-            .background(Theme.night.color)
+            .tile(Tint(FighterArt.accent(fighter, colors: colors)).color.opacity(locked ? 0.08 : 0.28))
             .overlay(PixelCorners().stroke((selected ? Theme.gold : Theme.edge).color, lineWidth: selected ? 3 : 1.5))
             .overlay(Group { if locked { PixelText("?", scale: 3, color: Theme.muted) } })
     }
@@ -227,8 +234,7 @@ struct Swatch: View {
         let pixels = min(FighterArt.portraitSize, Int((size * displayScale / block).rounded()))
         PixelPicture(image: Pictures.portrait(fighter, size: pixels, colors: colors, echo: echo), pixel: block / displayScale)
             .opacity(isOwned ? 1 : 0.6)
-            .background((echo?.tint ?? Tint(FighterArt.accent(fighter, colors: colors))).color.opacity(echo == nil ? 0.28 : 0.12))
-            .background(Theme.night.color)
+            .tile((echo?.tint ?? Tint(FighterArt.accent(fighter, colors: colors))).color.opacity(echo == nil ? 0.28 : 0.12))
             .overlay(alignment: .bottomTrailing) {
                 if !isOwned {
                     PixelText(String(PixelFont.lock), scale: 1, color: Theme.ink, outline: Theme.night).padding(1)

@@ -472,7 +472,7 @@ final class GameTests: XCTestCase {
     /// way for it, and come back as soon as somebody touches the screen.
     @MainActor
     func testAGameControllerTakesOver() {
-        let game = Game(self, "-virtualPad", "-bout", "juno,mika,cove")
+        let game = Game(self, "-virtualPad", "-bout", "juno,mika,cove,99")
         game.expect("Light", within: 25)
         game.wait(2.5)
         game.photograph("Controller - before")
@@ -680,9 +680,7 @@ final class GameTests: XCTestCase {
         let game = Game(self, "-bout", "rook,dex,fair,99")
         game.expect("Light", within: 25)
         game.wait(2)
-        XCUIDevice.shared.press(.home)
-        game.wait(1)
-        game.app.activate()
+        game.leave()
         game.expect("Resume", within: 15)
         game.tap("Resume")
         game.expect("Light")

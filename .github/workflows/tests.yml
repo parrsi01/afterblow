@@ -28,7 +28,7 @@ jobs:
       - run: swift test --package-path Packages/AfterblowKit -c release -Xswiftc -enable-testing
 
   play:
-    name: Play the game (${{ matrix.part }} of 5)
+    name: Play the game (${{ matrix.part }})
     runs-on: xcode-27
     timeout-minutes: 75
     strategy:
@@ -36,13 +36,14 @@ jobs:
       # On busy days GitHub gives up on whoever waits for a Mac for more than a quarter of an hour.
       max-parallel: 2
       matrix:
-        part: [1, 2, 3, 4, 5]
+        # The first one plays a few of them on a phone that folds.
+        part: [folds, 1 of 5, 2 of 5, 3 of 5, 4 of 5, 5 of 5]
     steps:
       - uses: actions/checkout@v7
       - name: Build
         shell: bash
         run: |
-          device=$(Scripts/simulator.sh)
+          device=$(Scripts/simulator.sh "${{ matrix.part == 'folds' && 'iPhone Duo' || '' }}")
           echo "DEVICE=$device" >> "$GITHUB_ENV"
           xcrun simctl boot "$device"
           xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
@@ -51,11 +52,12 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
+          tests=$(Scripts/shard.sh ${{ matrix.part }})
           play() {
             xcrun simctl bootstatus "$DEVICE" -b > /dev/null
             xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
               -destination "id=$DEVICE" -test-iterations 2 -retry-tests-on-failure \
-              $(Scripts/shard.sh ${{ matrix.part }} 5) test-without-building \
+              $tests test-without-building \
               | grep --line-buffered -E "^Test (Case|Suite)|\.swift:[0-9]+:|encountered an error|\*\* TEST" | tee "$RUNNER_TEMP/play.log"
           }
           # Now and then a simulator that has just started does not answer, and not one test begins.
@@ -89,7 +91,9 @@ jobs:
           gh run download ${{ github.run_id }} --repo ${{ github.repository }} --pattern 'pictures-*' --dir all
           mkdir small
           find all -name '*.png' | while read -r file; do
-            convert "$file" -resize 50% -quality 74 "small/$(basename "$file" .png).jpg" < /dev/null
+            name=$(basename "$file" .png)
+            case "$file" in all/pictures-folds/*) name="Folds - $name" ;; esac
+            convert "$file" -resize 50% -quality 74 "small/$name.jpg" < /dev/null
           done
           cd small
           git init -q -b pictures

@@ -76,6 +76,22 @@ struct Game {
         stick.press(forDuration: 0.02, thenDragTo: there, withVelocity: .fast, thenHoldForDuration: seconds)
     }
 
+    /// Goes to another app for a moment. The Home button does nothing on a simulated phone that
+    /// folds, so Settings is opened there.
+    func leave(for seconds: TimeInterval = 1, file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.press(.home)
+        if !isAway(within: 3) { XCUIApplication(bundleIdentifier: "com.apple.Preferences").launch() }
+        XCTAssertTrue(isAway(within: 10), "The game is still in front", file: file, line: line)
+        wait(seconds)
+        app.activate()
+    }
+
+    private func isAway(within seconds: TimeInterval) -> Bool {
+        let end = Date(timeIntervalSinceNow: seconds)
+        while app.state == .runningForeground, Date() < end { wait(0.2) }
+        return app.state != .runningForeground
+    }
+
     func wait(_ seconds: TimeInterval) { _ = XCTWaiter.wait(for: [XCTestExpectation(description: "time passes")], timeout: seconds) }
 
     // MARK: Pictures

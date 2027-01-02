@@ -1,6 +1,6 @@
 # Hand-off
 
-State on 1 January 2027, version 1.0.0 (1). The version number stays at 1.0.0 until the owner
+State on 2 January 2027, version 1.0.0 (1). The version number stays at 1.0.0 until the owner
 says otherwise. Read `AGENTS.md` before changing things.
 
 ## Done
@@ -87,8 +87,8 @@ Before that:
 | What | Result |
 |---|---|
 | Package tests, Swift 6.1 on Linux, 1 January | All 172 pass; the 24 on-demand tools skip |
-| App compiled against Apple's SDK, Debug and Release, 1 January | No errors, no warnings |
-| `AfterblowUITests` | GitHub plays all 29 on iOS 27 simulators for every pull request, two parts at a time. Two that failed on a slow machine needed a longer round, and one a fight that waits at once |
+| App compiled against Apple's SDK, Debug and Release, 2 January | No errors, no warnings |
+| `AfterblowUITests` | For every pull request GitHub plays all 29 on a simulated iPhone with iOS 27, and six of them again on an iPhone Duo. Two machines at a time; if GitHub has none free for a quarter of an hour it cancels a part, and "Re-run failed jobs" brings it back |
 | Their pictures: pad, cutscenes, locker, shop, lunch box, two players, results, the menus from 568 to 956 points wide, and on a phone that folds | Looked at |
 | All 20 cutscenes, painted on Linux | Looked at |
 | The website in Chrome at 1280 and 390 points, 25 December | Nothing wider than the screen, no errors. Not online |
@@ -108,6 +108,8 @@ Before that:
   pads and four buttons at once, and do two people have room for their thumbs?
 - Nobody has judged the sound.
 - iOS 15 and 16: use `-olderSystem` on a current system; an old iPhone is the real test.
+- Opening and closing a phone that folds in the middle of a fight. The tests see it closed and the
+  menus in both sizes, but no test can fold it. Xcode > Open Developer Tool > Device Hub has the buttons.
 
 ## Known bugs
 
