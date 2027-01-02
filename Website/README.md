@@ -2,7 +2,7 @@
 
 Plain HTML, CSS and a little JavaScript. No tracking, no cookies, nothing from other servers:
 even the lettering is the game's own, turned into a font. Every picture and film was painted
-by the game.
+by the game, the trailer (`media/trailer.mp4`) included.
 
 | To | Do |
 |---|---|

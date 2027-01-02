@@ -6,20 +6,21 @@ extension Match {
         let foe = fighters[1 - side]
         me.activeHit = nil
         me.spawned = []
-        if me.boosts.overdrive > 0 { me.boosts.overdrive -= 1 }
-        if me.boosts.quicksilver > 0 { me.boosts.quicksilver -= 1 }
-        if me.boosts.bulwark > 0 { me.boosts.bulwark -= 1 }
+        me.wearOff()
 
         switch me.stance {
         case .idle, .crouching, .guarding, .victory, .defeat:
             me.vx = 0
             me.time += 1
         case .walking:
-            var speed = me.spec.walk * (me.boosts.quicksilver > 0 ? 1.45 : 1)
-            if me.walking < 0 { speed *= 0.82 }
-            me.x += me.facing * me.walking * speed
+            me.x += me.facing * me.walking * me.pace * (me.walking < 0 ? 0.82 : 1)
             me.time += 1
+        case .stepping:
+            me.x += me.facing * me.walking * me.pace * (me.time < 9 ? 2.2 : 0.9) * (me.walking < 0 ? 0.9 : 1)
+            me.time += 1
+            if me.time >= Fighter.stepTicks { me.enter(.idle) }
         case .airborne:
+            steer(&me)
             if fall(&me) {
                 events.append(.land(side: side))
                 me.enter(.idle)
@@ -58,11 +59,26 @@ extension Match {
         fighters[side] = me
     }
 
+    /// A tick that passes a slowed fighter by: they stay as they are.
+    mutating func linger(_ side: Int) {
+        fighters[side].wearOff()
+        // Let go on the last tick already.
+        fighters[side].spawned = []
+    }
+
+    /// A little say in where a jump goes.
+    private func steer(_ me: inout Fighter) {
+        guard me.slot == nil, me.held.contains(.left) != me.held.contains(.right) else { return }
+        let most = max(abs(me.vx), me.spec.walk * 1.2)
+        me.vx = min(max(me.vx + (me.held.contains(.right) ? 0.08 : -0.08), -most), most)
+    }
+
     private func recover(_ me: inout Fighter) {
         me.enter(.idle)
         me.comboHits = 0
         me.comboDamage = 0
         me.juggle = 0
+        me.staggered = false
         me.vx = 0
         me.vy = 0
         me.y = 0
@@ -88,9 +104,12 @@ extension Match {
             me.enter(.idle)
             return
         }
-        let t = me.time
+        let t = me.time, half = me.spec.width / 2
+        // Whoever has slipped past before the blow is thrown does not get away with it.
+        if t < move.startup, me.y == 0, move.kind == .strike || me.slot == .toss, abs(foe.x - me.x) > 4 {
+            me.facing = foe.x > me.x ? 1 : -1
+        }
         let f = me.facing
-        let half = me.spec.width / 2
         let active = move.isActive(at: t)
 
         // Attacks started in the air, and moves that leave the ground.
@@ -99,7 +118,12 @@ extension Match {
                 events.append(.land(side: side))
                 switch move.kind {
                 case .dive:
-                    if t > move.startup { me.time = max(t, move.startup + move.active) }
+                    // Started low over the floor, it is over before it began. Only from the
+                    // floor itself does it hop first.
+                    if t > 1 { me.time = max(t, move.startup + move.active) }
+                case .slam:
+                    // The floor shakes for as long as the last few ticks of the blow.
+                    me.time = max(t, t >= move.startup ? move.startup + move.active - Self.jolt : move.startup + move.active)
                 case .rising:
                     break
                 default:
@@ -113,9 +137,10 @@ extension Match {
 
         switch move.kind {
         case .strike:
-            if me.slot == .heavy || me.slot == .light3, t < move.startup, me.y == 0 { me.x += 0.7 * f }
+            if t < move.startup, me.y == 0 { me.x += (me.stride + move.ownStride(me.slot ?? .light1)) * f }
             if active {
-                me.activeHit = strike(me, move, box: front(me, near: -half * 0.3, move: move), key: key())
+                // From above, whoever is right below counts as well.
+                me.activeHit = strike(me, move, box: front(me, near: me.y > 0 ? -half : -half * 0.3, move: move), key: key())
             }
         case .dash:
             if active {
@@ -142,7 +167,34 @@ extension Match {
                 me.vy = -move.speed * 1.5
                 me.activeHit = strike(me, move, box: front(me, near: -half, move: move), key: key(), launch: 4.4)
             }
+        case .slam:
+            if t == 1 {
+                me.vy = 3.4
+                me.vx *= 0.35
+                me.y = max(me.y, 0.01)
+            }
+            if t >= move.startup, me.y > 0 {
+                me.vx = 0
+                me.vy = -move.speed
+                let box = Box(minX: me.x - half - move.reach, minY: me.y + move.low, maxX: me.x + half + move.reach, maxY: me.y + move.high)
+                me.activeHit = strike(me, move, box: box, key: key())
+            } else if active, me.y == 0 {
+                // Close by, even whoever got out of the way feels it.
+                let box = Box(minX: me.x - half - 34, minY: 0, maxX: me.x + half + 34, maxY: 12)
+                var hit = strike(me, move, box: box, key: key())
+                (hit.guardType, hit.damage) = (.mid, move.damage * 0.5)
+                me.activeHit = hit
+            }
+        case .airShot:
+            if t == move.startup, me.y > 0 {
+                fire(side, &me, move, flight: .slant, x: me.x + (half + 4) * f, y: me.y + move.low, vx: move.speed * f, vy: -move.speed * 0.72,
+                     width: 18, height: move.high - move.low, life: 90)
+                // The throw holds them up for a moment.
+                me.vy = max(me.vy, 1.6)
+                me.vx = -0.6 * f
+            }
         case .grab:
+            if me.slot == .toss, t < move.startup, me.y == 0 { me.x += me.stride * f }
             if active {
                 var hit = strike(me, move, box: front(me, near: -half * 0.5, move: move), key: key())
                 hit.isThrow = true
@@ -277,6 +329,7 @@ extension Match {
         me.time += 1
         if me.time >= move.total {
             if me.y > 0 {
+                // One attack a jump.
                 me.slot = .airLight
                 me.stance = .airborne
                 me.move = nil
@@ -294,23 +347,23 @@ extension Match {
     }
 
     private func front(_ me: Fighter, near: Double, move: Move) -> Box {
-        let half = me.spec.width / 2
-        // Punches and kicks come from heights that fit the body throwing them.
-        let scale = me.slot?.isNormal == true || me.slot == .airLight || me.slot == .airHeavy
-            ? min(max(me.spec.height / 78, 0.86), 1.15) : 1
-        return .ahead(
-            x: me.x, facing: me.facing, near: near, far: half + move.reach,
-            bottom: me.y + move.low * scale, top: me.y + move.high * scale)
+        .ahead(
+            x: me.x, facing: me.facing, near: near, far: me.spec.width / 2 + move.reach, bottom: me.y + move.low, top: me.y + move.high)
     }
 
     func strike(_ me: Fighter, _ move: Move, box: Box, key: Int, launch: Double? = nil) -> Hit {
         let normal = me.slot?.isNormal == true || me.slot == .airLight || me.slot == .airHeavy || me.slot == .toss
-        return Hit(
+        var hit = Hit(
             box: box, key: key, damage: move.damage, guardType: move.guardType, push: move.push,
             launch: launch ?? move.launch, hitstun: move.hitstun, blockstun: move.blockstun,
             knockdown: move.knockdown, chips: !normal, direction: me.facing,
-            heavy: move.damage >= 70, slot: me.slot ?? .light1)
+            heavy: move.damage >= 70, isAround: move.kind == .burst || move.kind == .spin || move.kind == .slam, slot: me.slot ?? .light1)
+        (hit.pulls, hit.staggers) = (move.pulls, move.staggers)
+        return hit
     }
+
+    /// How long the floor shakes after somebody has come straight down on it.
+    static let jolt = 4
 
     private mutating func warp(_ side: Int, _ me: inout Fighter, _ foe: Fighter, behind: Bool) {
         events.append(.warp(side: side, x: me.x, y: me.y))

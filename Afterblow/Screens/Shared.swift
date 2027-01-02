@@ -11,22 +11,24 @@ struct MenuButton: View {
     var centered = false
     var width: CGFloat = 210
     var height: CGFloat = 38
+    var scale: CGFloat = 2
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 6) {
                 if centered { Spacer(minLength: 0) }
-                PixelText(title, scale: 2, color: primary ? Theme.night : Theme.ink, shadow: primary ? nil : Theme.shadow)
+                PixelText(title, scale: scale, color: primary ? Theme.night : Theme.ink, shadow: primary ? nil : Theme.shadow)
                 Spacer(minLength: centered ? 0 : 4)
                 if let detail {
-                    PixelText(detail, scale: 1, color: primary ? Theme.night : Theme.muted, shadow: nil)
+                    PixelText(detail, scale: 1.5, color: primary ? Theme.night : Theme.muted, shadow: nil)
                 }
             }
             .padding(.horizontal, 14)
             .frame(width: width, height: height)
         }
         .buttonStyle(PixelButtonStyle(fill: primary ? Theme.gold : Theme.raised))
+        .onPad(.confirm, if: primary, action)
         .accessibilityLabel(detail.map { "\(title), \($0)" } ?? title)
         .accessibilityIdentifier(title)
     }
@@ -45,22 +47,38 @@ struct MoveList: View {
         var slot: MoveSlot?
     }
 
-    private var rows: [Row] {
+    private var moves: [Row] {
         let spec = fighter.spec
         return [
-            Row(input: "Light ×3", effect: "Combo", slot: .light3),
+            Row(input: "Light ×3", effect: "Three quick ones", slot: .light3),
             Row(input: "Heavy", effect: "Hard blow. Down + Heavy sweeps", slot: .heavy),
+            Row(input: "Toward + Heavy", effect: "\(spec.signature.name)\(spec.signature.outcome)", slot: .signature),
             Row(input: "Guard + Light", effect: "Throw", slot: .toss),
             Row(input: "Special", effect: spec.special.name, slot: .special),
             Row(input: "Down + Special", effect: spec.downSpecial.name, slot: .downSpecial),
+            Row(input: "Jump, Special", effect: spec.airSpecial.name),
             Row(input: "Surge", effect: "\(spec.superMove.name) (full red bar)", slot: .superMove),
-            Row(input: "Echo", effect: "Your last three seconds strike again"),
+            Row(input: "Again", effect: "A copy repeats your last 3 seconds"),
+            Row(input: "Toward ×2", effect: "Quick step. Away ×2 hops back"),
+        ]
+    }
+
+    /// What goes over into what, as long as the blow before has landed.
+    private var combos: [Row] {
+        let own = fighter.spec.signature
+        return [
+            Row(input: "Light ×3, Heavy", effect: "Ends with the \(own.name)"),
+            Row(input: "Heavy, Heavy", effect: "Kick, then the \(own.name)"),
+            Row(input: "Down + Light", effect: "Then Light, or Heavy for the legs"),
+            Row(input: "In the air", effect: "Light, Heavy, Special"),
+        ] + (own.isLauncher ? [Row(input: "\(own.name), Up", effect: "Jump after them and keep hitting")] : []) + [
+            Row(input: "Any hit, Special", effect: "And out of a special: Surge"),
         ]
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: show == nil ? 3 : 5) {
-            ForEach(rows, id: \.input) { row in
+            ForEach(moves, id: \.input) { row in
                 if let show, let slot = row.slot {
                     Button { show(slot) } label: {
                         line(row).padding(.vertical, 2).contentShape(Rectangle())
@@ -72,21 +90,30 @@ struct MoveList: View {
                     line(row)
                 }
             }
+            PixelText("Combos", scale: 1.5, color: Theme.cyan).padding(.top, 4)
+            ForEach(combos, id: \.input) { line($0) }
         }
         .frame(width: width, alignment: .leading)
     }
 
     private func line(_ row: Row) -> some View {
         HStack(alignment: .top, spacing: 8) {
-            PixelText(row.input, scale: 1.5, color: Theme.gold)
-                .frame(width: 122, alignment: .leading)
-            PixelText(row.effect, scale: 1.5, width: width - (show == nil ? 130 : 148))
+            PixelText(row.input, scale: 1.5, color: Theme.gold, width: 136)
+                .frame(width: 136, alignment: .leading)
+            PixelText(row.effect, scale: 1.5, width: width - (show == nil ? 144 : 162))
             if show != nil, row.slot != nil {
                 Spacer(minLength: 0)
                 PixelText("▶", scale: 1.5, color: Theme.cyan)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+private extension Move {
+    /// What a signature blow does to them, in a word.
+    var outcome: String {
+        isLauncher ? ", up they go" : staggers ? ", leaves them dizzy" : guardType == .high ? ", from above" : ", far away"
     }
 }
 

@@ -19,6 +19,7 @@ final class SoundPlayer {
     private let format = AVAudioFormat(standardFormatWithSampleRate: Synth.sampleRate, channels: 1)!
     private var voices: [AVAudioPlayerNode] = []
     private var nextVoice = 0
+    private var started: [SoundEffect: TimeInterval] = [:]
     private var effects: [SoundEffect: AVAudioPCMBuffer] = [:]
     private var songs: [Track: AVAudioPCMBuffer] = [:]
     private var wanted: Track?
@@ -44,8 +45,9 @@ final class SoundPlayer {
         engine.attach(musicPlayer)
         engine.connect(effectMixer, to: engine.mainMixerNode, format: format)
         engine.connect(musicPlayer, to: engine.mainMixerNode, format: format)
-        musicPlayer.volume = 0.42
-        for _ in 0..<12 {
+        musicPlayer.volume = Mix.music
+        effectMixer.outputVolume = Mix.effects
+        for _ in 0..<Mix.voices {
             let voice = AVAudioPlayerNode()
             engine.attach(voice)
             engine.connect(voice, to: effectMixer, format: format)
@@ -113,6 +115,9 @@ final class SoundPlayer {
 
     func play(_ effect: SoundEffect, volume: Float = 1) {
         guard areEffectsEnabled, isReady, engine.isRunning, let buffer = effects[effect] else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if let last = started[effect], now - last < Mix.gap { return }
+        started[effect] = now
         let voice = voices[nextVoice]
         nextVoice = (nextVoice + 1) % voices.count
         voice.volume = volume

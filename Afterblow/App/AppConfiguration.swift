@@ -20,21 +20,36 @@ struct AppConfiguration {
     #if DEBUG
     /// Replaces the store with one that behaves as told.
     var mockStore: MockBackend.Scenario?
-    /// What that store has sold already, as in `-owned premium` or `-owned ink,echoes`.
+    /// What that store has sold already, as in `-owned gymBag,ink` or `-owned all`.
     var owned: Set<ProductID> = []
     /// What everybody starts in, as in `-wear ink,ember`. It still has to be theirs.
     var outfit: Look?
+    /// Perks in the bag and a power-up in the lunch box, as in `-gear tape,laces,millCat`. They still
+    /// have to be theirs.
+    var gear: [String] = []
+    /// Offers ads from a network that behaves as told, and shows none.
+    var mockAds: MockAds.Scenario?
     /// A Long Night that has been going on for a while, as in `-night juno,4`.
     var night: LongNight?
-    /// Lays the game out for a screen of this size, as in `-canvas 667x375`.
-    var canvas: CGSize?
+    /// On how many days the Daily Bout was played before today, as in `-days 6`.
+    var days = 0
+    /// Lays the game out for a screen of this size, as in `-canvas 667x375`. With a second one, as in
+    /// `-canvas 678x466,951x669`, there is a button that opens and closes the phone.
+    var canvases: [CGSize] = []
+    /// Shows Apple's controller on the screen, to play with it as if it were a real one.
+    var showsVirtualPad = false
     /// Starts from an empty profile that is never written to disk.
     var usesTemporaryProfile = false
     /// Everything open, for looking around.
     var unlocksEverything = false
     /// Opens straight into a fight between two computer players.
     var startsWatching = false
-    /// Opens straight into this fight, given as in `-bout juno,bram,mill`.
+    /// Makes the fight given with `-bout` one for two players.
+    var startsDuel = false
+    /// Makes it one against somebody who only stands there, with bars that fill by themselves.
+    var startsTraining = false
+    /// Opens straight into this fight, given as in `-bout juno,bram,mill`, or `-bout juno,bram,mill,99`
+    /// for a round of 99 seconds instead of 30.
     var bout: Freestyle?
     #endif
 
@@ -54,22 +69,27 @@ struct AppConfiguration {
             return arguments[index + 1]
         }
         configuration.mockStore = value(after: "-mockStore").flatMap(MockBackend.Scenario.init)
-        configuration.owned = Set((value(after: "-owned") ?? "").split(separator: ",").compactMap { name in
-            ProductID.allCases.first { "\($0)" == name }
-        })
+        let owned = (value(after: "-owned") ?? "").split(separator: ",")
+        configuration.owned = Set(ProductID.allCases.filter { id in owned == ["all"] || owned.contains { $0 == "\(id)" } })
         configuration.outfit = value(after: "-wear").flatMap { text in
             let parts = text.split(separator: ",").map(String.init)
             guard let colors = parts.first.flatMap(ColorSet.init) else { return nil }
             return Look(colors: colors, echo: parts.dropFirst().first.flatMap(EchoStyle.init) ?? .tide)
         }
+        configuration.gear = (value(after: "-gear") ?? "").split(separator: ",").map(String.init)
+        configuration.mockAds = value(after: "-mockAds").flatMap(MockAds.Scenario.init)
         configuration.night = value(after: "-night").flatMap(night)
-        configuration.canvas = value(after: "-canvas").flatMap { text in
+        configuration.days = value(after: "-days").flatMap(Int.init) ?? 0
+        configuration.canvases = (value(after: "-canvas") ?? "").split(separator: ",").compactMap { text in
             let sides = text.split(separator: "x").compactMap { Double($0) }
             return sides.count == 2 ? CGSize(width: sides[0], height: sides[1]) : nil
         }
+        configuration.showsVirtualPad = arguments.contains("-virtualPad")
         configuration.usesTemporaryProfile = arguments.contains("-temporaryProfile")
         configuration.unlocksEverything = arguments.contains("-unlockAll")
         configuration.startsWatching = arguments.contains("-watch")
+        configuration.startsDuel = arguments.contains("-duel")
+        configuration.startsTraining = arguments.contains("-training")
         configuration.bout = value(after: "-bout").flatMap(bout)
         #endif
         return configuration
@@ -91,14 +111,14 @@ struct AppConfiguration {
     /// One short round, so that a test sees how it ends.
     private static func bout(_ text: String) -> Freestyle? {
         let parts = text.split(separator: ",").map(String.init)
-        guard parts.count == 3, let player = FighterID(rawValue: parts[0]), let opponent = FighterID(rawValue: parts[1]),
+        guard parts.count >= 3, let player = FighterID(rawValue: parts[0]), let opponent = FighterID(rawValue: parts[1]),
               let stage = StageID(rawValue: parts[2]) else { return nil }
         var choice = Freestyle()
         choice.player = player
         choice.opponent = opponent
         choice.stage = stage
         choice.roundsToWin = 1
-        choice.seconds = 30
+        choice.seconds = parts.count > 3 ? Int(parts[3]) ?? 30 : 30
         return choice
     }
     #endif
@@ -110,6 +130,15 @@ struct AppConfiguration {
         if let mockStore { return StoreModel(backend: MockBackend(scenario: mockStore, owned: owned)) }
         #endif
         return StoreModel(backend: arePurchasesEnabled ? StoreKitBackend() : nil)
+    }
+
+    /// There is no ad network in the project, so nothing offers an ad: see `docs/ADS.md`.
+    @MainActor
+    func makeAds() -> AdModel {
+        #if DEBUG
+        if let mockAds { return AdModel(backend: MockAds(scenario: mockAds)) }
+        #endif
+        return AdModel(backend: nil)
     }
 }
 

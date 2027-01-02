@@ -1,6 +1,6 @@
 # Privacy policy of Afterblow
 
-*Last changed: 23 December 2026*
+*Last changed: 24 December 2026*
 
 **Afterblow collects nothing about you.** The game has no accounts, no ads, no analytics
 and no server of its own.
@@ -15,7 +15,8 @@ privacy policy. The game only learns from your device which items you own. It ne
 your name, your payment details or your Apple Account.
 
 **Sharing.** When you share a picture of a Daily Bout, it goes where you send it and
-nowhere else.
+nowhere else. If you save it to your photos, your iPhone asks you first. The game can only
+add pictures there; it cannot see the ones you have.
 
 **Children.** The game collects no data from anybody, whatever their age.
 

@@ -30,12 +30,18 @@ struct Game {
     }
 
     func expect(_ name: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(button(name).waitForExistence(timeout: seconds), "There is no button called \(name)", file: file, line: line)
+        guard !button(name).waitForExistence(timeout: seconds) else { return }
+        // Whoever reads the report wants to see what was there instead.
+        photograph("Missing - \(name)")
+        XCTFail("There is no button called \(name)", file: file, line: line)
     }
 
+    /// The buttons of a result are there for a second before they take a tap.
     func tap(_ name: String, within seconds: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
         expect(name, within: seconds, file: file, line: line)
-        button(name).tap()
+        let button = button(name)
+        for _ in 0..<15 where !button.isEnabled { wait(0.2) }
+        button.tap()
     }
 
     /// Words that are only there to be read.
@@ -68,6 +74,22 @@ struct Game {
     func push(_ stick: XCUICoordinate, right: CGFloat = 0, up: CGFloat = 0, for seconds: TimeInterval) {
         let there = stick.withOffset(CGVector(dx: right * 40, dy: -up * 40))
         stick.press(forDuration: 0.02, thenDragTo: there, withVelocity: .fast, thenHoldForDuration: seconds)
+    }
+
+    /// Goes to another app for a moment. The Home button does nothing on a simulated phone that
+    /// folds, so Settings is opened there.
+    func leave(for seconds: TimeInterval = 1, file: StaticString = #filePath, line: UInt = #line) {
+        XCUIDevice.shared.press(.home)
+        if !isAway(within: 3) { XCUIApplication(bundleIdentifier: "com.apple.Preferences").launch() }
+        XCTAssertTrue(isAway(within: 10), "The game is still in front", file: file, line: line)
+        wait(seconds)
+        app.activate()
+    }
+
+    private func isAway(within seconds: TimeInterval) -> Bool {
+        let end = Date(timeIntervalSinceNow: seconds)
+        while app.state == .runningForeground, Date() < end { wait(0.2) }
+        return app.state != .runningForeground
     }
 
     func wait(_ seconds: TimeInterval) { _ = XCTWaiter.wait(for: [XCTestExpectation(description: "time passes")], timeout: seconds) }

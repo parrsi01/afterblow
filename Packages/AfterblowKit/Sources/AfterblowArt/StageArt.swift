@@ -94,6 +94,15 @@ public enum StageArt {
         public let file: ArtFile
         public let plan: Plan
 
+        /// How strong the shadows are: there is daylight on three stages, and night on the others.
+        public var sun: Double {
+            switch id {
+            case .mill, .cove, .garden: 1
+            case .frost: 0.75
+            case .fair, .clock: 0.6
+            }
+        }
+
         public enum Part: Sendable {
             case all
             /// Without what stands in front of the fighters, and only that.

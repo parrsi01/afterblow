@@ -258,7 +258,7 @@ COUNTS = dict(lob=(5, 2, 5), shot=(4, 2, 5), boomerang=(4, 2, 5), pull=(4, 2, 5)
               rising=(2, 5, 4), dive=(3, 2, 3), spin=(3, 8, 3), flurry=(2, 9, 4), grab=(3, 4, 6), beam=(4, 3, 4), counter=(2, 2, 3), burst=(4, 3, 4),
               warp=(4, 3, 4), buff=(4, 3, 3))
 NORMALS = dict(jab=(2, 2, 4), cross=(2, 2, 4), finisher=(3, 3, 5), heavy=(4, 3, 6), lowPoke=(2, 2, 3), sweep=(4, 3, 5), airKnee=(2, 2, 2), airKick=(3, 2, 3),
-               toss=(2, 4, 5))
+               toss=(2, 4, 5), signature=(4, 3, 6))
 
 
 def specials(who, s):
@@ -349,6 +349,111 @@ def split_rise(s):
     mid = pose(s, hip=(x + 3, z + 1), lean=-10, twist=30, hips=24, ff=(34, 40, 3), fb=(-2, 3), hf=(4, 0), hb=(-10, -2), face="fierce")
     hit = pose(s, hip=(x + 3, z + 4), lean=-32, twist=44, hips=40, ff=(30, 72, 2), tf=-20, fb=(-1, 4), tb=30, hf=(0, 0), hb=(-16, -6), of=True, ob=True, face="fierce", tall=1.04)
     return Blow(wind, [mid, hit], nudge(hit, ff=(-6, 5, 0), lean=-5), pose(s, hip=(x + 1, z), ff=(16, 18, 2)), trail="footF")
+
+
+# MARK: Signature blows, with the tools of the trade in `gear.py`
+
+def smash(s, down=-26, deep=9, two=True):
+    """Up behind the head and down on somebody."""
+    x, z = s["hip"]
+    hands = lambda f, b: dict(hf=f, hb=b) if two else dict(hf=(7, -10), hb=b)
+    lift = pose(s, hip=(x - 3, z + 1), lean=-10, twist=40, ef=(-0.6, 0.6, 0.6), eb=(-0.6, -0.6, 0.6), face="fierce", tall=1.04, gear=True, aim=112, **hands((3, 21, 4), (0, 22, -4)))
+    top = pose(lift, hip=(x - 6, z + 1), lean=-21, twist=52, aim=158, fb=(s["fb"][0] - 2, 3), **hands((-7, 19, 3), (-10, 19, -4)))
+    mid = pose(s, hip=(x + 5, z), lean=8, twist=18, ff=(s["ff"][0] + 6, 5), face="fierce", tall=1.03, gear=True, aim=66, **hands((18, 19, 2), (16, 19, -3)))
+    hit = pose(s, hip=(x + deep, z - 8), lean=37, twist=6, hips=8, ff=(s["ff"][0] + deep, 3), fb=(s["fb"][0] - 3, 5.5), tb=36, face="fierce", tall=0.97, gear=True, aim=down, **hands((25, -9, 2), (24, -8, -3)))
+    thru = nudge(hit, lean=6, hip=(1, -2), aim=-9, hb=(-2, -4, 0), **(dict(hf=(-2, -4, 0)) if two else {}))
+    return Blow([lift, top], [mid, hit], thru, pose(s, hip=(x + 4, z - 5), lean=20, gear=True, aim=8, **hands((15, -13), (12, -13))), trail="gear")
+
+
+def swat(s, two=True, up=-1, end=2, deep=8):
+    """Level, from behind the near shoulder, like hitting a ball out of the park."""
+    x, z = s["hip"]
+    hands = lambda f, b: dict(hf=f, hb=b) if two else dict(hf=(12, -4), hb=b)
+    wind = pose(s, hip=(x - 3, z - 2), lean=-1, twist=76, hips=58, eb=(-0.5, -1, 0.3), face="fierce", gear=True, aim=128, cant=10, **hands((0, 6, -6), (-9, 7, -12)))
+    coil = pose(wind, hip=(x - 6, z - 4), lean=-5, twist=90, hips=66, aim=160, cant=16, **hands((-5, 5, -8), (-13, 6, -13)))
+    mid = pose(s, hip=(x + 3, z - 3), lean=8, twist=34, hips=16, ff=(s["ff"][0] + 6, 4), eb=(-0.2, -1, 0.1), face="fierce", gear=True, aim=26, cant=66, **hands((15, up + 2, -9), (8, up + 1, -15)))
+    hit = pose(s, hip=(x + deep, z - 4), lean=14, twist=-22, hips=-12, ff=(s["ff"][0] + deep, 3), fb=(s["fb"][0] - 1, 5.5), tb=42, face="fierce", gear=True, aim=end, cant=0, **hands((25, up, 1), (22, up, -3)))
+    thru = pose(hit, twist=-50, hips=-28, aim=end - 6, cant=-42, hip=(x + deep + 1, z - 5), lean=17, **hands((20, up, 12), (18, up - 1, 8)))
+    return Blow([wind, coil], [mid, hit], thru, pose(s, hip=(x + 3, z - 2), twist=0, lean=12, gear=True, aim=-20, **hands((12, -12, 6), (12, -12, 2))), trail="gear")
+
+
+def scoop(s, two=True, end=60):
+    """From the floor to the sky, and whoever is in between goes along."""
+    x, z = s["hip"]
+    hands = lambda f, b: dict(hf=f, hb=b) if two else dict(hf=(14, -4), hb=b)
+    wind = pose(s, hip=(x - 2, z - 8), lean=20, twist=60, hips=46, face="fierce", tall=0.97, gear=True, aim=-118, cant=8, **hands((3, -18, -3), (-5, -18, -9)))
+    coil = pose(wind, hip=(x - 4, z - 12), lean=27, twist=70, aim=-150, **hands((-3, -18, -5), (-12, -16, -10)))
+    mid = pose(s, hip=(x + 4, z - 8), lean=20, twist=26, ff=(s["ff"][0] + 6, 3), face="fierce", gear=True, aim=-46, **hands((19, -17, 1), (16, -18, -4)))
+    hit = pose(s, hip=(x + 8, z + 2), lean=-12, twist=-8, hips=-4, ff=(s["ff"][0] + 7, 3), fb=(s["fb"][0] + 1, 7), tb=55, face="fierce", tall=1.05, gear=True, aim=end, **hands((22, 11, 2), (20, 11, -3)))
+    thru = pose(hit, lean=-20, aim=end + 52, hip=(x + 7, z + 4), **hands((8, 23, 3), (6, 23, -4)))
+    return Blow([wind, coil], [mid, hit], thru, pose(s, hip=(x + 3, z), lean=-2, gear=True, aim=70, **hands((14, 4), (11, 4))), trail="gear")
+
+
+def poke(s, up=-2, long=30, aim_=1, deep=11):
+    """Both hands on it and the whole weight behind it."""
+    x, z = s["hip"]
+    wind = pose(s, hip=(x - 5, z - 3), lean=0, twist=70, hips=54, hf=(8, -8, 1), hb=(-9, -9, -10), face="fierce", gear=True, aim=aim_ + 5)
+    coil = pose(wind, hip=(x - 8, z - 5), lean=-5, hf=(3, -7, 1), hb=(-14, -8, -10), aim=aim_ + 8)
+    hit = pose(s, hip=(x + deep, z - 7), lean=21, twist=48, hips=40, hf=(long, up, 1), hb=(13, up - 5, -5), ff=(s["ff"][0] + deep + 7, 3), fb=(s["fb"][0] - 7, 4), tb=26, face="fierce", gear=True, aim=aim_)
+    return Blow([wind, coil], hit, nudge(hit, hip=(1.5, -0.6), lean=2), pose(s, hip=(x + 3, z - 2), hf=(16, -7), hb=(0, -10), gear=True, aim=8), trail="gear")
+
+
+def crack(s, end=3):
+    """One hand, over the shoulder and out. What is in it does the rest."""
+    x, z = s["hip"]
+    wind = pose(s, hip=(x - 3, z - 1), lean=-6, twist=70, hips=52, hb=(-11, 12, -10), eb=(-0.6, -0.9, 0.4), hf=(13, 2), face="fierce", gear=True, aim=128)
+    coil = pose(wind, hip=(x - 4, z - 2), lean=-9, twist=80, hb=(-11, 17, -9), aim=150)
+    mid = pose(s, hip=(x + 4, z - 2), lean=10, twist=10, hips=6, hb=(14, 20, -7), hf=(5, -8), ff=(s["ff"][0] + 6, 3), face="fierce", gear=True, aim=62)
+    hit = pose(s, hip=(x + 9, z - 5), lean=22, twist=-28, hips=-14, hb=(29, 2, -1), hf=(-4, -11), ob=True, ff=(s["ff"][0] + 9, 3), fb=(s["fb"][0] - 2, 5.5), tb=42, face="fierce", gear=True, aim=end)
+    return Blow([wind, coil], [mid, hit], nudge(hit, lean=4, hb=(-1, -3, 0), aim=-7), pose(s, hip=(x + 3, z - 2), hb=(14, -6), lean=12, gear=True, aim=-40), trail="gear")
+
+
+def clap(s):
+    """Arms as wide as they go, then together, with somebody in between."""
+    x, z = s["hip"]
+    wide = pose(s, hip=(x - 3, z - 2), lean=-4, twist=52, hips=40, hf=(2, 4, 24), hb=(-12, 4, -22), face="fierce", gear=True)
+    coil = pose(wide, hip=(x - 5, z - 3), lean=-9, hf=(-2, 6, 26), hb=(-16, 6, -23))
+    mid = pose(s, hip=(x + 5, z - 3), lean=12, twist=34, hf=(21, 2, 15), hb=(18, 2, -16), ff=(s["ff"][0] + 7, 3), face="fierce", gear=True)
+    hit = pose(s, hip=(x + 9, z - 4), lean=17, twist=24, hips=18, hf=(29, 1, 3.4), hb=(28, 1, -3.4), ff=(s["ff"][0] + 9, 3), fb=(s["fb"][0] - 3, 5), tb=34, face="fierce", gear=True)
+    thru = pose(hit, hf=(25, 5, 9), hb=(24, 5, -9), lean=10)
+    return Blow([wide, coil], [mid, hit], thru, pose(s, hip=(x + 3, z - 1), hf=(15, 0, 12), hb=(8, 0, -12), gear=True), trail="gear")
+
+
+def balestra(s):
+    """A hop, both feet at once, and the longest lunge there is."""
+    x, z = s["hip"]
+    wind = pose(s, hip=(x - 4, z - 4), lean=-2, hf=(9, -3), hb=(-14, 8, -7), ob=True, face="fierce")
+    hop = pose(s, hip=(x + 2, z + 6), lean=8, twist=60, hips=50, hf=(20, 2, 1), hb=(-16, 9, -7), ob=True, ff=(19, 13), fb=(-9, 11), tb=40, face="fierce", tall=1.03)
+    hit = pose(s, hip=(x + 16, z - 13), lean=26, twist=70, hips=60, hf=(33, 1, 1), hb=(-23, 5, -6), ob=True, ff=(s["ff"][0] + 28, 3), fb=(s["fb"][0] - 10, 3), tb=14, face="fierce")
+    return Blow([wind, hop], [blend(hop, hit, 0.7), hit], nudge(hit, hip=(1.6, -0.8), hf=(0, -1, 0)), pose(s, hip=(x + 5, z - 4), hf=(20, -4), ff=(s["ff"][0] + 8, 3)), trail="weaponF")
+
+
+def signature(who, s):
+    return {
+        "juno": lambda: scoop(s), "bram": lambda: smash(s), "sable": lambda: swat(s, end=4), "rook": lambda: smash(s, down=-14), "mika": lambda: scoop(s, end=50),
+        "ines": lambda: swat(s, two=False, up=2), "tobias": lambda: swat(s, two=False, up=4, end=6), "vesper": lambda: crack(s), "kato": lambda: poke(s, long=28),
+        "nova": lambda: scoop(s, end=56), "wen": lambda: scoop(s, end=34), "dex": lambda: clap(s), "ysolde": lambda: balestra(s),
+        "bolt": lambda: smash(s, down=-8, deep=11), "odile": lambda: swat(s, end=0), "pim": lambda: crack(s, end=16), "ash": lambda: poke(s, up=-1, long=25, aim_=4, deep=9),
+        "silas": lambda: swat(s, two=False, up=0, end=-2), "lumen": lambda: smash(s, down=-16), "warden": lambda: smash(s, down=-4, two=False),
+    }[who]()
+
+
+def step(s):
+    """Quickly closer, low over the front foot."""
+    x, z = s["hip"]
+    push = pose(s, hip=(x + 3, z - 4), lean=20, hf=(8, -9), hb=(-6, -9), ff=(s["ff"][0] + 6, 8), fb=(s["fb"][0] - 6, 6), tb=48, face="fierce")
+    far = pose(s, hip=(x + 6, z - 6), lean=27, hf=(4, -12), hb=(-12, -7), ff=(s["ff"][0] + 14, 5), fb=(s["fb"][0] - 14, 10), tb=62, face="fierce")
+    land = pose(s, hip=(x + 4, z - 5), lean=15, hf=(12, -7), hb=(4, -6), ff=(s["ff"][0] + 8, 3), fb=(s["fb"][0] - 4, 5), tb=30, face="fierce")
+    return [(push, None), (far, None), (land, None)]
+
+
+def hop(s):
+    """Back and out of reach, eyes to the front."""
+    x, z = s["hip"]
+    push = pose(s, hip=(x - 3, z - 3), lean=-6, ff=(s["ff"][0] + 6, 6), fb=(s["fb"][0] - 4, 3), hf=(15, -3), hb=(10, -1), face="fierce")
+    far = pose(s, hip=(x - 5, z + 1), lean=-14, ff=(s["ff"][0] + 7, 13), fb=(s["fb"][0] - 6, 9), tf=20, tb=30, hf=(17, 0), hb=(12, 1), face="fierce")
+    land = pose(s, hip=(x - 3, z - 6), lean=8, ff=(s["ff"][0] + 2, 4), fb=(s["fb"][0] - 5, 3), hf=(15, -5), hb=(10, -2), face="fierce")
+    return [(push, None), (far, None), (land, None)]
 
 
 # MARK: Between the blows
@@ -520,7 +625,7 @@ def defeat(s):
 
 # MARK: All of it, with the cloth following
 
-DRIVE = dict(walk=(2.0, 0), rise=(0, 4.0), fall=(0, -4.5), launched=(-3.0, 0.5), airKnee=(1.0, -1.0), airKick=(1.5, -2.0), hurt=(-1.6, 0), jolt=(-2.6, 0),
+DRIVE = dict(walk=(2.0, 0), rise=(0, 4.0), fall=(0, -4.5), launched=(-3.0, 0.5), airKnee=(1.0, -1.0), step=(6.0, 0), hop=(-4.5, 1.5), airKick=(1.5, -2.0), hurt=(-1.6, 0), jolt=(-2.6, 0),
              dash=(5.5, 0), rising=(1.0, 4.5), dive=(3.0, -5.0), spin=(2.0, 0), flurry=(1.2, 0), getUp=(0, 0.5))
 
 
@@ -532,6 +637,8 @@ def everything(who):
     for name, blow in normals(who, s).items():
         start = up_there(s) if name.startswith("air") else (low(s) if name in ("lowPoke", "sweep") else s)
         acts[name] = strip(blow, start, NORMALS[name])
+    acts["signature"] = strip(signature(who, s), s, NORMALS["signature"])
+    acts["step"], acts["hop"] = step(s), hop(s)
     kinds = {}
     for slot, (kind, blow) in zip(("special", "downSpecial", "superMove"), specials(who, s)):
         start = up_there(s) if kind == "dive" else s
@@ -629,7 +736,7 @@ def as_rig(p):
     return dict(hip=list(p["hip"]), lean=p["lean"], side=p["side"], head=list(p["head"]), handF=list(p["hf"]), handB=list(p["hb"]), footF=list(p["ff"]), footB=list(p["fb"]),
                 elbowFUp=False, elbowBUp=False, openF=p["of"], openB=p["ob"], face=p["face"], turned=False, stretch=p["tall"], smear="none", held=p["held"],
                 twist=rad(p["twist"]), hips=rad(p["hips"]), look=rad(p["look"]), poleF=p["ef"], poleB=p["eb"], kneeF=p["kf"], kneeB=p["kb"], tipF=p["tf"], tipB=p["tb"],
-                spin=p["spin"], flip=p["flip"], flow=p.get("flow", [0, 0, 0]), swirl=p.get("swirl", 0.0), fade=p.get("fade", 0.0), swell=p.get("swell"))
+                spin=p["spin"], flip=p["flip"], aim=p["aim"], cant=p["cant"], gear=p["gear"], flow=p.get("flow", [0, 0, 0]), swirl=p.get("swirl", 0.0), fade=p.get("fade", 0.0), swell=p.get("swell"))
 
 
 if __name__ == "__main__":

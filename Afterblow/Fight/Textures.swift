@@ -23,6 +23,8 @@ final class Textures {
         case portrait(FighterID, ColorSet, size: Int, fierce: Bool)
         case text(String, size: Int, color: Tint, outline: Bool)
         case disc(radius: Int, fill: Tint, edge: Tint, level: Int)
+        case pad(radius: Int, held: Buttons, light: Tint)
+        case icon(ControlArt.Icon, color: Tint, dot: Int)
         case fill(Tint, height: Int)
         case frame(width: Int, height: Int, edge: Tint)
         case glow(radius: Int, color: Tint)
@@ -51,7 +53,7 @@ final class Textures {
 
     private var cast: [Role: Cast] = [:]
     private var props: [Prop.Picture: Cel] = [:]
-    /// The echoes among them, oldest first.
+    /// The echoes and long shadows among them, oldest first.
     private var ghosts: [Prop.Picture] = []
     private var pieces: [Piece: SKTexture] = [:]
     private var set: Stage?
@@ -70,14 +72,16 @@ final class Textures {
         if let found = props[picture] { return found }
         let cel = make(picture)
         props[picture] = cel
-        if case .ghost = picture {
-            // An echo that shimmers has several pictures for every drawing. In a long training
-            // session that would add up, so only the latest ones are kept.
+        switch picture {
+        case .ghost, .cast:
+            // An echo that shimmers has several pictures for every drawing, and there is a shadow for
+            // each. In a long training session that would add up, so only the latest ones are kept.
             ghosts.append(picture)
-            if ghosts.count > 240 {
+            if ghosts.count > 320 {
                 for old in ghosts.prefix(80) { props[old] = nil }
                 ghosts.removeFirst(80)
             }
+        default: break
         }
         return cel
     }
@@ -100,10 +104,15 @@ final class Textures {
             let image = EffectArt.image(for: picture) { _, _, _ in drawn.image }
             return Cel(texture: image.texture, anchor: Self.anchor(drawn.left, drawn.top, image.width, image.height),
                        size: CGSize(width: image.width, height: image.height))
+        case .cast(let id, let key, let mirrored):
+            let sheet = cast.first { $0.key.id == id }?.value.sheet ?? FighterArt.sheet(id)
+            let shade = EffectArt.cast(sheet.image(key, colors: .first), mirrored: mirrored)
+            return Cel(texture: shade.image.texture, anchor: Self.anchor(shade.left, shade.top, shade.image.width, shade.image.height),
+                       size: CGSize(width: shade.image.width, height: shade.image.height))
         default:
             let image = EffectArt.image(for: picture) { _, _, _ in PixelImage(width: 1, height: 1) }
             let isBeam = if case .beam = picture { true } else { false }
-            return Cel(texture: image.texture, anchor: CGPoint(x: isBeam ? 0 : 0.5, y: 0.5),
+            return Cel(texture: image.texture, anchor: CGPoint(x: isBeam ? 0 : 0.5, y: Prop.isCut(picture) ? 0 : 0.5),
                        size: CGSize(width: image.width, height: image.height))
         }
     }
@@ -194,7 +203,9 @@ final class Textures {
         props = props.filter { picture, _ in
             switch picture {
             case .sprite(let id, _, let colors), .flash(let id, _, let colors), .trace(let id, _, let colors),
-                 .ghost(let id, _, let colors, _, _): roles.contains(Role(id: id, colors: colors))
+                 .ghost(let id, _, let colors, _, _), .cut(let id, let colors): roles.contains(Role(id: id, colors: colors))
+            case .flourish(let id, _, _), .cast(let id, _, _): roles.contains { $0.id == id }
+            case .band, .shout: false
             default: true
             }
         }
@@ -227,8 +238,27 @@ final class Textures {
     /// screen nobody notices.
     private func drawAhead(_ plan: FightPlan) async {
         for kind in EffectArt.Spark.allCases {
-            for frame in 0..<kind.frames { _ = self[.spark(kind, frame: frame)] }
+            for frame in 0..<kind.frames { _ = self[.spark(kind, frame: frame, dress: .first)] }
             await Task.yield()
+        }
+        for (id, look) in zip([plan.setup.first, plan.setup.second], plan.looks) {
+            if look.colors != .first, look.colors != .second {
+                for kind in [EffectArt.Spark.hit, .heavy] {
+                    for frame in 0..<kind.frames { _ = self[.spark(kind, frame: frame, dress: look.colors)] }
+                    await Task.yield()
+                }
+            }
+            for frame in 0..<EffectArt.flourishFrames {
+                _ = self[.flourish(id, big: false, frame: frame)]
+                _ = self[.flourish(id, big: true, frame: frame)]
+                await Task.yield()
+            }
+            // Only their picture has to be unpacked. It waits in the drawer until a surge lands.
+            if plan.setup.cutscenes == .full {
+                let picture = await Task.detached(priority: .userInitiated) { FighterArt.cutIn(id, colors: look.colors) }.value
+                props[.cut(id, look.colors)] = Cel(
+                    texture: picture.texture, anchor: CGPoint(x: 0.5, y: 0), size: CGSize(width: picture.width, height: picture.height))
+            }
         }
         for id in [plan.setup.first, plan.setup.second] {
             for slot in [MoveSlot.special, .downSpecial, .superMove] {
@@ -257,7 +287,11 @@ final class Textures {
         case .text(let string, let size, let color, let outline):
             return PixelFont.fine(string, size: size, color: color, shadow: Theme.shadow, outline: outline ? Theme.night : nil)
         case .disc(let radius, let fill, let edge, let level):
-            return disc(radius: radius, fill: fill, edge: edge, level: level)
+            return ControlArt.disc(radius: radius, fill: fill, edge: edge, level: level)
+        case .pad(let radius, let held, let light):
+            return ControlArt.pad(radius: radius, held: held, light: light)
+        case .icon(let icon, let color, let dot):
+            return ControlArt.icon(icon, color: color, dot: dot)
         case .fill(let tint, let height):
             var image = PixelImage(width: 4, height: height)
             for y in 0..<height {
@@ -287,32 +321,6 @@ final class Textures {
                 if rim == 0 || near + high == 2 { image[x, y] = Tint(0x0A0618) } else if rim < 3 || near + high < 6 {
                     image[x, y] = y < height / 2 ? edge.mixed(with: Tint(0xFFFFFF), 0.35) : edge.mixed(with: Tint(0x140A28), 0.35)
                 } else { image[x, y] = Tint(0x160E2C, alpha: 235) }
-            }
-        }
-        return image
-    }
-
-    /// A round button: a bright ring, a glassy middle and a fill that rises with `level` of 16.
-    private static func disc(radius: Int, fill: Tint, edge: Tint, level: Int) -> PixelImage {
-        let size = radius * 2 + 1
-        var image = PixelImage(width: size, height: size)
-        let surface = size - size * level / 16
-        for y in 0..<size {
-            for x in 0..<size {
-                let dx = Double(x - radius), dy = Double(y - radius)
-                let distance = (dx * dx + dy * dy).squareRoot()
-                guard distance <= Double(radius) + 0.3 else { continue }
-                let share = Double(y) / Double(size)
-                if distance > Double(radius) - 1.2 {
-                    image[x, y] = Tint(0x0A0618, alpha: 220)
-                } else if distance > Double(radius) - 4.4 {
-                    image[x, y] = edge.mixed(with: share < 0.5 ? Tint(0xFFFFFF) : Tint(0x140A28), abs(0.5 - share) * 0.9)
-                } else {
-                    var color = level > 0 && y >= surface
-                        ? edge.mixed(with: Tint(0xFFFFFF), y < surface + 2 ? 0.6 : 0.12 * (1 - share)) : fill.mixed(with: Tint(0xFFFFFF), max(0, 0.22 - share * 0.5))
-                    color.a = level > 0 && y >= surface ? 178 : fill.a
-                    image[x, y] = color
-                }
             }
         }
         return image

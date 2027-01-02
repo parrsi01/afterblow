@@ -1,0 +1,103 @@
+# Two kinds of tests on every pull request: rules, data, store, sound and art on Linux, and the
+# tests that play the game on a simulated iPhone. The second kind also takes pictures of every
+# screen, because a test notices a missing button but not an ugly one. They hang on the run for a
+# week, and smaller ones of the latest run are on the branch `pictures`.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kit:
+    name: AfterblowKit
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      # Optimized, because whole matches are played by the hundred.
+      - run: swift test --package-path Packages/AfterblowKit -c release -Xswiftc -enable-testing
+
+  play:
+    name: Play the game (${{ matrix.part }})
+    runs-on: xcode-27
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      # On busy days GitHub gives up on whoever waits for a Mac for more than a quarter of an hour.
+      max-parallel: 2
+      matrix:
+        # The first one plays a few of them on a phone that folds.
+        part: [folds, 1 of 5, 2 of 5, 3 of 5, 4 of 5, 5 of 5]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build
+        shell: bash
+        run: |
+          device=$(Scripts/simulator.sh "${{ matrix.part == 'folds' && 'iPhone Duo' || '' }}")
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
+            -destination "id=$device" -quiet build-for-testing
+      - name: Play
+        shell: bash
+        run: |
+          set -o pipefail
+          tests=$(Scripts/shard.sh ${{ matrix.part }})
+          play() {
+            xcrun simctl bootstatus "$DEVICE" -b > /dev/null
+            xcodebuild -project Afterblow.xcodeproj -scheme Afterblow -derivedDataPath "$RUNNER_TEMP/xcode" \
+              -destination "id=$DEVICE" -test-iterations 2 -retry-tests-on-failure \
+              $tests test-without-building \
+              | grep --line-buffered -E "^Test (Case|Suite)|\.swift:[0-9]+:|encountered an error|\*\* TEST" | tee "$RUNNER_TEMP/play.log"
+          }
+          # Now and then a simulator that has just started does not answer, and not one test begins.
+          play || { grep -q "^Test Case" "$RUNNER_TEMP/play.log" && exit 1; play; }
+      - name: Say what crashed
+        if: failure()
+        run: python3 Scripts/crashes.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.part }}
+          path: Screenshots
+          retention-days: 7
+
+  pictures:
+    name: Keep the pictures
+    needs: play
+    # Somebody else's copy of the project may not write here.
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Put smaller ones on a branch of their own
+        run: |
+          command -v convert > /dev/null || { sudo apt-get update -q && sudo apt-get install -yq imagemagick; }
+          gh run download ${{ github.run_id }} --repo ${{ github.repository }} --pattern 'pictures-*' --dir all
+          mkdir small
+          find all -name '*.png' | while read -r file; do
+            name=$(basename "$file" .png)
+            case "$file" in all/pictures-folds/*) name="Folds - $name" ;; esac
+            convert "$file" -resize 50% -quality 74 "small/$name.jpg" < /dev/null
+          done
+          cd small
+          git init -q -b pictures
+          git add .
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -q -m "Every screen, as the tests saw it at ${{ github.event.pull_request.head.sha }}"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" pictures

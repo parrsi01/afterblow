@@ -14,26 +14,101 @@
   "products" : [
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA001",
       "localizations" : [
         {
-          "description" : "Every color set and echo in the shop.",
-          "displayName" : "Afterblow Premium",
+          "description" : "All six perks, and two of them in a fight.",
+          "displayName" : "Gym Bag",
           "locale" : "en_US"
         }
       ],
-      "productID" : "afterblow.premium",
-      "referenceName" : "Premium",
+      "productID" : "afterblow.upgrade.gymbag",
+      "referenceName" : "Gym Bag",
       "type" : "NonConsumable"
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
+      "familyShareable" : false,
       "internalID" : "AF7EA002",
       "localizations" : [
         {
-          "description" : "Navy and gold for all 20 fighters.",
+          "description" : "Bring one power-up of your choice along.",
+          "displayName" : "Lunch Box",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.upgrade.lunchbox",
+      "referenceName" : "Lunch Box",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "AF7EA003",
+      "localizations" : [
+        {
+          "description" : "A better start into every Long Night.",
+          "displayName" : "Night Kit",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.upgrade.nightkit",
+      "referenceName" : "Night Kit",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "AF7EA004",
+      "localizations" : [
+        {
+          "description" : "Aurora afterblow, second colors and a star.",
+          "displayName" : "Supporter Pack",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.supporter",
+      "referenceName" : "Supporter Pack",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "AF7EA005",
+      "localizations" : [
+        {
+          "description" : "Two afterblow styles: fire and rainbow.",
+          "displayName" : "Ember and Prism",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.styles.emberprism",
+      "referenceName" : "Ember and Prism",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "AF7EA006",
+      "localizations" : [
+        {
+          "description" : "Two afterblow styles: TV noise and space.",
+          "displayName" : "Static and Void",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "afterblow.styles.staticvoid",
+      "referenceName" : "Static and Void",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "AF7EA007",
+      "localizations" : [
+        {
+          "description" : "Navy and gold for all 20, and star sparks.",
           "displayName" : "Midnight Colors",
           "locale" : "en_US"
         }
@@ -44,11 +119,11 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
-      "internalID" : "AF7EA003",
+      "familyShareable" : false,
+      "internalID" : "AF7EA008",
       "localizations" : [
         {
-          "description" : "Black, white and red for all 20 fighters.",
+          "description" : "Black, white and red for all 20, and blots.",
           "displayName" : "Ink Colors",
           "locale" : "en_US"
         }
@@ -59,11 +134,11 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
-      "internalID" : "AF7EA004",
+      "familyShareable" : false,
+      "internalID" : "AF7EA009",
       "localizations" : [
         {
-          "description" : "Pink and mint for all 20 fighters.",
+          "description" : "Pink and mint for all 20, and sprinkles.",
           "displayName" : "Candy Colors",
           "locale" : "en_US"
         }
@@ -74,32 +149,17 @@
     },
     {
       "displayPrice" : "0.99",
-      "familyShareable" : true,
-      "internalID" : "AF7EA005",
+      "familyShareable" : false,
+      "internalID" : "AF7EA010",
       "localizations" : [
         {
-          "description" : "An old green screen, for all 20 fighters.",
+          "description" : "A green screen for all 20, and pixels.",
           "displayName" : "Phosphor Colors",
           "locale" : "en_US"
         }
       ],
       "productID" : "afterblow.colors.phosphor",
       "referenceName" : "Phosphor Colors",
-      "type" : "NonConsumable"
-    },
-    {
-      "displayPrice" : "0.99",
-      "familyShareable" : true,
-      "internalID" : "AF7EA006",
-      "localizations" : [
-        {
-          "description" : "Ember, Prism, Static and Void echoes.",
-          "displayName" : "Echo Styles",
-          "locale" : "en_US"
-        }
-      ],
-      "productID" : "afterblow.echoes",
-      "referenceName" : "Echo Styles",
       "type" : "NonConsumable"
     }
   ],

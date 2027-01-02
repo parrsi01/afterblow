@@ -14,18 +14,19 @@ A pose is a dictionary. Lengths are game units for a figure 78 tall, angles are 
     ef, eb  which way the elbows point; kf, kb: the knees
     of, ob  hands open; tf, tb: toes pointed down by this much
     spin    whole body turned round its own axis; flip: head over heels, forwards
-    face, held, tall (stretch)
+    aim     where the tool of a signature blow points: 0 forwards, 90 up; cant: towards the viewer
+    face, held, gear (that tool instead of the usual one), tall (stretch)
 """
 import json, math, sys
 
-NUMBERS = ("lean", "side", "twist", "hips", "look", "spin", "flip", "tall")
+NUMBERS = ("lean", "side", "twist", "hips", "look", "spin", "flip", "tall", "aim", "cant")
 PLACES = ("hip", "hf", "hb", "ff", "fb", "head")
 WAYS = ("ef", "eb", "kf", "kb")
-FLAGS = ("of", "ob", "face", "held", "tf", "tb")
+FLAGS = ("of", "ob", "face", "held", "tf", "tb", "gear")
 
 REST = dict(hip=(0, 37), lean=7, side=0, twist=36, hips=32, look=35, spin=0, flip=0, tall=1.0, head=(0, 0),
             hf=(13, -7), hb=(9, -3), ff=(12, 3), fb=(-11, 3), ef=None, eb=None, kf=None, kb=None,
-            of=False, ob=False, tf=None, tb=None, face="neutral", held=True)
+            of=False, ob=False, tf=None, tb=None, face="neutral", held=True, gear=False, aim=0, cant=0)
 
 
 def pose(base, **change):

@@ -47,6 +47,7 @@ public actor MockBackend: StoreBackend {
 
     public func restore() async throws(StoreError) {
         if scenario == .offline { throw .offline }
+        if scenario == .cancelled { throw .cancelled }
     }
 
     public func events() async -> AsyncStream<StoreEvent> {

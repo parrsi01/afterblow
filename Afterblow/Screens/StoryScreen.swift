@@ -13,7 +13,7 @@ struct StoryScreen: View {
                 MenuBar(title: "Story", back: { model.go(.title, .back) }) {
                     CycleRow(
                         label: "Difficulty", choices: StoryDifficulty.allCases.map { ($0, $0.title) },
-                        selection: model.profile.settings.storyDifficulty, labelWidth: 84
+                        selection: model.profile.settings.storyDifficulty, labelWidth: 84, isOnStage: true
                     ) { value in
                         model.click()
                         model.update { $0.settings.storyDifficulty = value }
@@ -23,10 +23,13 @@ struct StoryScreen: View {
                 Spacer(minLength: 0)
                 chapters
                 Spacer(minLength: 0)
-                PixelText(summary, scale: 1.5, color: Theme.muted)
+                PixelText(summary, scale: 1.5, outline: Theme.night)
                     .padding(.horizontal, margin)
             }
             .padding(.vertical, 10)
+        }
+        .onPad(.confirm) {
+            if let next = Story.chapter(Unlocks.nextChapter(in: model.profile)) { model.open(chapter: next) }
         }
     }
 
@@ -34,7 +37,7 @@ struct StoryScreen: View {
 
     private var summary: String {
         Unlocks.isStoryFinished(model.profile)
-            ? "Midnight has rung. Play any chapter again."
+            ? "Story finished. You can play any chapter again."
             : "Sixteen chapters. Winning one opens the next."
     }
 
@@ -47,7 +50,8 @@ struct StoryScreen: View {
                         ChapterCard(
                             chapter: chapter,
                             isOpen: Unlocks.isOpen(chapter: chapter.id, in: model.profile),
-                            isDone: model.profile.completedChapters.contains(chapter.id)
+                            isDone: model.profile.completedChapters.contains(chapter.id),
+                            isNext: chapter.id == Unlocks.nextChapter(in: model.profile)
                         ) {
                             model.open(chapter: chapter)
                         }
@@ -89,6 +93,7 @@ private struct ChapterCard: View {
     let chapter: Chapter
     let isOpen: Bool
     let isDone: Bool
+    let isNext: Bool
     let action: () -> Void
 
     var body: some View {
@@ -105,7 +110,7 @@ private struct ChapterCard: View {
             }
             .frame(width: 148, height: 168)
         }
-        .buttonStyle(PixelButtonStyle(fill: isOpen ? Theme.raised : Theme.panel))
+        .buttonStyle(PixelButtonStyle(fill: isOpen ? Theme.raised : Theme.panel, border: isNext ? Theme.gold : Theme.edge))
         .opacity(isOpen ? 1 : 0.65)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Chapter \(chapter.id), \(isOpen ? chapter.title : "locked"). \(isDone ? "Won." : "")")

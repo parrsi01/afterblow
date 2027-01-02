@@ -106,6 +106,21 @@ public enum FighterArt {
         } catch { fatalError("The game's portrait of \(id.rawValue) cannot be read: \(error)") }
     }
 
+    /// Everybody's large picture for a cutscene, on a canvas of this size. Its lower edge cuts them off.
+    public static let cutWidth = 372
+    public static let cutHeight = 256
+
+    public static func cutIn(_ id: FighterID, colors: ColorSet = .first) -> PixelImage {
+        do {
+            let file = try ArtFile(named: id.rawValue + ".cut").dyed(for: id)
+            guard let entry = file.actions["cut"] else { throw ArtFile.Problem.missing("cut") }
+            let picture = file.pictures[entry[0]]
+            var image = PixelImage(width: cutWidth, height: cutHeight)
+            image.draw(file.image(entry[0], set: colors.index), x: cutWidth / 2 + picture.x, y: cutHeight + picture.y)
+            return image
+        } catch { fatalError("The game's cutscene picture of \(id.rawValue) cannot be read: \(error)") }
+    }
+
     /// The colour a fighter's name plate and effects use.
     public static func accent(_ id: FighterID, colors: ColorSet = .first) -> UInt32 {
         switch colors {

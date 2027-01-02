@@ -71,7 +71,7 @@ func previewStages() throws {
     for (index, id) in stages.enumerated() {
         var painter = Painter(stage: id)
         var match = Match(setup: MatchSetup(first: .juno, second: .bram, seed: 3))
-        var director = Director(looks: looks(.juno, .bram), weather: painter.weather)
+        var director = Director(looks: looks(.juno, .bram), weather: painter.weather, sun: painter.sun)
         for _ in 0..<160 {
             match.step([[], []])
             director.advance(match, view: (852, 393))
@@ -83,7 +83,7 @@ func previewStages() throws {
 
 @Test(.enabled(if: folder != nil))
 func previewEffects() throws {
-    var sheet = PixelImage(width: 1400, height: 2600, fill: Tint(0x3A3550))
+    var sheet = PixelImage(width: 1400, height: 4600, fill: Tint(0x3A3550))
     var x = 4, y = 4, row = 0
     func place(_ image: PixelImage) {
         if x + image.width > sheet.width - 4 { x = 4; y += row + 6; row = 0 }
@@ -98,6 +98,11 @@ func previewEffects() throws {
     for spark in EffectArt.Spark.allCases {
         for frame in stride(from: 0, to: spark.frames, by: 2) { place(EffectArt.spark(spark, frame: frame)) }
     }
+    for set in ColorSet.allCases where set != .second {
+        for frame in [1, 4] { place(EffectArt.spark(.heavy, frame: frame, dress: set)) }
+    }
+    for id in FighterID.allCases { place(EffectArt.flourish(id, big: false, frame: 3)) }
+    for frame in [0, 3, 6] { place(EffectArt.dizzy(frame: frame)) }
     for visual in [Visual.goldBeam, .cyanBeam, .lightBeam, .water] { place(EffectArt.beam(visual, length: 270, frame: 0)) }
     for visual in [Visual.flame, .net, .soundRing, .blast, .goldBeam] {
         for frame in [2, 5] { place(EffectArt.burst(visual, radius: 90, frame: frame)) }
@@ -122,6 +127,56 @@ func previewFont() throws {
         y += image.height + 4
     }
     try save(sheet, "font")
+}
+
+/// What a surge does once it has got through, one row for each fighter. `TIMES=2,20,62` picks moments.
+@Test(.enabled(if: folder != nil))
+func previewCutscenes() throws {
+    let who: [FighterID] = chosen("WHO", Array(FighterID.allCases)), stages = StageID.allCases
+    let times = settings["TIMES"]?.split(separator: ",").compactMap { Int($0) } ?? [2, 9, 30, 53, 62, 74, 86, 98, 108, 120, 126, 134, 146]
+    let length = settings["SHORT"] == nil ? Cinema.Length.full : .short
+    for (row, id) in who.enumerated() {
+        var painter = Painter(stage: stages[row % stages.count])
+        let rival = FighterID.allCases[(row * 7 + 3) % 20]
+        guard let (first, before) = surge(of: id, on: rival, length: length, weather: painter.weather, sun: painter.sun) else { continue }
+        var match = first, director = before
+        var sheet = PixelImage(width: 856 * min(times.count, 5), height: 397 * ((times.count + 4) / 5))
+        var shown = 0
+        while let scene = match.cinema {
+            if times.contains(scene.time) {
+                sheet.draw(painter.paint(director, match), x: shown % 5 * 856, y: shown / 5 * 397)
+                shown += 1
+            }
+            match.step([[], []])
+            director.advance(match, view: (852, 393))
+        }
+        try save(sheet, "cut-\(id.rawValue)")
+    }
+}
+
+/// A fight at the moment a surge gets through.
+func surge(
+    of id: FighterID, on rival: FighterID, length: Cinema.Length = .full, weather: StageArt.Weather = .clear, sun: Double = 1
+) -> (Match, Director)? {
+    for gap in [14.0, 60, 100] {
+        var setup = MatchSetup(first: id, second: rival, powerUps: false, seed: 5)
+        setup.cutscenes = length
+        setup.firstStart.surge = 100
+        var match = Match(setup: setup)
+        var director = Director(looks: looks(id, rival), weather: weather, sun: sun)
+        func step(_ buttons: Buttons) {
+            match.step([buttons, []])
+            director.advance(match, view: (852, 393))
+        }
+        while match.phase == .intro { step([]) }
+        // Up to that distance.
+        while match.fighters[1].x - match.fighters[0].x - (id.spec.width + rival.spec.width) / 2 > gap { step(.right) }
+        step([])
+        step(.surge)
+        for _ in 0..<200 where match.cinema == nil { step([]) }
+        if match.cinema != nil { return (match, director) }
+    }
+    return nil
 }
 
 /// How long it takes to get things ready. On a phone the unpacking is several times faster.
@@ -149,7 +204,7 @@ func previewFights() throws {
     var sheet = PixelImage(width: 852 * 2 + 4, height: (bouts + 1) / 2 * 397, fill: Tint(0x000000))
     for number in 0..<bouts {
         var painter = Painter(stage: stages[number % stages.count])
-        var fight = Fight(who[number * 2], who[number * 2 + 1], seed: UInt64(number * 3 + 3), weather: painter.weather)
+        var fight = Fight(who[number * 2], who[number * 2 + 1], seed: UInt64(number * 3 + 3), weather: painter.weather, sun: painter.sun)
         var best = (score: 0, director: fight.director, match: fight.match)
         for _ in 0..<5400 where fight.match.phase != .matchOver {
             fight.step()
@@ -169,7 +224,7 @@ private func liveliness(_ fight: Fight) -> Int {
         switch prop.picture {
         case .ghost: score += 25
         case .projectile, .beam, .burst: score += 14
-        case .spark(let kind, let frame): score += kind == .heavy && frame < 4 ? 25 : 5
+        case .spark(let kind, let frame, _): score += kind == .heavy && frame < 4 ? 25 : 5
         case .trace: score += 6
         case .flash: score -= 60
         default: break

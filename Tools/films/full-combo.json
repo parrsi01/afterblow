@@ -1,0 +1,27 @@
+{
+  "layout": "wide",
+  "fight": {"who": "juno,bram", "where": "mill", "seed": 3, "from": 60, "ticks": 600, "surge": 100,
+    "keys": ["1 still",
+      "0 100 46 right",
+      "0 150 3 light",
+      "0 161 3 light",
+      "0 173 3 light",
+      "0 188 3 heavy",
+      "0 206 3 up+right",
+      "0 216 3 light",
+      "0 224 3 heavy",
+      "0 234 3 special",
+      "0 330 60 right",
+      "0 400 3 surge"]},
+  "shots": [
+    {"from": 80, "to": 250},
+    {"from": 336, "to": 590}
+  ],
+  "words": [
+    [0, 0.75, "LIGHT LIGHT LIGHT"],
+    [0.8, 1.35, "HEAVY"],
+    [1.4, 2.75, "UP LIGHT HEAVY SPECIAL"],
+    [2.9, 7, "SURGE", "gold"]
+  ],
+  "music": "afterblow"
+}

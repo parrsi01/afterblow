@@ -26,7 +26,6 @@
 
 /* Begin PBXFileReference section */
 		AFB100000000000000000022 /* Afterblow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Afterblow.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		AFB100000000000000000081 /* AfterblowUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AfterblowUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		AFB100000000000000000024 /* Shared.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Shared.xcconfig; sourceTree = "<group>"; };
 		AFB100000000000000000025 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		AFB100000000000000000026 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
@@ -40,6 +39,7 @@
 		AFB10000000000000000002E /* Afterblow.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Afterblow.xctestplan; sourceTree = "<group>"; };
 		AFB10000000000000000002F /* Makefile */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.make; path = Makefile; sourceTree = "<group>"; };
 		AFB100000000000000000060 /* AfterblowKit */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = AfterblowKit; path = Packages/AfterblowKit; sourceTree = "<group>"; };
+		AFB100000000000000000081 /* AfterblowUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AfterblowUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -94,6 +94,15 @@
 			);
 			sourceTree = "<group>";
 		};
+		AFB100000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AFB100000000000000000022 /* Afterblow.app */,
+				AFB100000000000000000081 /* AfterblowUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		AFB100000000000000000004 /* Config */ = {
 			isa = PBXGroup;
 			children = (
@@ -106,15 +115,6 @@
 				AFB10000000000000000002A /* Afterblow.storekit */,
 			);
 			path = Config;
-			sourceTree = "<group>";
-		};
-		AFB100000000000000000003 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				AFB100000000000000000022 /* Afterblow.app */,
-				AFB100000000000000000081 /* AfterblowUITests.xctest */,
-			);
-			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

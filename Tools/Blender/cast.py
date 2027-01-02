@@ -951,6 +951,11 @@ def build(who, pose, detail=1.0):
     dressing["whites"] = look.whites
     f = Figure(look, pose, detail)
     held = pose.get("held", True)
+    if pose.get("gear"):
+        # The usual tool makes room for the big one.
+        import gear
+        gear.hold(who, f)
+        held = held and who not in gear.TOOLS
     if who == "bolt":
         bolt_body(f)
         return f

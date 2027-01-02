@@ -19,6 +19,7 @@ struct Painter {
     }
 
     var weather: StageArt.Weather { scene.plan.weather }
+    var sun: Double { scene.sun }
 
     private mutating func sheet(_ id: FighterID) -> FighterSheet {
         if let found = sheets[id] { return found }
@@ -36,17 +37,19 @@ struct Painter {
             made = sheet(id).image(key, colors: colors)
             let drawn = made.image
             made.image = EffectArt.image(for: picture) { _, _, _ in drawn }
+        case .cast(let id, let key, let mirrored):
+            made = EffectArt.cast(sheet(id).image(key, colors: .first), mirrored: mirrored)
         default:
             let image = EffectArt.image(for: picture) { _, _, _ in PixelImage(width: 1, height: 1) }
             let isBeam = if case .beam = picture { true } else { false }
-            made = (image, isBeam ? 0 : -image.width / 2, -image.height / 2)
+            made = (image, isBeam ? 0 : -image.width / 2, Prop.isCut(picture) ? -image.height : -image.height / 2)
         }
         kept[picture] = made
         return made
     }
 
     mutating func paint(_ director: Director, _ match: Match, bars: Bool = true) -> PixelImage {
-        let top = StageArt.floorRow - (height - floor), left = (StageArt.width - width) / 2
+        let floor = self.floor - Int(director.lift.rounded()), top = StageArt.floorRow - (height - floor), left = (StageArt.width - width) / 2
         let shake = director.shake
         func stage(_ part: StageArt.Scene.Part) -> PixelImage {
             scene.still(camera: director.camera, tick: director.stageTick, cheering: director.isCheering, part: part)
@@ -63,7 +66,7 @@ struct Painter {
                  y: ground - ArtScale.pixels(fighter.y + 48) - image.height / 2, alpha: 0.8)
         }
 
-        let props = director.props(match, marker: false).sorted { $0.z < $1.z }
+        let props = director.props(match, marker: nil).sorted { $0.z < $1.z }
         for prop in props where !prop.onScreen { place(prop, on: &frame, middle: middle, ground: ground) }
         frame.draw(stage(.front), x: 0, y: 0)
         if director.zoom > 1 {
@@ -80,7 +83,7 @@ struct Painter {
         if director.glare.alpha > 0 {
             frame.fill(x: 0, y: 0, width: width, height: height, director.glare.tint.opacity(director.glare.alpha))
         }
-        if bars { drawBars(&frame, match, director.looks) }
+        if bars, !director.isCurtainUp { drawBars(&frame, match, director.looks) }
         return frame
     }
 

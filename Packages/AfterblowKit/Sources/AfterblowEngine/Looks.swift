@@ -1,5 +1,5 @@
-// What somebody can wear. These are only names: nothing in the fight depends on them.
-// `AfterblowArt` knows what they look like, `AfterblowData` how they are earned and
+// What somebody can wear, and what the shop has besides. These are only names: `AfterblowArt`
+// knows what they look like, `AfterblowData` how they are earned and what they are good for, and
 // `AfterblowStore` which of them are sold.
 
 /// Clothes for all twenty fighters. New ones go at the end.
@@ -17,6 +17,7 @@ public enum ColorSet: String, Sendable, Hashable, CaseIterable {
 public enum EchoStyle: String, Sendable, Hashable, CaseIterable {
     case tide, clockwork, meadow
     case ember, prism, `static`, void
+    case aurora
     /// Only ever the rival's, so that nobody mistakes one side's echo for the other's.
     case rose
 
@@ -43,25 +44,38 @@ public struct Look: Sendable, Hashable {
     }
 }
 
-/// Things to wear, whoever they belong to.
-public struct Costumes: Sendable, Equatable {
+/// Things that are not for wearing. All of them are for fights against the computer.
+public enum Extra: String, Sendable, Hashable, CaseIterable {
+    /// Every perk without earning it first, and room for two of them.
+    case gymBag
+    /// A power-up of one's own for every fight.
+    case lunchBox
+    /// More gifts and one more try in the Long Night.
+    case nightKit
+    /// Next to the name. The only one that is good for nothing but looks.
+    case star
+}
+
+/// Things from the shop, whoever they belong to.
+public struct Goods: Sendable, Equatable {
     public var colors: Set<ColorSet>
     public var echoes: Set<EchoStyle>
+    public var extras: Set<Extra>
 
-    public init(colors: Set<ColorSet> = [], echoes: Set<EchoStyle> = []) {
+    public init(colors: Set<ColorSet> = [], echoes: Set<EchoStyle> = [], extras: Set<Extra> = []) {
         self.colors = colors
         self.echoes = echoes
+        self.extras = extras
     }
 
-    public var isEmpty: Bool { colors.isEmpty && echoes.isEmpty }
+    public var isEmpty: Bool { colors.isEmpty && echoes.isEmpty && extras.isEmpty }
 
-    public func union(_ other: Costumes) -> Costumes {
-        Costumes(colors: colors.union(other.colors), echoes: echoes.union(other.echoes))
+    public func union(_ other: Goods) -> Goods {
+        Goods(colors: colors.union(other.colors), echoes: echoes.union(other.echoes), extras: extras.union(other.extras))
     }
 
-    /// Whether all of `other` is in here.
-    public func contains(_ other: Costumes) -> Bool {
-        other.colors.isSubset(of: colors) && other.echoes.isSubset(of: echoes)
+    public func isDisjoint(with other: Goods) -> Bool {
+        colors.isDisjoint(with: other.colors) && echoes.isDisjoint(with: other.echoes) && extras.isDisjoint(with: other.extras)
     }
 }
 

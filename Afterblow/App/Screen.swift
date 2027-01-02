@@ -12,6 +12,7 @@ indirect enum Screen: Equatable {
     case daily
     case night
     case fighters
+    case locker
     /// With this product on show, and the way back to where the player came from.
     case shop(ProductID?, back: Screen)
     case settings
@@ -24,6 +25,8 @@ indirect enum Screen: Equatable {
 struct Conversation: Equatable {
     enum Next: Equatable {
         case fight(FightPlan)
+        /// On to the words before this chapter.
+        case chapter(Int)
         case story
         case epilogue
         case title
@@ -50,14 +53,18 @@ struct Outcome: Equatable {
     /// The best Daily Bout or the longest night so far.
     var isNewBest = false
     /// What was just earned.
-    var unlocked: [String] = []
+    var unlocked: [Arrival] = []
+    /// After a defeat: the one thing that would have helped most.
+    var advice: String?
+    /// The rival is easier to beat next time, and why.
+    var relief: String?
 }
 
 extension Screen {
     /// A place that can be left at any moment without losing anything.
     var isMenu: Bool {
         switch self {
-        case .title, .story, .freestyle, .daily, .night, .fighters, .settings: true
+        case .title, .story, .freestyle, .daily, .night, .fighters, .locker, .settings: true
         case .conversation, .shop, .versus, .fight: false
         }
     }

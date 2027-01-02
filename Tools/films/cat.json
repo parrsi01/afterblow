@@ -1,0 +1,19 @@
+{
+  "layout": "apart",
+  "fight": {"who": "dex,pim", "where": "fair", "seed": 1, "from": 5193, "ticks": 360},
+  "shots": [
+    {"from": 0, "to": 112},
+    {"from": 112, "to": 157, "speed": 0.42},
+    {"from": 157, "to": 170, "speed": 0.2},
+    {"from": 170, "to": 212, "speed": 0.55},
+    {"from": 212, "to": 236, "speed": 0.35},
+    {"from": 236, "to": 340}
+  ],
+  "words": [
+    [0, 1.9, "there's a cat/in the game now"],
+    [2, 3.7, "it runs at/your opponent"],
+    [3.8, 5.4, "and trips them", "cyan"],
+    [5.5, 8.8, "which gives you/time for this", "gold"]
+  ],
+  "music": "tollhaven"
+}

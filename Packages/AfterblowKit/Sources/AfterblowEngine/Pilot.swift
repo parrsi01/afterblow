@@ -11,12 +11,16 @@ public enum Skill: Int, Sendable, CaseIterable, Codable {
         }
     }
 
+    public var harder: Skill? { Skill(rawValue: rawValue + 1) }
+    public var easier: Skill? { Skill(rawValue: rawValue - 1) }
+
     /// Ticks before it notices what the opponent started.
     var reaction: Int { [24, 16, 10, 6][rawValue] }
     /// Chance of dealing with a threat it noticed.
     var guarding: Double { [0.3, 0.55, 0.78, 0.9][rawValue] }
-    /// Ticks it hesitates between two ideas.
-    var pause: ClosedRange<Int> { [22...44, 10...26, 4...14, 1...8][rawValue] }
+    /// Ticks it hesitates between two ideas. This is what somebody new notices most: `Beginners.swift`
+    /// in the tests measures who can win against it.
+    var pause: ClosedRange<Int> { [40...80, 18...42, 4...14, 1...8][rawValue] }
     var combos: Double { [0.12, 0.45, 0.75, 0.92][rawValue] }
     var echoSense: Double { [0.12, 0.45, 0.8, 0.95][rawValue] }
     var surgeSense: Double { [0.2, 0.55, 0.8, 0.95][rawValue] }
@@ -32,8 +36,15 @@ public struct Pilot: Sendable {
     private var judged = -1
     private var judgedShot = -1
     private var judgedEcho = -1
+    /// The blow for which it has made up its mind whether to go on.
+    private var judgedCombo = -1
     private var guardTicks = 0
     private var guardButtons: Buttons = []
+    /// What the other side has hit out with lately, and the last blow that is in there.
+    private var habits: [MoveSlot] = []
+    private var noted = -1
+    /// The blow it has already made them pay for, or decided not to.
+    private var punished = -1
 
     public init(skill: Skill, seed: UInt64) {
         self.skill = skill
@@ -52,6 +63,11 @@ public struct Pilot: Sendable {
         let toward: Buttons = foe.x >= me.x ? .right : .left
         let away: Buttons = toward == .right ? .left : .right
 
+        if foe.stance == .attacking, foe.attackSerial != noted, let slot = foe.slot {
+            noted = foe.attackSerial
+            habits.append(slot)
+            if habits.count > 6 { habits.removeFirst() }
+        }
         if let reaction = defend(side: side, match: match, away: away) { return reaction }
 
         if !plan.isEmpty {
@@ -61,13 +77,30 @@ public struct Pilot: Sendable {
             return buttons
         }
 
+        // Their fist is still out, and it was the one everybody had seen coming.
+        if expectsJabs, me.isFree, foe.isPullingBack, foe.attackSerial != punished {
+            punished = foe.attackSerial
+            let gap = abs(foe.x - me.x) - (me.spec.width + foe.spec.width) / 2
+            if gap < me.spec.move(for: .light1).reach + 10, dice.chance(skill.combos) {
+                press(.light, then: 5)
+                return input(side: side, match: match)
+            }
+        }
+
         // Follow up a blow that landed without waiting.
-        if me.stance == .attacking, me.connected, let slot = me.slot, slot.isNormal, slot != .sweep {
+        if me.stance == .attacking, me.connected, let slot = me.slot, me.attackSerial != judgedCombo {
+            judgedCombo = me.attackSerial
             if dice.chance(skill.combos) {
-                followUp(me: me, slot: slot)
+                followUp(me: me, foe: foe, slot: slot, toward: toward)
                 if !plan.isEmpty { return input(side: side, match: match) }
             }
             idle = 8
+        }
+
+        // With springs on, a jump that is about to end can go on.
+        if me.canLeapAgain, me.vy < 0.6, dice.chance(skill.combos * 0.1) {
+            press([.up, dice.chance(0.7) ? toward : away])
+            return input(side: side, match: match)
         }
 
         if idle > 0 {
@@ -87,43 +120,76 @@ public struct Pilot: Sendable {
         plan.append(([], wait))
     }
 
+    /// Two quick taps: a step to that side.
+    private mutating func twice(_ way: Buttons) {
+        press(way)
+        press(way, then: 12)
+    }
+
     private mutating func hold(_ buttons: Buttons, _ ticks: Int) {
         plan.append((buttons, ticks))
     }
 
-    private mutating func followUp(me: Fighter, slot: MoveSlot) {
-        let ready = me.surge >= 100
-        if ready, dice.chance(skill.surgeSense * 0.6) {
+    private mutating func followUp(me: Fighter, foe: Fighter, slot: MoveSlot, toward: Buttons) {
+        // Not into a guard that holds.
+        let open = foe.stance != .blockstun && foe.stance != .guarding
+        if open, me.surge >= 100, slot.isNormal || slot.isSpecial, me.y == 0, dice.chance(skill.surgeSense * 0.45) {
             press(.surge)
             return
         }
-        switch slot {
-        case .light1, .light2: press(.light, then: 4)
-        case .light3, .heavy:
+        /// Into a special that makes sense from right here.
+        func special() {
             if dice.chance(0.3), me.spec.downSpecial.kind != .counter, me.spec.downSpecial.kind != .buff {
                 press([.down, .special])
             } else {
                 press(.special)
             }
-        case .crouchLight: press([.down, .heavy])
+        }
+        switch slot {
+        case .light1: press(.light, then: 4)
+        case .light2: press(dice.chance(0.75) ? .light : .heavy, then: 4)
+        case .light3, .heavy: if open, dice.chance(0.6) { press(.heavy, then: 6) } else { special() }
+        case .crouchLight: press(dice.chance(0.5) ? [.down, .heavy] : .light)
+        case .signature:
+            if me.spec.signature.isLauncher, foe.stance == .launched {
+                // Up after them: two blows in the air, and down together.
+                press([.up, toward], then: 8)
+                press(.light, then: 5)
+                press(.heavy, then: 6)
+                if dice.chance(skill.combos) { press(.special, then: 4) }
+            } else if open {
+                special()
+            }
+        case .airLight: press(.heavy, then: 4)
+        case .airHeavy: if dice.chance(0.5) { press(.special, then: 4) }
         default: break
         }
     }
 
     // MARK: Defence
 
+    /// A jab is too quick for anybody to see it coming. But whoever does nothing else is found out,
+    /// by a computer as by a person.
+    private var expectsJabs: Bool {
+        habits.count >= 5 && habits.allSatisfy { $0 == .light1 || $0 == .light2 || $0 == .light3 || $0 == .crouchLight }
+    }
+
     private mutating func defend(side: Int, match: Match, away: Buttons) -> Buttons? {
         let me = match.fighters[side]
         let foe = match.fighters[1 - side]
         if guardTicks > 0 {
-            guardTicks -= 1
-            return guardButtons
+            // Nothing more comes after the third one, so that is the time to hit back.
+            if expectsJabs, foe.slot == .light3, foe.isPullingBack { guardTicks = 0 } else {
+                guardTicks -= 1
+                return guardButtons
+            }
         }
         guard me.isFree || me.stance == .blockstun else { return nil }
         let gap = abs(foe.x - me.x) - (me.spec.width + foe.spec.width) / 2
 
         // A blow the opponent is throwing.
-        if foe.stance == .attacking, let move = foe.move, foe.attackSerial != judged, foe.time >= skill.reaction,
+        let reaction = expectsJabs ? skill.reaction / 5 : skill.reaction
+        if foe.stance == .attacking, let move = foe.move, foe.attackSerial != judged, foe.time >= reaction,
            foe.time < move.startup + move.active, move.kind.closesIn, gap < move.reachEstimate + 12 {
             judged = foe.attackSerial
             if move.guardType == .unblockable {
@@ -138,7 +204,7 @@ public struct Pilot: Sendable {
                 } else {
                     plan.removeAll()
                     guardButtons = move.guardType == .low ? [.block, .down] : [.block]
-                    guardTicks = max(8, min(36, move.startup + move.active - foe.time + 4))
+                    guardTicks = expectsJabs ? 24 : max(8, min(36, move.startup + move.active - foe.time + 4))
                     return guardButtons
                 }
             }
@@ -151,10 +217,10 @@ public struct Pilot: Sendable {
             judgedShot = shot.id
             if dice.chance(skill.guarding) {
                 plan.removeAll()
-                if shot.flight == .straight, dice.chance(0.25) {
+                if (shot.flight == .straight && dice.chance(0.25)) || (shot.flight == .run && dice.chance(0.5)) {
                     press([.up, away == .left ? .right : .left], then: 14)
                 } else {
-                    guardButtons = shot.flight == .wave ? [.block, .down] : [.block]
+                    guardButtons = shot.flight == .wave || shot.flight == .run ? [.block, .down] : [.block]
                     guardTicks = 16
                     return guardButtons
                 }
@@ -208,8 +274,17 @@ public struct Pilot: Sendable {
             return
         }
 
+        // Somebody who is seeing stars does not get away.
+        if foe.staggered, foe.stance == .hurt, foe.stun > 12, dice.chance(skill.combos) {
+            if gap > me.spec.move(for: .light1).reach { hold(toward, 5) }
+            press(.light, then: 6)
+            return
+        }
+
         // Weigh what could be done from here, then pick one.
         var options: [(weight: Double, choice: Choice)] = []
+        /// How far the quick ones and the long ones go.
+        let poke = me.spec.move(for: .light1).reach, long = max(me.spec.move(for: .heavy).reach, me.spec.signature.reach)
         let trapOut = match.projectiles.contains { $0.owner == side && $0.flight == .trap }
         let hurt = me.health < me.maxHealth * 0.85
         let special = usefulness(me.spec.special, gap: gap, hurt: hurt, trapOut: trapOut)
@@ -217,22 +292,27 @@ public struct Pilot: Sendable {
         options.append((special * 0.34, .special))
         options.append((down * 0.26, .downSpecial))
         if gap > 120 {
-            options.append((0.42, .approach))
+            options.append((0.34, .approach))
+            options.append((0.10, .step))
             options.append((0.08, .jumpIn))
-        } else if gap > 46 {
-            options.append((0.30, .approach))
+        } else if gap > max(46, poke + 8) {
+            options.append((0.26, .approach))
+            options.append((0.08, .step))
             options.append((0.14, .jumpAttack))
-            options.append((gap < 76 ? 0.10 : 0, .heavy))
+            options.append((gap < long + 10 ? 0.07 : 0, .heavy))
+            options.append((gap < long + 10 ? 0.07 : 0, .signature))
             options.append((0.10, .retreat))
         } else {
-            let close = gap < 22
+            let close = gap < poke
             options.append((close ? 0.30 : 0.06, .chain))
             options.append((close ? 0.16 : 0.04, .low))
-            options.append((0.12, .heavy))
+            options.append((0.09, .heavy))
+            options.append((0.06, .signature))
             options.append((0.07, .sweep))
-            options.append((gap < 14 ? (foe.stance == .guarding ? 0.6 : 0.09) : 0, .toss))
+            options.append((gap < 24 ? (foe.stance == .guarding ? 0.6 : 0.09) : 0, .toss))
             options.append((close ? 0 : 0.14, .approach))
-            options.append((0.09, .retreat))
+            options.append((0.07, .retreat))
+            options.append((0.03, .hop))
             options.append((0.05, .guardUp))
         }
         let ahead: Double = toward == .right ? 1 : -1
@@ -243,7 +323,7 @@ public struct Pilot: Sendable {
     }
 
     private enum Choice {
-        case special, downSpecial, approach, retreat, jumpIn, jumpAttack, chain, low, heavy, sweep, toss, guardUp
+        case special, downSpecial, approach, step, retreat, hop, jumpIn, jumpAttack, chain, low, heavy, signature, sweep, toss, guardUp
     }
 
     private mutating func pick(_ options: [(weight: Double, choice: Choice)]) -> Choice {
@@ -261,18 +341,17 @@ public struct Pilot: Sendable {
         case .downSpecial: press([.down, .special], then: 12)
         case .approach:
             if trapAhead { press([.up, toward], then: 14) } else { hold(toward, dice.int(8...24)) }
+        case .step: trapAhead ? hold(toward, 6) : twice(toward)
         case .retreat: hold(away, dice.int(8...18))
+        case .hop: twice(away)
+        case .signature: press([toward, .heavy], then: 10)
         case .jumpIn: press([.up, toward], then: 14)
         case .jumpAttack:
             press([.up, toward], then: 13)
-            press(dice.chance(0.35) ? .light : .heavy, then: 12)
+            press(dice.chance(0.3) ? .light : dice.chance(skill.combos * 0.4) ? .special : .heavy, then: 12)
         case .chain:
+            // Whether more follows is decided once it has landed.
             press(.light, then: 7)
-            if dice.chance(skill.combos) {
-                press(.light, then: 8)
-                press(.light, then: 9)
-                if dice.chance(skill.combos) { press(.special, then: 8) }
-            }
         case .low:
             press([.down, .light], then: 7)
             if dice.chance(skill.combos) { press([.down, .heavy], then: 10) }
@@ -303,7 +382,7 @@ public struct Pilot: Sendable {
         case .counter: gap < 40 ? 0.2 : 0
         case .warp: gap > 30 ? 0.8 : 0.4
         case .buff: hurt && gap > 70 ? 1.2 : 0
-        case .strike: 0.3
+        case .strike, .slam, .airShot: 0.3
         }
     }
 
@@ -321,18 +400,26 @@ public struct Pilot: Sendable {
     }
 }
 
+private extension Fighter {
+    /// Their blow is over, but they are not ready for the next one yet.
+    var isPullingBack: Bool {
+        guard stance == .attacking, let move else { return false }
+        return time >= move.startup + move.active
+    }
+}
+
 extension Move.Kind {
     /// Attacks that reach the opponent with the attacker's own body or right around it.
     var closesIn: Bool {
         switch self {
-        case .strike, .dash, .rising, .dive, .warp, .grab, .flurry, .spin, .beam, .counter, .burst: true
-        case .shot, .lob, .boomerang, .trap, .wave, .rain, .pull, .buff: false
+        case .strike, .dash, .rising, .dive, .warp, .grab, .flurry, .spin, .beam, .counter, .burst, .slam: true
+        case .shot, .lob, .boomerang, .trap, .wave, .rain, .pull, .buff, .airShot: false
         }
     }
 
-    var isRanged: Bool {
+    public var isRanged: Bool {
         switch self {
-        case .shot, .lob, .boomerang, .wave, .rain, .pull: true
+        case .shot, .lob, .boomerang, .wave, .rain, .pull, .airShot: true
         default: false
         }
     }

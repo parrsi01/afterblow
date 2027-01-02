@@ -1,0 +1,17 @@
+{
+  "layout": "apart",
+  "fight": {"who": "rook,dex", "where": "cove", "seed": 5, "from": 1996, "ticks": 820},
+  "shots": [
+    {"from": 0, "to": 640, "speed": 1.25},
+    {"from": 640, "to": 675, "speed": 0.35},
+    {"from": 675, "to": 800}
+  ],
+  "words": [
+    [0, 1.9, "Dex has 1 HP"],
+    [2, 4.2, "still 1 HP"],
+    [4.3, 6.5, "still 1 HP"],
+    [6.6, 8.8, "still 1 HP"],
+    [9.6, 12.2, "and he wins it", "gold"]
+  ],
+  "music": "midnight"
+}

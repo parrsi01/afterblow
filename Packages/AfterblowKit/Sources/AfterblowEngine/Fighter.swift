@@ -1,18 +1,24 @@
 public enum MoveSlot: String, Sendable, CaseIterable {
     case light1, light2, light3, heavy, crouchLight, sweep, airLight, airHeavy, toss
     case special, downSpecial, superMove
+    /// The blow with the tool of the trade, and SPECIAL in the air.
+    case signature, airSpecial
 
     /// Punches and kicks can be cancelled into specials once they connect.
     public var isNormal: Bool {
         switch self {
-        case .light1, .light2, .light3, .heavy, .crouchLight, .sweep: true
-        case .airLight, .airHeavy, .toss, .special, .downSpecial, .superMove: false
+        case .light1, .light2, .light3, .heavy, .crouchLight, .sweep, .signature: true
+        case .airLight, .airHeavy, .toss, .special, .downSpecial, .superMove, .airSpecial: false
         }
     }
+
+    var isSpecial: Bool { self == .special || self == .downSpecial || self == .airSpecial }
 }
 
 public enum Stance: Sendable, Equatable {
     case idle, walking, crouching, airborne
+    /// A quick step closer or away: `walking` says which.
+    case stepping
     case attacking, guarding, hurt, blockstun, launched, down, rising
     case victory, defeat
 }
@@ -23,8 +29,24 @@ public struct Boosts: Sendable, Equatable {
     public var quicksilver = 0
     public var bulwark = 0
     public var doubleEcho = false
+    /// Healing, for as long as nobody lands a blow.
+    public var warmth = 0
+    /// One more jump in the air.
+    public var springs = 0
+    /// Whoever hits this fighter with their own body gets some of it back.
+    public var thistles = 0
+    /// At half speed, because the rival has taken a Slow Hour.
+    public var slowed = 0
+    /// The next echo is the rival's.
+    public var borrowedEcho = false
 
     public static let duration = 480
+    /// How long a Slow Hour lasts, which is as long as an echo.
+    public static let slowness = 180
+    /// What a Warm Bun gives back if nobody disturbs the meal, as a share of the full health.
+    static let meal = 0.3
+    /// How much of a blow the thistles give back.
+    static let sting = 0.3
 }
 
 public struct Fighter: Sendable, Equatable {
@@ -39,6 +61,8 @@ public struct Fighter: Sendable, Equatable {
     public let maxHealth: Double
     /// Multiplies the damage this fighter deals. Story mode uses it for harder rivals.
     public let power: Double
+    /// What is in their gym bag.
+    public let perks: Set<Perk>
     /// 0 to 100. A full bar pays for the super.
     public internal(set) var surge = 0.0
     /// 0 to 100. A full bar pays for an echo.
@@ -62,20 +86,37 @@ public struct Fighter: Sendable, Equatable {
     var stun = 0
     var knockdown = false
     var juggle = 0
+    /// Has been dizzy in this combo already.
+    var staggered = false
+    /// How far each tick of the wind-up carries the attacker, to get within reach.
+    var stride = 0.0
+    /// Has used up the jump in the air that Spring Heels allow.
+    var sprung = false
     /// Set by heavy blows, for the way the body reacts.
     var jolted = false
     var hitKeys: [Int] = []
     var held: Buttons = []
     var pressedAt = [Int](repeating: -1000, count: 10)
+    /// When left and right were last pushed, and whether that was the second time in a row.
+    var pushedAt = [-1000, -1000]
+    var wantsStep: Buttons = []
+    var stepWish = -1000
     var activeHit: Hit?
     var spawned: [Projectile] = []
 
-    public init(spec: FighterSpec, healthScale: Double = 1, power: Double = 1) {
+    public init(spec: FighterSpec, healthScale: Double = 1, power: Double = 1, perks: Set<Perk> = []) {
         self.spec = spec
         self.power = power
+        self.perks = perks
         maxHealth = spec.health * healthScale
         health = maxHealth
     }
+
+    /// How fast they walk, with everything that makes a difference.
+    var pace: Double { spec.walk * perks.factor(.laces, 1.12) * (boosts.quicksilver > 0 ? 1.45 : 1) }
+
+    /// How long a power-up lasts them.
+    var lasting: Int { Int(Double(Boosts.duration) * perks.factor(.pockets, 1.5)) }
 
     public func move(for slot: MoveSlot) -> Move { spec.move(for: slot) }
 
@@ -92,6 +133,34 @@ public struct Fighter: Sendable, Equatable {
         switch stance {
         case .idle, .walking, .crouching, .guarding: true
         default: false
+        }
+    }
+
+    /// Seeing stars, and wide open.
+    public var isDizzy: Bool { staggered && stance == .hurt && y == 0 }
+
+    /// In the air, with one more jump to go.
+    public var canLeapAgain: Bool { stance == .airborne && slot == nil && boosts.springs > 0 && !sprung }
+
+    /// Every second tick is lost to somebody who has been slowed down. Never while they
+    /// are being hit: a stun of twice the length would be a combo without an end.
+    func isWaiting(at tick: Int) -> Bool {
+        guard boosts.slowed > 0, tick % 2 == 0 else { return false }
+        return isFree || stance == .airborne || stance == .attacking || stance == .stepping
+    }
+
+    /// One tick less of everything that wears off.
+    mutating func wearOff() {
+        func less(_ ticks: inout Int) { if ticks > 0 { ticks -= 1 } }
+        less(&boosts.overdrive)
+        less(&boosts.quicksilver)
+        less(&boosts.bulwark)
+        less(&boosts.springs)
+        less(&boosts.thistles)
+        less(&boosts.slowed)
+        if boosts.warmth > 0 {
+            boosts.warmth -= 1
+            health = min(maxHealth, health + maxHealth * Boosts.meal / Double(Boosts.duration))
         }
     }
 
@@ -132,8 +201,21 @@ public struct Fighter: Sendable, Equatable {
         for button in Buttons.taps where fresh.contains(button) {
             pressedAt[Self.index(of: button)] = tick
         }
+        for (index, way) in Buttons.ways.enumerated() where fresh.contains(way) && !buttons.contains(Buttons.ways[1 - index]) {
+            // Twice within a fifth of a second. Pushing up or down in between is something else.
+            if tick - pushedAt[index] <= Self.doubleTap, !buttons.contains(.up), !buttons.contains(.down) {
+                (wantsStep, stepWish) = (way, tick)
+                pushedAt[index] = -1000
+            } else {
+                pushedAt[index] = tick
+            }
+            pushedAt[1 - index] = -1000
+        }
         held = buttons
     }
+
+    private static let doubleTap = 13
+    static let stepTicks = 15
 
     /// Was the button pressed recently enough to still count?
     func wants(_ button: Buttons, at tick: Int, within: Int = 9) -> Bool {
@@ -148,18 +230,20 @@ public struct Fighter: Sendable, Equatable {
 extension FighterSpec {
     public func move(for slot: MoveSlot) -> Move {
         switch slot {
-        case .light1: .light1
-        case .light2: .light2
-        case .light3: .light3
-        case .heavy: .heavy
-        case .crouchLight: .crouchLight
-        case .sweep: .sweep
-        case .airLight: .airLight
-        case .airHeavy: .airHeavy
-        case .toss: .toss
+        case .light1: blows[0]
+        case .light2: blows[1]
+        case .light3: blows[2]
+        case .heavy: blows[3]
+        case .crouchLight: blows[4]
+        case .sweep: blows[5]
+        case .airLight: blows[6]
+        case .airHeavy: blows[7]
+        case .toss: blows[8]
         case .special: special
         case .downSpecial: downSpecial
         case .superMove: superMove
+        case .signature: signature
+        case .airSpecial: airSpecial
         }
     }
 }

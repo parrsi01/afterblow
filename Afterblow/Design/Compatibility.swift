@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// Everything that needs a newer system than iOS 15, in one place.
@@ -10,6 +11,18 @@ enum Compatibility {
     #else
     static let usesFallbacks = false
     #endif
+
+    /// Apple's own question whether the player likes the game.
+    @MainActor
+    static func askForReview() {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        guard let scene = scenes.first(where: { $0.activationState == .foregroundActive }) else { return }
+        if #available(iOS 16, *), !usesFallbacks {
+            AppStore.requestReview(in: scene)
+        } else {
+            SKStoreReviewController.requestReview(in: scene)
+        }
+    }
 }
 
 extension View {

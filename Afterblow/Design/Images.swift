@@ -121,6 +121,26 @@ enum Pictures {
         return Figure(image: image, left: place.left, top: place.top)
     }
 
+    /// Perks, things from the shop and power-ups.
+    enum Thing: Hashable {
+        case perk(Perk), extra(Extra), pickup(PickupKind)
+    }
+
+    /// One of them on a square canvas, at most `size` pixels across.
+    static func thing(_ thing: Thing, size: Int) -> UIImage {
+        cached("g|\(thing)|\(size)") {
+            switch thing {
+            case .perk(let perk): return EffectArt.good(perk).shrunk(to: size)
+            case .extra(let extra): return EffectArt.good(extra).shrunk(to: size)
+            case .pickup(let kind):
+                let drawn = EffectArt.pickup(kind), side = max(drawn.width, drawn.height)
+                var canvas = PixelImage(width: side, height: side)
+                canvas.draw(drawn, x: (side - drawn.width) / 2, y: (side - drawn.height) / 2)
+                return canvas.shrunk(to: size)
+            }
+        }
+    }
+
     /// What lies under somebody's feet.
     static func shadow(width: Int) -> UIImage { cached("shadow|\(width)") { EffectArt.shadow(width: width) } }
 
